@@ -19,7 +19,7 @@ const clean = s => String(s || '').replace(/^[\s|·,;:\-–—]+|[\s|·,;:\-–�
 
 // --- palavras de cada zona
 const KW = {
-  desaq: /desaquec|volta (a|à) calma|resfriamento|desacelera|soltura final/,
+  desaq: /desaq|volta (a|à) calma|resfriamento|desacelera|soltura final/,
   aq: /aquec/,
   firme: /firme|limiar|\bz4\b|ritmo de prova|tempo run|progressiv|moderado\s*(a|-|\/)?\s*forte|forte\s*moderado|sub\s*maxim/,
   tiro: /\btiros?\b|sprint|\bforte\b|intens|maxim|rapid|\bz5\b|vo2|explosiv|\btiro/,
@@ -63,6 +63,25 @@ const HS = new RegExp(`^semana\\s*(\\d{1,2})\\b${SEP}(?:(?:treino|dia|sess[aã]o
 const HS2 = new RegExp(`^s\\s?(\\d{1,2})\\s*[-\\s]?\\s*t\\s?(\\d{1,2})\\b${SEP}(.*)$`, 'i');
 const HT = new RegExp(`^(?:treino|dia|sess[aã]o|corrida)\\s*(\\d{1,2})\\b${SEP}(.*)$`, 'i');
 const REP = /^(\d{1,2})\s*[x×]\s*(.+)$/i;
+// dia da semana: "Segunda: …", "SEG – …", "3ª feira (10/03)", "Sábado"
+const DIA = /^(segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|seg|ter|qua|qui|sex|s[aá]b|dom|[2-6]\s*[ªa°º])(?:\s*-?\s*feira)?\.?(?![a-zà-ú])\s*(?:\(\s*[\d\/.\-]+\s*\))?\s*(?:[\d]{1,2}\/[\d]{1,2}(?:\/\d{2,4})?)?\s*[:\-–—|).]?\s*(.*)$/i;
+const DIAN = { seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo', '2': 'Segunda', '3': 'Terça', '4': 'Quarta', '5': 'Quinta', '6': 'Sexta' };
+const nomeDia = d => DIAN[norm(d).replace(/\s|[ªa°º]$/g, '').slice(0, 3)] || DIAN[norm(d)[0]] || d;
+const DESC = /^(descanso|folga|off|repouso|livre|dia livre|sem treino|recupera[cç][aã]o total|x|—|-)[\s.!]*(total|ativo)?[\s.!]*$/i;
+// divide uma linha com vários trechos ("10' aquec + 6x400m forte + 1' pausa + 5' desaq") sem quebrar o que está entre parênteses
+function dividir(t) {
+  const out = []; let dep = 0, buf = '';
+  for (let k = 0; k < t.length; k++) { const c = t[k];
+    if (c === '(') dep++; if (c === ')') dep = Math.max(0, dep - 1);
+    if (!dep && (c === '+' || c === ';' || (/[–—-]/.test(c) && t[k - 1] === ' ' && t[k + 1] === ' '))) { out.push(buf); buf = ''; continue; }
+    buf += c; }
+  out.push(buf);
+  const ps = out.map(clean).filter(Boolean), res = [];
+  ps.forEach(p => { const prev = res[res.length - 1], np = norm(p);
+    if (prev && REP.test(prev) && !REP.test(p) && (KW.pausa.test(np) || (/trote|leve|caminh/.test(np) && (secOf(p) || 999) <= 240) || !(secOf(p) || distOf(p)))) res[res.length - 1] = prev + ' / ' + p;
+    else res.push(p); });
+  return res;
+}
 const LABEL = /^(parte principal|principal|bloco principal|treino principal|est[ií]mulo( principal)?|parte \d|bloco \d|s[ée]rie principal)\s*[:\-–—]\s*/i;
 const strip = r => r.trim().replace(/\*\*/g, '').replace(/^[^\p{L}\p{N}(]+/u, '').replace(/^(\d{1,2})\s*[.)º°-]\s+/, '').trim();
 
@@ -72,7 +91,7 @@ export function ehCorrida(text) {
   let run = 0, forca = 0, sem = false;
   ls.forEach(l => { const s = norm(l);
     if (/^semana\s*\d|^s\d{1,2}\s*-?\s*t\d/.test(s)) sem = true;
-    const r = /corrida|correr|trote|\btiros?\b|\d\s*(km|k|m|metros?)(?![a-z])|pace|\/km|caminhad|rodagem|regenerat|desaquec|\bz[1-5]\b|firme|limiar|sprint|ritmo/.test(s);
+    const r = /corrida|correr|trote|continu|moderad|intervalad|\bleve\b|\d+\s*['’]\s*(\d|$|\s)|\btiros?\b|\d\s*(km|k|m|metros?)(?![a-z])|pace|\/km|caminhad|rodagem|regenerat|desaquec|\bz[1-5]\b|firme|limiar|sprint|ritmo/.test(s);
     if (r) run++;
     else if (/\d\s*[x×]\s*\d+\s*(a|-|–)?\s*\d*\s*(reps?|repeti\w*)?\s*($|\||—|-|pausa)/.test(s) || /(supino|agachamento|remada|rosca|leg press|puxada|extensora|flexora|desenvolvimento|eleva[cç][aã]o)/.test(s)) forca++;
   });
@@ -95,16 +114,30 @@ export function parseCorrida(text) {
   const out = { aluno: '', meta: [], geral: [], sessoes: [], corrida: true };
   let semana = 0, cur = null, semFoco = {}, started = false, mode = 'sess';
   const linhas = String(text || '').split(/\r?\n/), temCab = linhas.some(r => { const l = strip(r); return HTS.test(l) || HS.test(l) || HS2.test(l) || (HT.test(l) && !secOf(l) && !distOf(l)); });
-  const nova = (s, t, foco = '') => { s = s || semana || 1; semana = s;
+  let folga = false;
+  const nova = (s, t, foco = '', dia = '') => { s = s || semana || 1; semana = s; folga = false;
     if (!t) t = out.sessoes.filter(x => x.semana === s).length + 1;
-    cur = { semana: s, treino: t, nome: `Semana ${s} · Treino ${t}`, foco: clean(foco) || semFoco[s] || '', obs: '', segs: [] }; out.sessoes.push(cur); started = true; mode = 'sess'; };
+    cur = { semana: s, treino: t, nome: `Semana ${s} · Treino ${t}`, foco: [dia, clean(foco) || (dia ? '' : semFoco[s] || '')].filter(Boolean).join(' · '), dia: !!dia, obs: '', segs: [] }; out.sessoes.push(cur); started = true; mode = 'sess'; };
+  const addTrechos = txt => { dividir(txt).forEach(pc => { const b = pc.replace(LABEL, ''), rp = REP.exec(b);
+      if (rp) { const n = Math.min(+rp[1], 50); cur.segs.push({ n, partes: partesDe(rp[2], n), obs: '' }); }
+      else if (secOf(b) || distOf(b) || temZona(b)) cur.segs.push({ n: 1, partes: [{ zona: null, texto: clean(b) }], obs: '' });
+      else if (cur.segs.length) { const last = cur.segs[cur.segs.length - 1]; last.obs = clean((last.obs ? last.obs + ' · ' : '') + b); }
+      else cur.foco = clean([cur.foco, b].filter(Boolean).join(' · ')); }); };
+  // um dia da semana = um treino (o descanso não vira treino; a numeração segue só os dias com treino)
+  const dia = (d, resto) => { resto = clean(resto); const lab = /^([^\d:]{2,40}):\s*(.+)$/.exec(resto);
+    if (resto && DESC.test(norm(resto))) { cur = null; folga = true; started = true; return; }
+    nova(semana || 1, 0, lab && (secOf(lab[2]) || distOf(lab[2]) || REP.test(lab[2])) ? lab[1] : '', nomeDia(d));
+    if (resto) addTrechos(lab && cur.foco.includes(clean(lab[1])) ? lab[2] : resto); };
   for (const r of linhas) {
     if (!r.trim() || /^[⸺—–_\-=~*•.]{2,}$/.test(r.trim())) continue;
     const l = strip(r); if (!l) continue;
     let m;
     if ((m = HTS.exec(l))) { nova(+m[2], +m[1], m[3]); continue; }
     if ((m = HS2.exec(l))) { nova(+m[1], +m[2], m[3]); continue; }
-    if ((m = HS.exec(l))) { if (m[2]) nova(+m[1], +m[2], m[3]); else { semana = +m[1]; cur = null; started = true; if (m[3]) semFoco[semana] = clean(m[3]); } continue; }
+    if ((m = HS.exec(l))) { if (m[2]) nova(+m[1], +m[2], m[3]); else { semana = +m[1]; cur = null; folga = false; started = true; const d2 = m[3] && DIA.exec(m[3]); if (d2) dia(d2[1], d2[2]); else if (m[3]) semFoco[semana] = clean(m[3]); } continue; }
+    if ((m = DIA.exec(l)) && started !== null) { dia(m[1], m[2]); continue; }
+    if (folga) continue; // linhas abaixo de um dia de descanso
+    if (cur && cur.dia && !cur.segs.length && DESC.test(norm(l))) { out.sessoes.splice(out.sessoes.indexOf(cur), 1); cur = null; folga = true; continue; }
     if ((m = HT.exec(l)) && !secOf(l) && !distOf(l)) { nova(semana || 1, +m[1], m[2]); continue; }
     if (/^ORIENTA/i.test(l)) { mode = 'geral'; continue; }
     if (/^(BOM TREINO|MR TREINAMENTO)/i.test(l)) { mode = 'fim'; continue; }
@@ -126,13 +159,15 @@ export function parseCorrida(text) {
       continue;
     }
     if (!cur) nova(semana || 1, 0);
-    if (rep) { const n = Math.min(+rep[1], 50); cur.segs.push({ n, partes: partesDe(rep[2], n), obs: '' }); continue; }
-    cur.segs.push({ n: 1, partes: [{ zona: null, texto: clean(body0) }], obs: '' });
+    addTrechos(body0);
   }
   // zona dos trechos simples: o primeiro sem palavra-chave conta como aquecimento se for caminhada/trote, o último como desaquecimento
   out.sessoes.forEach(s => s.segs.forEach((g, i) => { if (g.n !== 1 || g.partes.length !== 1 || g.partes[0].zona) return;
     const p = g.partes[0], pos = i === 0 ? 'ini' : i === s.segs.length - 1 ? 'fim' : 'meio'; p.zona = zonaDe(p.texto, pos); }));
   out.sessoes = out.sessoes.filter(s => s.segs.length);
+  // treinos por dia: numera 1, 2, 3… na ordem em que aparecem dentro da semana
+  [...new Set(out.sessoes.map(s => s.semana))].forEach(w => { const ss = out.sessoes.filter(s => s.semana === w);
+    if (ss.some(s => s.dia)) ss.forEach((s, k) => { s.treino = k + 1; s.nome = `Semana ${w} · Treino ${k + 1}`; }); });
   out.sessoes.sort((a, b) => a.semana - b.semana || a.treino - b.treino);
   return out;
 }
