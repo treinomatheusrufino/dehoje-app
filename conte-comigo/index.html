@@ -220,6 +220,12 @@ label.f>span{display:block;font-size:13px;font-weight:600;color:var(--muted);mar
 .vprev .tags span{font-size:12px;font-weight:600;background:var(--pri-soft);color:var(--pri);padding:4px 9px;border-radius:99px}
 .vprev .tags span.warn{background:var(--warn-soft);color:var(--warn)}
 textarea.in{resize:none;line-height:1.35}
+.hero .acts{display:flex;gap:8px;margin-top:12px}
+.hero .acts button{flex:1;background:rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:10px;font-weight:700;font-size:14px}
+.hero .acts button:active{background:rgba(255,255,255,.26)}
+.inc{color:#0f8a6a}
+.tx .val.inc::before{content:"+ "}
+.btn.green{background:#0f8a6a}
 </style>
 </head>
 <body>
@@ -268,11 +274,16 @@ textarea.in{resize:none;line-height:1.35}
         <div class="lbl">Sobra do mês</div>
         <div class="big num" id="hSobra">R$ 0,00</div>
         <div class="row3">
-          <div><span class="lbl">Renda da casa</span><b class="num" id="hRenda">R$ 0,00</b></div>
+          <div><span class="lbl">Renda + entradas</span><b class="num" id="hRenda">R$ 0,00</b></div>
           <div><span class="lbl">Gastos</span><b class="num" id="hGasto">R$ 0,00</b></div>
         </div>
         <div class="bar"><i id="hBar" style="width:0"></i></div>
         <div class="lbl" style="margin-top:6px" id="hPct"></div>
+        <div class="acts"><button id="heroEntrada">＋ Nova entrada</button><button id="heroGasto">－ Novo gasto</button></div>
+      </div>
+      <div class="card">
+        <h3>Entradas do mês <a href="#" id="addEntrada">+ nova entrada</a></h3>
+        <div id="homeEntradas"></div>
       </div>
       <div class="card">
         <h3>Cada um</h3>
@@ -371,7 +382,7 @@ textarea.in{resize:none;line-height:1.35}
   <div class="sheet-h"><h2>Lançar por voz</h2><button class="x" data-close>✕</button></div>
   <button class="micbig" id="vMic" aria-label="Falar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
   <div class="vstatus" id="vStatus">Toque no microfone e fale</div>
-  <label class="f"><span>O que você falou</span><textarea class="in" id="vText" rows="2" placeholder="Ex.: cafeteria 100 reais hoje no pix"></textarea></label>
+  <label class="f"><span>O que você falou</span><textarea class="in" id="vText" rows="2" placeholder="Ex.: cafeteria 100 reais hoje · recebi 300 de aula"></textarea></label>
   <div id="vHelp"></div>
   <div id="vPrev"></div>
   <div class="err" id="vErr"></div>
@@ -416,6 +427,23 @@ textarea.in{resize:none;line-height:1.35}
   <button class="btn" id="tSave">Lançar gasto</button>
   <button class="btn danger hide" id="tDel">Apagar lançamento</button>
   <button class="btn danger hide" id="tDelAll">Apagar todas as parcelas</button>
+</div>
+
+<!-- ============ FOLHA: ENTRADA ============ -->
+<div class="sheet" id="sheetEnt">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 id="eTitle">Nova entrada</h2><button class="x" data-close>✕</button></div>
+  <div class="amount"><small class="inc">+ R$</small><input id="eAmount" inputmode="decimal" placeholder="0,00" autocomplete="off" class="inc"></div>
+  <label class="f"><span>Descrição</span><input class="in" id="eDesc" placeholder="Ex.: Aula particular, venda, reembolso" maxlength="80"></label>
+  <label class="f"><span>Tipo</span></label>
+  <div class="chips" id="eKind"></div>
+  <label class="f"><span>Quem recebeu</span></label>
+  <div class="seg" id="eWho"></div>
+  <label class="f"><span>Data</span><input class="in" id="eDate" type="date"></label>
+  <p class="muted small" style="margin:10px 2px 0">Entra na conta do mês junto com a renda fixa (cadastrada em Ajustes).</p>
+  <div class="err" id="eErr"></div>
+  <button class="btn green" id="eSave">Lançar entrada</button>
+  <button class="btn danger hide" id="eDel">Apagar entrada</button>
 </div>
 
 <!-- ============ FOLHA: CARTÃO ============ -->
@@ -524,7 +552,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 const st = {
-  user: null, me: null, house: null, members: [], cats: [], incomes: [], tx: [], cards: [], cardTx: [],
+  user: null, me: null, house: null, members: [], cats: [], incomes: [], tx: [], entradas: [], cards: [], cardTx: [],
   month: hojeISO().slice(0, 7), view: 'inicio', filter: { q: '', who: null, cat: null },
 };
 
@@ -646,7 +674,8 @@ async function loadTx() {
   const [ini, fim] = monthRange(st.month);
   const { data, error } = await sb.from('expenses').select('*').gte('spent_on', ini).lt('spent_on', fim).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
   if (error) { toast('Não consegui carregar os gastos.'); return; }
-  st.tx = data || [];
+  st.tx = (data || []).filter((t) => t.source !== 'entrada');
+  st.entradas = (data || []).filter((t) => t.source === 'entrada');
 }
 async function loadCardTx() {
   const ini = addMonths(hojeISO(), -4), fim = addMonths(hojeISO(), 30);
@@ -664,7 +693,8 @@ function subscribe() {
   const hid = st.me.household_id;
   channel = sb.channel('casa-' + hid)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `household_id=eq.${hid}` }, (p) => {
-      if (p.eventType === 'INSERT' && p.new.created_by && p.new.created_by !== st.user.id && (!p.new.installment_no || p.new.installment_no === 1) && p.new.source !== 'fatura') {
+      if (p.eventType === 'INSERT' && p.new.source === 'entrada' && p.new.created_by !== st.user.id) toast(`${first(memberById(p.new.created_by)?.name) || 'Alguém'} lançou uma entrada de ${brl(p.new.amount)} 💰`, 3500);
+      else if (p.eventType === 'INSERT' && p.new.created_by && p.new.created_by !== st.user.id && (!p.new.installment_no || p.new.installment_no === 1) && p.new.source !== 'fatura') {
         const m = memberById(p.new.created_by); const c = catById(p.new.category_id);
         toast(`${first(m?.name) || 'Alguém'} lançou ${brl(p.new.amount)}${c ? ' · ' + c.emoji + ' ' + c.name : ''}`, 3500);
       }
@@ -706,9 +736,11 @@ function calc() {
     porCat.set(t.category_id, (porCat.get(t.category_id) || 0) + v);
     porPessoa.set(t.user_id, (porPessoa.get(t.user_id) || 0) + v);
   }
-  const rendas = st.members.map((m) => ({ m, ...incomeFor(m.user_id, st.month) }));
-  const renda = rendas.reduce((a, r) => a + r.amount, 0);
-  return { total, porCat, porPessoa, rendas, renda };
+  const entPessoa = new Map(); let entradas = 0;
+  for (const e of st.entradas) { const v = Number(e.amount); entradas += v; entPessoa.set(e.user_id, (entPessoa.get(e.user_id) || 0) + v); }
+  const rendas = st.members.map((m) => ({ m, ...incomeFor(m.user_id, st.month), extra: entPessoa.get(m.user_id) || 0 }));
+  const renda = rendas.reduce((a, r) => a + r.amount, 0) + entradas;
+  return { total, porCat, porPessoa, rendas, renda, entradas };
 }
 
 /* ---------- desenho ---------- */
@@ -747,11 +779,11 @@ function renderInicio(C) {
   $('#hGasto').textContent = brl(C.total);
   const pct = C.renda ? C.total / C.renda * 100 : 0;
   $('#hBar').style.width = Math.min(100, pct) + '%';
-  $('#hPct').textContent = C.renda ? `${Math.round(pct)}% da renda já foi gasta` : 'Cadastre a renda de vocês em Ajustes para ver a sobra.';
+  $('#hPct').textContent = C.renda ? `${Math.round(pct)}% do que entrou já foi gasto` : 'Cadastre a renda em Ajustes ou lance uma entrada para ver a sobra.';
 
   $('#peopleList').innerHTML = C.rendas.map((r) => {
     const g = C.porPessoa.get(r.m.user_id) || 0;
-    return `<div class="person">${avatar(r.m)}<div class="info"><b>${esc(first(r.m.name))}${r.m.user_id === st.user.id ? ' <span class="muted small">(você)</span>' : ''}</b><span class="muted small">Renda ${r.vazio ? '<a href="#" data-go="ajustes" class="link">cadastrar</a>' : brl(r.amount)}</span></div><div class="vals"><b class="num">${brl(g)}</b><div class="muted small">gastou</div></div></div>`;
+    return `<div class="person">${avatar(r.m)}<div class="info"><b>${esc(first(r.m.name))}${r.m.user_id === st.user.id ? ' <span class="muted small">(você)</span>' : ''}</b><span class="muted small">Renda ${r.vazio ? '<a href="#" data-go="ajustes" class="link">cadastrar</a>' : brl(r.amount)}${r.extra ? ` <span class="inc">+ ${brl(r.extra)}</span>` : ''}</span></div><div class="vals"><b class="num">${brl(g)}</b><div class="muted small">gastou</div></div></div>`;
   }).join('') + (st.members.length < 2 ? `<p class="muted small" style="margin:4px 0 0">Convide a outra pessoa em <a href="#" data-go="ajustes" class="link">Ajustes</a>.</p>` : '');
 
   const credito = st.cards.filter(isCredit);
@@ -768,6 +800,8 @@ function renderInicio(C) {
   $('#homeBudgets').innerHTML = comOrc.length ? comOrc.map(({ c, g }) => budgetRow(c, g, true)).join('')
     : `<div class="empty" style="padding:10px"><span class="muted small">Nenhum orçamento ainda. <a href="#" data-go="orcamento" class="link">Definir agora</a></span></div>`;
 
+  $('#homeEntradas').innerHTML = st.entradas.length ? st.entradas.slice(0, 5).map(entRow).join('') + (st.entradas.length > 5 ? `<p class="muted small" style="margin:6px 0 0">+ ${st.entradas.length - 5} entradas · total ${brl(C.entradas)}</p>` : st.entradas.length > 1 ? `<p class="muted small" style="margin:6px 0 0;text-align:right">Total ${brl(C.entradas)}</p>` : '')
+    : `<div class="empty" style="padding:10px"><span class="muted small">Recebeu algo além da renda fixa? Freela, venda, pix, reembolso… <a href="#" data-entrada="nova" class="link">Lançar entrada</a></span></div>`;
   $('#homeTx').innerHTML = st.tx.length ? st.tx.slice(0, 5).map(txRow).join('')
     : `<div class="empty"><div class="e">🧾</div>Nenhum gasto neste mês.<br>Toque no <b style="color:var(--coral)">+</b> para lançar.</div>`;
   updatePushBanner();
@@ -1054,13 +1088,67 @@ $('#scanFile').onchange = async (e) => {
   }
 };
 
+/* ---------- entradas (dinheiro que entra) ---------- */
+const TIPOS_ENT = [['Salário', '💼'], ['Extra', '✨'], ['Pix recebido', '⚡'], ['Venda', '🏷️'], ['Reembolso', '↩️'], ['Outros', '💰']];
+const iconeEnt = (k) => (TIPOS_ENT.find((t) => t[0] === k) || TIPOS_ENT[5])[1];
+function entRow(e) {
+  const m = memberById(e.user_id);
+  const sub = [e.payment || 'Entrada', first(m?.name), ddmm(e.spent_on)].filter(Boolean).join(' · ');
+  return `<button class="tx" data-ent="${e.id}"><div class="emoji" style="background:#e3f5ef">${iconeEnt(e.payment)}</div><div class="mid"><b>${esc(e.description || e.payment || 'Entrada')}</b><span>${esc(sub)}</span></div><div class="val num inc">${brl(e.amount)}</div></button>`;
+}
+const ent = { id: null, kind: 'Extra', who: null };
+function drawEnt() {
+  $('#eKind').innerHTML = TIPOS_ENT.map(([k, i]) => `<button type="button" class="chip ${ent.kind === k ? 'on' : ''}" data-k="${k}">${i} ${k}</button>`).join('');
+  $('#eWho').innerHTML = st.members.map((m) => `<button type="button" class="${ent.who === m.user_id ? 'on' : ''}" data-w="${m.user_id}">${esc(first(m.name))}</button>`).join('');
+}
+function openEnt(e, pre) {
+  Object.assign(ent, { id: e?.id || null, kind: e?.payment || pre?.kind || 'Extra', who: e?.user_id || st.user.id });
+  $('#eTitle').textContent = e ? 'Editar entrada' : 'Nova entrada';
+  $('#eAmount').value = e ? fmtIn(e.amount) : pre?.valor ? fmtIn(pre.valor) : '';
+  $('#eDesc').value = e?.description || pre?.descricao || '';
+  $('#eDate').value = e?.spent_on || pre?.data || (st.month === hojeISO().slice(0, 7) ? hojeISO() : st.month + '-01');
+  $('#eErr').textContent = ''; $('#eDel').classList.toggle('hide', !e);
+  $('#eSave').textContent = e ? 'Salvar alterações' : 'Lançar entrada';
+  drawEnt(); openSheet('#sheetEnt');
+  if (!e && !pre) setTimeout(() => $('#eAmount').focus(), 320);
+}
+async function saveEnt(origem) {
+  const amount = parseBRL($('#eAmount').value); const err = $('#eErr'); err.textContent = '';
+  if (!amount || amount <= 0) { err.textContent = 'Digite o valor.'; return false; }
+  const row = { household_id: st.me.household_id, user_id: ent.who, amount, description: $('#eDesc').value.trim(), payment: ent.kind, spent_on: $('#eDate').value || hojeISO(), source: 'entrada', category_id: null, card_id: null };
+  const { error } = ent.id ? await sb.from('expenses').update({ ...row, updated_at: new Date().toISOString() }).eq('id', ent.id)
+    : await sb.from('expenses').insert({ ...row, created_by: st.user.id });
+  if (error) { err.textContent = 'Não consegui salvar: ' + error.message; return false; }
+  toast(ent.id ? 'Entrada atualizada ✓' : `${origem === 'voz' ? '🎙️ ' : ''}Entrada de ${brl(amount)} lançada ✓ 💰`, 3200);
+  const m = row.spent_on.slice(0, 7); if (!ent.id && m !== st.month) st.month = m;
+  closeSheets(); await loadTx(); render();
+  return true;
+}
+$('#eKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { ent.kind = b.dataset.k; drawEnt(); } };
+$('#eWho').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) { ent.who = b.dataset.w; drawEnt(); } };
+$('#eSave').onclick = () => saveEnt();
+$('#eAmount').addEventListener('blur', (e) => { const v = parseBRL(e.target.value); if (v) e.target.value = fmtIn(v); });
+$('#eDel').onclick = async () => {
+  if (!confirm('Apagar esta entrada?')) return;
+  const { error } = await sb.from('expenses').delete().eq('id', ent.id);
+  if (error) { toast('Não consegui apagar.'); return; }
+  toast('Entrada apagada'); closeSheets(); await loadTx(); render();
+};
+$('#heroEntrada').onclick = () => openEnt(null);
+$('#heroGasto').onclick = () => openTx(null);
+$('#addEntrada').onclick = (e) => { e.preventDefault(); openEnt(null); };
+document.addEventListener('click', (e) => {
+  const n = e.target.closest('[data-entrada]'); if (n) { e.preventDefault(); openEnt(null); return; }
+  const r = e.target.closest('[data-ent]'); if (r) openEnt(st.entradas.find((x) => x.id === r.dataset.ent));
+});
+
 /* ---------- lançamento por voz ---------- */
 // PARSER-INICIO
 const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const NUMS = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezasseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
 const MOEDA = ['reais', 'real', 'conto', 'contos', 'pila', 'pilas', 'pau', 'paus'];
 const DIAS_SEM = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
-const PARA_TIRAR = new Set(['gastei', 'gasto', 'paguei', 'pago', 'comprei', 'compra', 'lanca', 'lancar', 'lance', 'lancamento', 'anota', 'anotar', 'anote', 'coloca', 'colocar', 'coloque', 'bota', 'registra', 'registrar', 'valor', 'total', 'foi', 'deu', 'ficou', 'r$', 'centavos', 'centavo', 'feira', 'pelo', 'pela', 'via', 'cartao', 'meu', 'minha']);
+const PARA_TIRAR = new Set(['recebi', 'ganhei', 'entrou', 'entrada', 'caiu', 'gastei', 'gasto', 'paguei', 'pago', 'comprei', 'compra', 'lanca', 'lancar', 'lance', 'lancamento', 'anota', 'anotar', 'anote', 'coloca', 'colocar', 'coloque', 'bota', 'registra', 'registrar', 'valor', 'total', 'foi', 'deu', 'ficou', 'r$', 'centavos', 'centavo', 'feira', 'pelo', 'pela', 'via', 'cartao', 'meu', 'minha']);
 const CONECTIVOS = new Set(['de', 'do', 'da', 'dos', 'das', 'no', 'na', 'nos', 'nas', 'em', 'com', 'o', 'a', 'os', 'as', 'e', 'um', 'uma', 'pra', 'para', 'por', 'ao', 'que', 'eu', 'agora', 'aqui', 'hoje', 'ontem']);
 const KW_CAT = [
   ['alimentacao fora', 'cafeteria cafe cafezinho padaria lanche lanchonete restaurante almoco jantar janta pizza pizzaria hamburguer hamburgueria burger ifood sorvete sorveteria acai bar boteco cerveja chopp churrasco churrascaria sushi japones marmita marmitex salgado pastel pastelaria delivery doceria doce coxinha espetinho temaki esfiha habibs mcdonalds mc bk subway starbucks pao'],
@@ -1100,7 +1188,8 @@ function interpretaFala(texto, ctx) {
     i = j;
   }
   toks = out;
-  const r = { valor: null, data: ctx.hoje, dataTxt: null, pagto: null, cartao: null, parcelas: 1, categoria: null, descricao: '' };
+  const ehEntrada = toks.slice(0, 3).some((t) => ['recebi', 'ganhei', 'entrou', 'entrada', 'caiu', 'receber'].includes(t.n));
+  const r = { entrada: ehEntrada, valor: null, data: ctx.hoje, dataTxt: null, pagto: null, cartao: null, parcelas: 1, categoria: null, descricao: '' };
   const N = (i) => toks[i]?.n;
 
   // data
@@ -1178,6 +1267,12 @@ function interpretaFala(texto, ctx) {
   resto = resto.filter((t, i, a) => !(CONECTIVOS.has(t.n) && a[i + 1] && CONECTIVOS.has(a[i + 1].n)));
   let desc = resto.map((t) => t.o).join(' ').replace(/\s+/g, ' ').trim();
   r.descricao = desc ? desc[0].toUpperCase() + desc.slice(1) : '';
+  if (r.entrada) {
+    const pal = new Set(toks.map((t) => t.n));
+    r.tipoEnt = pal.has('salario') ? 'Salário' : pal.has('pix') ? 'Pix recebido' : [...pal].some((p) => /^vend/.test(p)) ? 'Venda' : [...pal].some((p) => /^reembols/.test(p)) ? 'Reembolso' : 'Extra';
+    if (r.pagto === 'Pix') r.pagto = null;
+    return r;
+  }
   // categoria: nome falado > histórico > palavras-chave
   const dn = semAcento(r.descricao);
   const palavras = toks.map((t) => t.n);
@@ -1222,6 +1317,11 @@ function atualizaVoz() {
   if (!voz.timer) $('#vSave').disabled = !(p && p.valor > 0);
   if (!p) { $('#vPrev').innerHTML = ''; return; }
   const c = catById(p.categoria), k = cardById(p.cartao), eu = memberById(st.user.id);
+  if (p.entrada) {
+    $('#vPrev').innerHTML = `<div class="vprev"><div class="top2"><div class="emoji" style="background:#e3f5ef">${iconeEnt(p.tipoEnt)}</div><div class="mid"><b>${esc(p.descricao || p.tipoEnt)}</b><span class="muted small">entrada para ${esc(first(eu?.name) || 'você')}</span></div><div class="val num inc">${p.valor ? '+ ' + brl(p.valor) : 'R$ ?'}</div></div><div class="tags"><span>📅 ${p.data === hojeISO() ? 'hoje' : ddmm(p.data)}</span><span>${iconeEnt(p.tipoEnt)} ${esc(p.tipoEnt)}</span><span>👤 ${esc(first(eu?.name) || 'você')}</span></div></div>`;
+    $('#vErr').textContent = p.valor ? '' : 'Não entendi o valor. Ex.: "recebi 500 reais de aula".';
+    return;
+  }
   const dataLbl = p.data === hojeISO() ? 'hoje' : p.dataTxt === 'ontem' ? 'ontem' : new Date(p.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
   const tags = [
     `<span>📅 ${esc(dataLbl)}</span>`,
@@ -1247,6 +1347,13 @@ function preencheTx(p) {
 async function lancaVoz() {
   cancelaAuto();
   const p = voz.parse; if (!p || !(p.valor > 0)) return;
+  if (p.entrada) {
+    Object.assign(ent, { id: null, kind: p.tipoEnt, who: st.user.id });
+    $('#eAmount').value = fmtIn(p.valor); $('#eDesc').value = p.descricao || ''; $('#eDate').value = p.data;
+    const ok = await saveEnt('voz');
+    if (!ok) { const e = $('#eErr').textContent; closeSheets(); setTimeout(() => { openEnt(null, { valor: p.valor, descricao: p.descricao, data: p.data, kind: p.tipoEnt }); $('#eErr').textContent = e; }, 250); }
+    return;
+  }
   preencheTx(p);
   const btn = $('#vSave'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   const ok = await saveTx('voz');
@@ -1310,6 +1417,7 @@ $('#vSave').onclick = lancaVoz;
 $('#vEdit').onclick = () => {
   cancelaAuto(); if (voz.ouvindo) try { voz.rec.abort(); } catch { }
   const p = voz.parse || { data: hojeISO() };
+  if (p.entrada) { closeSheets(); setTimeout(() => openEnt(null, { valor: p.valor, descricao: p.descricao, data: p.data, kind: p.tipoEnt }), 250); return; }
   preencheTx(p);
   closeSheets(); setTimeout(() => openSheet('#sheetTx'), 250);
 };
