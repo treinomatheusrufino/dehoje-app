@@ -325,15 +325,17 @@ export function intervalOf(t) { const m = SETS_RE.exec(t || ''); if (!m || !m[3]
   const n = +m[1], v = parseFloat(m[2].replace(',', '.')); if (!n || !v || isNaN(v)) return null; const work = /^(min|')/i.test(m[3]) ? v * 60 : v;
   let rest = restOf(t); if (!rest) { const q = /\/\s*(\d+)\s*(minutos?|min|segundos?|seg|s)\b/i.exec(t); if (q) rest = /^m/i.test(q[2]) ? +q[1] * 60 : +q[1]; }
   return { n: Math.min(n, 30), work: Math.min(work, 3600), rest: rest || 0 }; }
-const HDR = /^(?:TREINO|DIA|FICHA|SESS[ÃA]O)\s+([A-Z]|\d{1,2})(?![A-Za-zÀ-ú])\s*[:\-–—.)]?\s*(.*)$/i;
+const HDR = /^(?:TREINO|DIA|FICHA|SESS[ÃA]O)\s+([A-Z]|\d{1,2}|extra|livre|b[ôo]nus|opcional|complementar|cardio)(?![A-Za-zÀ-ú])\s*[:\-–—.)]?\s*(.*)$/i;
 const HDR2 = /^([A-F])\s*[:\-–—)]\s*(.*)$/;
 const NUM = /^(\d{1,2})\s*([a-cA-C])?\s*[.)\-:º°]\s*(.+)$/;
 const SPECIAL = /^(bi[\s-]?set|tri[\s-]?set|super[\s-]?(?:set|s[ée]rie)|conjugad[oa]|circuito)\b\s*[:\-–—]?\s*(.*)$/i;
 const TAGS = [[/pir[âa]mide/i, 'pirâmide'], [/drop[\s-]?set/i, 'drop-set'], [/rest[\s-]?pause/i, 'rest-pause'], [/cluster/i, 'cluster'], [/isometria/i, 'isometria']];
 const DAYNOTE = /(todos os exerc|membros (superiores|inferiores)|treino todo|todo o treino|em todos|neste treino)/i;
+// linha que é só nome de exercício (usada quando o cabeçalho traz "Séries: 3 / Repetições: 10 a 15")
+const NOTE0 = /^(obs|observa|nota|pausa|descanso|intervalo|importante|aten|lent[oa]|segur|cuidado|foco|mant|control|sem\b|com\b|at[ée]\b|fazer|fa[çc]a|realiz|execut|evit|prioriz|aquec|along|dica|carga|s[ée]ries?\b|repeti|reps?\b|dura[çc]|fase\b|semana|cardio|leve\b|moderad|vigoros|intens)/i;
 const clean = s => s.replace(/^[\s|·,;:\-–—]+|[\s|·,;:\-–—]+$/g, '').replace(/\s{2,}/g, ' ');
 export function parseFicha(text) {
-  const out = { aluno: '', meta: [], geral: [], sessoes: [], auto: false };
+  const out = { aluno: '', meta: [], geral: [], sessoes: [], auto: false, def: null };
   const lines = String(text || '').split(/\r?\n/);
   const strip = r => r.trim().replace(/^[*•►▪✓✔➤→]+\s*/, '').replace(/^-\s+/, '').replace(/\*\*/g, '').trim();
   const hasHdr = lines.some(r => { const l = strip(r); return HDR.test(l) || (HDR2.test(l) && !SETS_RE.test(l)); });
@@ -341,6 +343,13 @@ export function parseFicha(text) {
   const newSess = (nome, foco = '') => { cur = { nome, foco, obs: '', itens: [] }; out.sessoes.push(cur); mode = 'sess'; pend = 0; numGrp = {}; };
   const autoName = () => 'Treino ' + 'ABCDEFGHIJKL'[out.sessoes.length];
   const isEx = (l, nm, sp) => !!(nm || sp || /^CARDIO/i.test(l) || (SETS_RE.test(l) && /^[A-Za-zÀ-ú]/.test(l) && !/^(obs|observa|nota|pausa|descanso|intervalo|importante|aten)/i.test(l)));
+  const setDef = l => { let m; const d = out.def || {};
+    if ((m = /^s[ée]ries?\s*[:\-–]\s*(\d{1,2})\b/i.exec(l))) d.sets = Math.max(1, Math.min(+m[1], 10));
+    else if ((m = /^(?:repeti[^\s:]*|reps?)\s*[:\-–]\s*(\d+(?:\s*(?:a|-|–|\/|ou)\s*\d+)?|falha|m[áa]x\w*)/i.exec(l))) d.reps = m[1].replace(/(\d)\s*(?:a|–|-|ou|\/)\s*(\d)/i, '$1-$2').replace(/\s+/g, '').replace(/^m[áa]x\w*$/i, 'máx');
+    else if (/^(pausa|descanso|intervalo)/i.test(l) && restOf(l)) d.rest = restOf(l);
+    else return; out.def = d; };
+  const nameLike = l => !!(out.def && (out.def.sets || out.def.reps) && hasHdr && /^[A-ZÀ-Ú]/.test(l) && l.length <= 70 && l.split(/\s+/).length <= 10
+    && !/[.!?:;]$/.test(l) && !/:/.test(l) && !NOTE0.test(l) && !/\b(desde que|bpm|zonas?|deve|devem|n[ãa]o gere)\b/i.test(l));
   const addEx = (body, group) => {
     if (/^CARDIO/i.test(body)) { const livre = /^CARDIO\s+LIVRE/i.test(body); const resto = clean(body.replace(/^CARDIO\s*(LIVRE)?\s*:?\s*/i, ''));
       cur.itens.push({ tipo: 'cardio', texto: livre ? (resto ? 'Livre: ' + resto : 'Livre') : (resto || 'Livre') }); return; }
@@ -356,7 +365,8 @@ export function parseFicha(text) {
       const alt = /\(([^)]*)\)/.exec(p); const nome = clean(p.replace(/\([^)]*\)/g, ''));
       let note = clean(d.replace(SETS_RE, '').replace(PAUSA_RE, '').replace(/^\s*\+\s*/, ''));
       if (!/[A-Za-zÀ-ú]{2}/.test(note)) note = '';
-      cur.itens.push({ tipo: 'ex', texto: clean(p), busca: nome, alt: alt ? alt[1] : '', sets: nsets(base), reps: repsOf(base), rest: restOf(body), bi: g, obs: [...tags.filter(t => !note.toLowerCase().includes(t)), note, alt ? alt[1] : ''].filter(Boolean).join(' · ') });
+      const dflt = out.def && !SETS_RE.test(base);
+      cur.itens.push({ tipo: 'ex', texto: clean(p), busca: nome, alt: alt ? alt[1] : '', sets: dflt && out.def.sets ? out.def.sets : nsets(base), reps: dflt && out.def.reps ? out.def.reps : repsOf(base), rest: restOf(body) || (out.def && out.def.rest) || 0, bi: g, obs: [...tags.filter(t => !note.toLowerCase().includes(t)), note, alt ? alt[1] : ''].filter(Boolean).join(' · ') });
     });
   };
   for (const raw of lines) {
@@ -365,15 +375,16 @@ export function parseFicha(text) {
     if (/^[⸺—–_\-=~*•.]{2,}$/.test(l0) || /^⸻$/.test(l0)) continue;
     const l = strip(l0), wasBlank = blank; blank = false; if (!l) continue;
     const hm = HDR.exec(l) || (!SETS_RE.test(l) && !NUM.test(l) ? HDR2.exec(l) : null);
-    if (hm) { newSess('Treino ' + hm[1].toUpperCase(), clean(hm[2] || '')); continue; }
+    if (hm) { const k = hm[1].length > 2 ? hm[1][0].toUpperCase() + hm[1].slice(1).toLowerCase() : hm[1].toUpperCase(); newSess('Treino ' + k, clean(hm[2] || '')); continue; }
     if (/^ORIENTA/i.test(l)) { mode = 'geral'; continue; }
     if (/^(BOM TREINO|MR TREINAMENTO)/i.test(l)) { mode = 'fim'; continue; }
     if (mode === 'geral') { out.geral.push(l); continue; }
     if (mode === 'fim') continue;
-    const nm = NUM.exec(l), sp = !nm && SPECIAL.exec(l), ex = isEx(l, nm, sp);
+    const nm = NUM.exec(l), sp = !nm && SPECIAL.exec(l), lst = cur && cur.itens[cur.itens.length - 1];
+    const ex = isEx(l, nm, sp) || (mode === 'sess' && nameLike(l) && !(lst && lst.tipo === 'cardio' && /\d/.test(l)));
     if (mode === 'head') {
       if (!hasHdr && ex) { newSess(autoName()); out.auto = true; }
-      else { if (!out.aluno && !/:/.test(l) && l.length < 60) out.aluno = l; else out.meta.push(l); continue; }
+      else { if (!out.aluno && !/:/.test(l) && l.length < 60) out.aluno = l; else { out.meta.push(l); setDef(l); } continue; }
     }
     if (!hasHdr && wasBlank && ex && cur && cur.itens.filter(i => i.tipo === 'ex').length >= 3 && !(nm && nm[2] && numGrp[nm[1]])) newSess(autoName());
     if (!cur) continue;
@@ -440,7 +451,7 @@ async function imp(pre) {
   $('#go').onclick = async () => {
     if (RUN.ehCorrida($('#t').value)) return impCorrida($('#t').value);
     const f = parseFicha($('#t').value); const lb = await getLib(); const byId = Object.fromEntries(lb.map(x => [x.id, x]));
-    if (!f.sessoes.length) return $('#r').innerHTML = '<p class=warn>Não encontrei exercícios. Escreva um por linha, com séries e repetições (ex.: "Supino reto 4x10").</p>';
+    if (!f.sessoes.length) return $('#r').innerHTML = '<p class=warn>Não encontrei exercícios. Escreva um por linha, com séries e repetições (ex.: "Supino reto 4x10"), ou coloque no começo “Séries: 3” e “Repetições: 10 a 15” para valer para todos.</p>';
     $('#r').innerHTML = 'Lendo…';
     await recog(f, byId);
     const view = () => {
