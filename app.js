@@ -697,27 +697,33 @@ const semanaDe = n => { const m = /semana\s*(\d{1,2})/i.exec(n || ''); return m 
 function rotuloFicha(g) { const run = g.ws.some(z => RUN.ehTreinoCorrida(z.name)); if (!run) return 'Ficha';
   const ss = [...new Set(g.ws.map(z => semanaDe(z.name)).filter(v => v != null))].sort((a, b) => a - b);
   return '🏃 Corrida' + (ss.length ? ` · Semana${ss.length > 1 ? 's' : ''} ${ss.length > 1 ? ss[0] + ' a ' + ss[ss.length - 1] : ss[0]}` : ''); }
-function fichaHTML(ws, feitos = {}, notas = '') {
+function fichaHTML(ws, feitos = {}, notas = '', edit = false) {
+  const bt = (i, ex) => edit ? `<div class=fed><button class=sm data-ed=${i.id}>✏️ Editar</button>${ex ? ` <button class=sm data-tr=${i.id}>🔄 Trocar exercício</button>` : ''} <button class=sm data-rm=${i.id}>🗑 Remover</button></div>` : '';
   const lista = [...ws].sort((a, b) => (semanaDe(a.name) ?? 0) - (semanaDe(b.name) ?? 0) || a.position - b.position);
   let h = notas ? `<p class=fnotes>${esc(notas).replace(/\n/g, '<br>')}</p>` : '', semAnt = null;
   lista.forEach(z => { const run = RUN.ehTreinoCorrida(z.name), blocks = [...(z.workout_blocks || [])].sort((a, b) => a.position - b.position);
     const fx = feitos[z.id] ? `<small class=ok>✓ feito ${feitos[z.id]}×</small>` : '<small class=muted>ainda não feito</small>';
     if (run) { const sm = semanaDe(z.name); if (sm != null && sm !== semAnt) { h += `<h3 class=fsem>Semana ${sm}</h3>`; semAnt = sm; }
       const segs = RUN.segsDosBlocos(blocks.map(b => ({ ...b, block_items: b.block_items || [] })));
-      h += `<div class="rcard fcard"><div class=fhd><b>🏃 ${esc(z.name.replace(RUN.MARCA, ''))}</b>${fx}</div><small class=muted>${RUN.resumo(segs)}</small>${RUN.barra(segs)}${z.day_note ? `<p class=dnote>📌 ${esc(z.day_note)}</p>` : ''}${RUN.segsHtml(segs)}</div>`; return; }
-    h += `<div class=fcard><div class=fhd><b>${esc(z.name)}</b>${fx}</div>${z.day_note ? `<p class=dnote>📌 ${esc(z.day_note)}</p>` : ''}`;
+      h += `<div class="rcard fcard"><div class=fhd><b>🏃 ${esc(z.name.replace(RUN.MARCA, ''))}</b>${fx}</div><small class=muted>${RUN.resumo(segs)}</small>${RUN.barra(segs)}${z.day_note ? `<p class=dnote>📌 ${esc(z.day_note)}</p>` : ''}${RUN.segsHtml(segs)}${edit ? `<div class=fed>${blocks.flatMap(b => (b.block_items || []).map(i => `<button class=sm data-ed=${i.id}>✏️ ${esc(i.raw_text.slice(0, 22))}</button>`)).join(' ')}<br><button class=sm data-dn=${z.id}>📌 ${z.day_note ? 'Editar' : 'Adicionar'} observação do dia</button></div>` : ''}</div>`; return; }
+    h += `<div class=fcard><div class=fhd><b>${esc(z.name)}</b>${fx}</div>${z.day_note ? `<p class=dnote>📌 ${esc(z.day_note)}</p>` : ''}${edit ? `<button class=sm data-dn=${z.id}>📌 ${z.day_note ? 'Editar' : 'Adicionar'} observação do dia</button>` : ''}`;
     let n = 0; blocks.forEach(b => { const its = [...(b.block_items || [])].sort((a, c) => a.position - c.position), bi = b.set_type === 'biset' || its.length > 1;
       h += `<div class="fbl${bi ? ' birow' : ''}">${bi ? `<span class="tag bi">${b.set_type === 'biset' ? 'bi-set' : 'sequência'}</span>` : ''}`;
       its.forEach(i => { if (i.kind === 'ex' || i.kind === 'cardio') n++;
         const alvo = i.kind === 'ex' ? `<small class=alvo>${b.sets || 3} séries × ${esc(i.reps || '—')}${b.rest_seconds != null ? ` · pausa ${b.rest_seconds}s` : ''}</small>` : i.kind === 'cardio' ? '<small class=alvo>cardio</small>' : '';
-        h += `<div class=fex>${i.kind === 'ex' || i.kind === 'cardio' ? im(i.exercises?.image_path, i.raw_text) : ''}<div><b>${i.kind === 'ex' || i.kind === 'cardio' ? n + '. ' : ''}${esc(i.raw_text)}</b>${i.exercises && i.exercises.name !== i.raw_text ? `<br><small class=muted>→ ${esc(i.exercises.name)}</small>` : ''}${alvo ? '<br>' + alvo : ''}${i.note ? `<br><small class=muted>${esc(i.note)}</small>` : ''}</div></div>`; });
+        h += `<div class=fex>${i.kind === 'ex' || i.kind === 'cardio' ? im(i.exercises?.image_path, i.raw_text) : ''}<div><b>${i.kind === 'ex' || i.kind === 'cardio' ? n + '. ' : ''}${esc(i.raw_text)}</b>${i.exercises && i.exercises.name !== i.raw_text ? `<br><small class=muted>→ ${esc(i.exercises.name)}</small>` : ''}${alvo ? '<br>' + alvo : ''}${i.note ? `<br><small class=muted>${esc(i.note)}</small>` : ''}${bt(i, i.kind === 'ex')}</div></div>`; });
       h += '</div>'; });
+    if (edit) h += `<button class="sm p" data-add=${z.id}>＋ Adicionar exercício ao ${esc(z.name.split(' — ')[0])}</button>`;
     h += '</div>'; });
   return h || '<p class=muted>Sem treinos.</p>'; }
-function verFicha(titulo, sub, ws, feitos, notas, voltar) {
-  const d = mdl(`<div class=fmhd><button id=fx_b>${voltar ? '← Voltar' : '✕ Fechar'}</button></div><h3>${titulo}</h3>${sub ? `<p class=muted>${sub}</p>` : ''}${fichaHTML(ws, feitos, notas)}${ws.some(z => RUN.ehTreinoCorrida(z.name)) ? RUN.legenda() : ''}<p><button id=fx_c>${voltar ? '← Voltar' : 'Fechar'}</button></p>`);
+let reabrirAtual = null; // depois de salvar uma edição feita na ficha aberta, volta para ela já atualizada
+function verFicha(titulo, sub, ws, feitos, notas, voltar, editId) {
+  const d = mdl(`<div class=fmhd><button id=fx_b>${voltar ? '← Voltar' : '✕ Fechar'}</button></div><h3>${titulo}</h3>${sub ? `<p class=muted>${sub}</p>` : ''}${editId ? '<p class=fdica>✏️ Toque em <b>Editar</b>, <b>Trocar exercício</b> ou <b>Remover</b> em qualquer item. Ao salvar, já atualiza no app do aluno.</p>' : ''}${fichaHTML(ws, feitos, notas, !!editId)}${ws.some(z => RUN.ehTreinoCorrida(z.name)) ? RUN.legenda() : ''}<p><button id=fx_c>${voltar ? '← Voltar' : 'Fechar'}</button></p>`);
   d.classList.add('full'); d.querySelector('.box').scrollTop = 0;
-  const fim = () => { d.close(); if (voltar) voltar(); }; d.querySelector('#fx_b').onclick = fim; d.querySelector('#fx_c').onclick = fim; return d; }
+  const fim = () => { reabrirAtual = null; d.close(); if (voltar) voltar(); }; d.querySelector('#fx_b').onclick = fim; d.querySelector('#fx_c').onclick = fim;
+  if (editId) { d.classList.add('fview'); d.querySelectorAll('[data-ed],[data-tr],[data-rm],[data-add],[data-dn]').forEach(b => b.onclick = () => { const k = ['ed', 'tr', 'rm', 'add', 'dn'].find(q => b.dataset[q] != null);
+    const alvo = app.querySelector(`[data-${k}="${b.dataset[k]}"]`); if (!alvo) return; reabrirAtual = editId; alvo.click(); }); }
+  return d; }
 function subFicha(g, feitos) { const n = g.ws.reduce((k, z) => k + (feitos[z.id] || 0), 0);
   return `${g.ini}${g.fim && g.fim !== g.ini ? ` até ${g.fim}` : ''} · ${g.ws.length} treino${g.ws.length > 1 ? 's' : ''} · ${n} sess${n === 1 ? 'ão feita' : 'ões feitas'}`; }
 function arquivoHTML(gs, feitos, desdeAtual) {
@@ -727,6 +733,7 @@ function arquivoHTML(gs, feitos, desdeAtual) {
   gs.forEach((g, gi) => { h += `<div class="row click arqf" data-arq=${gi}><div style="flex:1"><b>${rotuloFicha(g)} de ${g.ini}</b><br><small class=muted>${subFicha(g, feitos)}</small></div><span class=fgo>Ver ›</span></div>`; });
   return h + '</section>'; }
 async function aluno(id) {
+  const voltarFicha = reabrirAtual === id; reabrirAtual = null; document.querySelectorAll('.modal.fview').forEach(m => m.remove());
   app.innerHTML = 'Carregando…'; const lbq = await getLib();
   const [s, w, h, ev, bm] = await Promise.all([
     sb.from('students').select('*').eq('id', id).single(),
@@ -745,7 +752,7 @@ async function aluno(id) {
   const hasC = d => (cs || []).find(c => c.doc === d); const ct = hasC('termos'), ch = hasC('dados_saude');
   const consentBox = `<div class=box2><b>🔒 Consentimento (LGPD)</b><p>${ct ? `✅ Aceitou os termos em ${new Date(ct.accepted_at).toLocaleDateString('pt-BR')}` : '⏳ Ainda não abriu o app para aceitar os termos'}<br>${ch ? '✅ Autorizou o uso de dados de saúde (medidas, fotos, avaliações)' : ct ? '⚠️ <b>Não autorizou</b> dados de saúde — evite guardar medidas, fotos e laudos deste aluno no app' : ''}</p></div>`;
   const atuais = w.data || [], desde = atuais.length ? atuais.map(z => z.active_since || z.created_at).sort()[0] : null, feitosAtual = atuais.reduce((n, z) => n + (feitos[z.id] || 0), 0);
-  let x = `<button id=bk>← Alunos</button><h2>${esc(st.name)}</h2><div class="bar2 fnav"><button class=p id=goAtual>📋 Treino atual</button><button id=goArq>🗂 Treinos anteriores (${fichasArq.length})</button></div>${st.code ? `<p class=muted>ID do aluno: <b>${esc(st.code)}</b> <small>(só identificação, não dá acesso)</small></p>` : ''}${st.active === false ? '<p class=warn>Aluno arquivado — o link está desativado. <button class=sm id=react>Reativar</button></p>' : ''}
+  let x = `<button id=bk>← Alunos</button><h2>${esc(st.name)}</h2><div class="bar2 fnav"><button class=p id=goAtual>📋 Ver / editar treino atual</button><button id=goArq>🗂 Treinos anteriores (${fichasArq.length})</button></div>${st.code ? `<p class=muted>ID do aluno: <b>${esc(st.code)}</b> <small>(só identificação, não dá acesso)</small></p>` : ''}${st.active === false ? '<p class=warn>Aluno arquivado — o link está desativado. <button class=sm id=react>Reativar</button></p>' : ''}
    <div class=box2><b>Link do aluno</b><input readonly id=lk value="${esc(url)}"><button class=p id=cp>Copiar link</button> <a class=btn href="https://wa.me/?text=${encodeURIComponent(`Oi, ${st.name.split(' ')[0]}! Seu treino já está no app DE HOJE 💪\n\n1) Abra este link: ${url}\n2) Para virar um aplicativo no seu celular:\n• iPhone: abra no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início"\n• Android: no Chrome, toque nos 3 pontinhos e depois em "Adicionar à tela inicial"\n\nDepois é só abrir pelo ícone, até sem internet. Bom treino!`)}" target=_blank>Enviar no WhatsApp</a>
    <p class=muted>O aluno abre esse link no celular, sem senha. Dica: “Adicionar à tela inicial” para virar app.</p><button class=sm id=nl>Gerar novo link (invalida o anterior)</button></div>${consentBox}`;
   if (!(h.data || []).length) x += `<div class="box2 guide"><b>Próximos passos</b><ol class=steps><li>Toque em <b>Enviar no WhatsApp</b> e mande o link para a pessoa.</li><li>No <b>celular dela</b>, abra o link e toque em <b>Adicionar à tela inicial</b>.</li><li>Ela abre pelo ícone DE HOJE e faz o treino.</li><li>O resultado aparece aqui e em <b>Alunos → Atividade recente</b>.</li></ol><p class=muted><small>Dica: não abra o link do aluno no seu celular. Veja sempre no celular da pessoa, para não misturar os acessos.</small></p></div>`;
@@ -811,9 +818,10 @@ async function aluno(id) {
     const d = mdl(`<div class=fmhd><button id=la_x>✕ Fechar</button></div><h3>🗂 Treinos anteriores</h3><p class=muted>Toque numa ficha para ver o treino inteiro.</p>${fichasArq.map((g, gi) => `<div class="row click arqf" data-g=${gi}><div style="flex:1"><b>${rotuloFicha(g)} de ${g.ini}</b><br><small class=muted>${subFicha(g, feitos)}</small><br><small class=muted>${g.ws.map(z => esc(z.name.replace(RUN.MARCA, '').split(' — ')[0])).join(' · ')}</small></div><span class=fgo>Ver ›</span></div>`).join('')}`);
     d.classList.add('full'); d.querySelector('#la_x').onclick = d.close;
     d.querySelectorAll('[data-g]').forEach(r => r.onclick = () => { d.close(); abrirArq(+r.dataset.g, listaArq); }); };
-  $('#goAtual').onclick = () => atuais.length ? verFicha('📋 Treino atual', `Em uso desde ${new Date(desde).toLocaleDateString('pt-BR')} · ${atuais.length} treino${atuais.length > 1 ? 's' : ''} · ${feitosAtual} sess${feitosAtual === 1 ? 'ão feita' : 'ões feitas'}`, atuais, feitos, notasFicha) : $('#tatual').scrollIntoView({ behavior: 'smooth' });
+  $('#goAtual').onclick = () => atuais.length ? verFicha('📋 Treino atual', `Em uso desde ${new Date(desde).toLocaleDateString('pt-BR')} · ${atuais.length} treino${atuais.length > 1 ? 's' : ''} · ${feitosAtual} sess${feitosAtual === 1 ? 'ão feita' : 'ões feitas'}`, atuais, feitos, notasFicha, null, id) : $('#tatual').scrollIntoView({ behavior: 'smooth' });
   $('#goArq').onclick = listaArq;
   app.querySelectorAll('[data-arq]').forEach(r => r.onclick = () => abrirArq(+r.dataset.arq));
+  if (voltarFicha) setTimeout(() => $('#goAtual') && $('#goAtual').click(), 0);
   $('#novaF').onclick = () => { show('imp'); setTimeout(() => { const t = $('#t'); if (t && !t.value) { t.value = st.name + '\n\n'; t.focus(); } }, 50); };
   const reusar = async gi => { const g = fichasArq[gi], run = g.ws.some(z => RUN.ehTreinoCorrida(z.name));
     if (!confirm(`Voltar a usar a ficha de ${g.ini}? A ficha ${run ? 'de corrida' : 'de musculação'} atual vai para os treinos anteriores (nada é apagado).`)) return;
