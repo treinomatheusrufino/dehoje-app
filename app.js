@@ -8,12 +8,12 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xx
 const ptErr = m => { m = String(m || ''); if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.'; if (/Email not confirmed/i.test(m)) return 'E-mail ainda não confirmado. Fale com o responsável pelo DE HOJE.';
   if (/rate limit/i.test(m)) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'; if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Sem internet no momento. Confira a conexão e tente de novo.'; if (/JWT|session/i.test(m)) return 'Sua sessão expirou. Saia e entre de novo.'; return m; };
 // se algo inesperado falhar, mostra um aviso com botão de recarregar (nunca fica preso em "Carregando…")
-const APP_V = 'v39';
+const APP_V = 'v53';
 let lastErr = '', errCount = 0;
 const logErr = (msg, where) => { try { msg = String(msg || '').slice(0, 500); if (!msg || msg === lastErr || errCount > 10) return; lastErr = msg; errCount++;
   const aluno = document.body.classList.contains('aluno'); let tk = null; if (aluno) try { tk = localStorage.getItem('dh_student_token'); } catch {}
   sb.rpc('log_error', { p_message: msg, p_where: (where || location.hash || location.pathname).slice(0, 200), p_token: tk, p_version: APP_V, p_ua: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {}); } catch {} };
-const oops = (e) => { const m = ptErr(e?.message || e?.reason?.message || e?.reason || e); if (!/internet/i.test(m)) logErr(e?.message || e?.reason?.message || e?.reason || e, e?.filename ? e.filename.split('/').pop() + ':' + e.lineno : ''); if (document.getElementById('oops')) return; const d = document.createElement('div'); d.id = 'oops'; d.className = 'oops'; d.innerHTML = `<b>Algo não carregou.</b> <small>${String(m).replace(/[<>&]/g, '').slice(0, 140)}</small><button onclick="location.reload()">Tentar de novo</button><button onclick="this.parentNode.remove()">×</button>`; document.body.appendChild(d); };
+const oops = (e) => { const m = ptErr(e?.message || e?.reason?.message || e?.reason || e); if (!/internet/i.test(m)) logErr(e?.message || e?.reason?.message || e?.reason || e, e?.filename ? e.filename.split('/').pop() + ':' + e.lineno : ''); if (/null is not an object|of null \(|Cannot read properties of null/i.test(String(e?.message || e?.reason?.message || e?.reason || e))) return; if (document.getElementById('oops')) return; const d = document.createElement('div'); d.id = 'oops'; d.className = 'oops'; d.innerHTML = `<b>Algo não carregou.</b> <small>${String(m).replace(/[<>&]/g, '').slice(0, 140)}</small><button onclick="location.reload()">Tentar de novo</button><button onclick="this.parentNode.remove()">×</button>`; document.body.appendChild(d); };
 window.addEventListener('unhandledrejection', e => oops(e)); window.addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/i.test(e.message)) oops(e); });
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
@@ -658,6 +658,7 @@ async function students() {
   const [{ data: all, error }, { data: ses }, { data: ups }] = await Promise.all([sb.from('students').select('id,name,active,created_at,plan_end,code').order('name'),
     sb.from('workout_sessions').select('student_id,started_at,rating,comment,workouts(name),students(name)').order('started_at', { ascending: false }).limit(300),
     sb.from('student_uploads').select('student_id,kind,created_at,students(name)').eq('uploaded_by', 'aluno').order('created_at', { ascending: false }).limit(5)]);
+  if (!$('#ls')) return; // você já abriu outra tela enquanto a lista carregava
   if (error) return $('#ls').innerHTML = `<p class=err>${esc(error.message)}</p>`;
   const data = all.filter(s => s.active !== false), arch = all.filter(s => s.active === false);
   const last = {}; (ses || []).forEach(z => { if (!last[z.student_id]) last[z.student_id] = z; });
