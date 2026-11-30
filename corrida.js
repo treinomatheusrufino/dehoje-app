@@ -39,7 +39,7 @@ const temZona = t => { const s = norm(t); return ORDEM.some(k => KW[k].test(s));
 
 // --- tempo (segundos) e distância (metros) de um trecho
 export function secOf(t) {
-  const s = norm(t).replace(/\d{1,2}\s*[:'’]\s*\d{2}\s*(?:min)?\s*\/\s*km/g, ' ').replace(/(pace|ritmo)\s*(de\s*)?\d{1,2}\s*[:'’]\s*\d{2}/g, ' ');
+  const s = norm(t).replace(/\d{1,2}\s*[:'’]\s*\d{2}\s*[–—-]\s*\d{1,2}\s*[:'’]\s*\d{2}\s*(?:min)?\s*\/\s*km/g, ' ').replace(/\d{1,2}\s*[:'’]\s*\d{2}\s*(?:min)?\s*\/\s*km/g, ' ').replace(/(pace|ritmo)\s*(de\s*)?\d{1,2}\s*[:'’]\s*\d{2}/g, ' ');
   let m;
   if ((m = /(\d+(?:[.,]\d+)?)\s*h(?:oras?|r)?\b\s*(?:e\s*)?(?:(\d{1,2})\s*(?:min)?)?/.exec(s))) return Math.round(parseFloat(m[1].replace(',', '.')) * 3600 + (+m[2] || 0) * 60);
   if ((m = /(\d{1,3}(?:[.,]5)?)\s*min(?:utos?|s)?\b\.?(?:(\d{2})\b|\s*(?:e\s*)?(\d{1,2})\s*(?:s|seg|segundos?)\b)?/.exec(s))) return Math.round(parseFloat(m[1].replace(',', '.')) * 60) + (+m[2] || +m[3] || 0);
@@ -63,6 +63,10 @@ const HS = new RegExp(`^semana\\s*(\\d{1,2})\\b${SEP}(?:(?:treino|dia|sess[aã]o
 const HS2 = new RegExp(`^s\\s?(\\d{1,2})\\s*[-\\s]?\\s*t\\s?(\\d{1,2})\\b${SEP}(.*)$`, 'i');
 const HT = new RegExp(`^(?:treino|dia|sess[aã]o|corrida)\\s*(\\d{1,2})\\b${SEP}(.*)$`, 'i');
 const REP = /^(\d{1,2})\s*[x×]\s*(.+)$/i;
+// dias da semana: "Terça: 6 km leve" vira um treino; "Segunda: descanso" não vira treino
+const DIA = /^(segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:[\s-]*feira)?\b\s*[:\-–—.]?\s*(.*)$/i;
+const FOLGA = /^(descanso|folga|off|livre|repouso|sem treino|n[aã]o (h[aá] )?treino)\b/i;
+const NOMEDIA = { segunda: 'Segunda', terca: 'Terça', quarta: 'Quarta', quinta: 'Quinta', sexta: 'Sexta', sabado: 'Sábado', domingo: 'Domingo' };
 const LABEL = /^(parte principal|principal|bloco principal|treino principal|est[ií]mulo( principal)?|parte \d|bloco \d|s[ée]rie principal)\s*[:\-–—]\s*/i;
 const strip = r => r.trim().replace(/\*\*/g, '').replace(/^[^\p{L}\p{N}(]+/u, '').replace(/^(\d{1,2})\s*[.)º°-]\s+/, '').trim();
 
@@ -81,16 +85,24 @@ export function ehCorrida(text) {
 
 // separa um trecho de linha em partes (intervalado: estímulo + pausa)
 function partesDe(body, n) {
-  const raw = body.replace(/^\(|\)$/g, '').split(/\s*(?:\/|\+|;|\(|\)|,|\s[-–—]\s|\bcom\b|\be\b(?=\s+\d))\s*/i).map(clean).filter(Boolean);
+  const PACE = /^\d{1,2}\s*[:'’]\s*\d{2}(\s*[–—-]\s*\d{1,2}\s*[:'’]\s*\d{2})?\s*(min)?\s*\u2044\s*km$/i;
+  const raw0 = body.replace(/^\(|\)$/g, '').replace(/\s*\/\s*km\b/gi, '\u2044km').split(/\s*(?:\/|\+|;|\(|\)|,|\s[-–—]\s|\bcom\b|\be\b(?=\s+\d))\s*/i).map(clean).filter(Boolean);
+  const raw = []; raw0.forEach(p => { if (PACE.test(p) && raw.length) raw[raw.length - 1] += ' — ' + p; else raw.push(p); });
   const partes = [];
   raw.forEach(p => { const tem = secOf(p) || distOf(p), rest = KW.pausa.test(norm(p));
     if (!partes.length || tem || rest) partes.push(p); else partes[partes.length - 1] += ' ' + p; });
-  return partes.map((p, i) => { let z = zonaDe(p, 'meio');
+  return partes.map(p => p.replace(/\u2044/g, '/')).map((p, i) => { let z = zonaDe(p, 'meio');
     if (n > 1 && i === 0 && z === 'mod' && !KW.mod.test(norm(p))) z = 'tiro'; // "8x 1 min" = estímulo
     if (n > 1 && i > 0 && (z === 'mod' || z === 'aq')) z = 'pausa'; // no intervalado, o trote/caminhada entre os tiros é pausa
     return { zona: z, texto: p }; });
 }
 
+// conteúdo de um dia numa linha só: "6 km com 4 × 800 m moderados — pace, com 2 min de recuperação"
+function segsDoDia(body) { body = body.replace(/\.$/, '');
+  const m = /^(.*?)(?:\s*\bcom\b\s*|\s*[,;+:]\s*|\s+|^)(\d{1,2})\s*[x×]\s*(.+)$/i.exec(body), out = [];
+  if (m) { const pre = clean(m[1]), n = Math.min(+m[2], 50);
+    out.push({ n, partes: partesDe(m[3], n), obs: pre ? ((distOf(pre) || secOf(pre)) && !/[a-z]{4}/i.test(pre.replace(/\b(km|min|metros?|minutos?|horas?)\b/gi, '')) ? 'Total do treino: ' + pre : pre) : '' }); return out; }
+  return [{ n: 1, partes: [{ zona: null, texto: clean(body) }], obs: '' }]; }
 export function parseCorrida(text) {
   const out = { aluno: '', meta: [], geral: [], sessoes: [], corrida: true };
   let semana = 0, cur = null, semFoco = {}, started = false, mode = 'sess';
@@ -106,6 +118,9 @@ export function parseCorrida(text) {
     if ((m = HS2.exec(l))) { nova(+m[1], +m[2], m[3]); continue; }
     if ((m = HS.exec(l))) { if (m[2]) nova(+m[1], +m[2], m[3]); else { semana = +m[1]; cur = null; started = true; if (m[3]) semFoco[semana] = clean(m[3]); } continue; }
     if ((m = HT.exec(l)) && !secOf(l) && !distOf(l)) { nova(semana || 1, +m[1], m[2]); continue; }
+    if ((m = DIA.exec(l))) { const body = clean(m[2]);
+      if (!body || FOLGA.test(body)) { if (cur && cur.dia) cur = null; started = true; continue; }
+      nova(semana || 1, 0, NOMEDIA[norm(m[1])]); cur.dia = true; segsDoDia(body).forEach(g => cur.segs.push(g)); continue; }
     if (/^ORIENTA/i.test(l)) { mode = 'geral'; continue; }
     if (/^(BOM TREINO|MR TREINAMENTO)/i.test(l)) { mode = 'fim'; continue; }
     if (mode === 'geral') { out.geral.push(l); continue; }

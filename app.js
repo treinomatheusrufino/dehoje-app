@@ -745,7 +745,7 @@ async function aluno(id) {
     sb.from('workouts').select('id,name,position,day_note,created_at,active_since,archived_at,ficha_notes,workout_blocks(id,position,set_type,sets,rest_seconds,block_items(id,position,raw_text,reps,kind,note,exercises(name,image_path)))').eq('student_id', id).eq('active', false).order('created_at', { ascending: false }).limit(300),
     sb.from('workout_sessions').select('workout_id').eq('student_id', id).limit(5000)]);
   const feitos = {}; (sesW || []).forEach(z => { feitos[z.workout_id] = (feitos[z.workout_id] || 0) + 1; });
-  const fichasArq = agruparFichas(arqW || []);
+  const fichasArq = agruparFichas((arqW || []).filter(z => (z.workout_blocks || []).length)); // treino vazio (importação que falhou) não aparece
   if (s.error) return app.innerHTML = `<p class=err>${esc(s.error.message)}</p>`;
   const st = s.data, url = linkOf(st.token);
   const { data: cs } = await sb.from('consents').select('doc,accepted_at').eq('student_id', id);
