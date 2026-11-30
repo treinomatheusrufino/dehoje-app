@@ -692,16 +692,39 @@ function agruparFichas(ws) { const gs = [];
   gs.forEach(g => { g.ws.sort((a, b) => a.position - b.position); const ini = g.ws.map(z => z.active_since || z.created_at).sort()[0], fim = g.ws.map(z => z.archived_at).filter(Boolean).sort().pop();
     g.ini = new Date(ini).toLocaleDateString('pt-BR'); g.fim = fim ? new Date(fim).toLocaleDateString('pt-BR') : ''; g.notas = (g.ws.find(z => z.ficha_notes) || {}).ficha_notes || ''; });
   return gs; }
+// ficha inteira (somente leitura): todos os treinos com todos os exercícios / trechos de corrida
+const semanaDe = n => { const m = /semana\s*(\d{1,2})/i.exec(n || ''); return m ? +m[1] : null; };
+function rotuloFicha(g) { const run = g.ws.some(z => RUN.ehTreinoCorrida(z.name)); if (!run) return 'Ficha';
+  const ss = [...new Set(g.ws.map(z => semanaDe(z.name)).filter(v => v != null))].sort((a, b) => a - b);
+  return '🏃 Corrida' + (ss.length ? ` · Semana${ss.length > 1 ? 's' : ''} ${ss.length > 1 ? ss[0] + ' a ' + ss[ss.length - 1] : ss[0]}` : ''); }
+function fichaHTML(ws, feitos = {}, notas = '') {
+  const lista = [...ws].sort((a, b) => (semanaDe(a.name) ?? 0) - (semanaDe(b.name) ?? 0) || a.position - b.position);
+  let h = notas ? `<p class=fnotes>${esc(notas).replace(/\n/g, '<br>')}</p>` : '', semAnt = null;
+  lista.forEach(z => { const run = RUN.ehTreinoCorrida(z.name), blocks = [...(z.workout_blocks || [])].sort((a, b) => a.position - b.position);
+    const fx = feitos[z.id] ? `<small class=ok>✓ feito ${feitos[z.id]}×</small>` : '<small class=muted>ainda não feito</small>';
+    if (run) { const sm = semanaDe(z.name); if (sm != null && sm !== semAnt) { h += `<h3 class=fsem>Semana ${sm}</h3>`; semAnt = sm; }
+      const segs = RUN.segsDosBlocos(blocks.map(b => ({ ...b, block_items: b.block_items || [] })));
+      h += `<div class="rcard fcard"><div class=fhd><b>🏃 ${esc(z.name.replace(RUN.MARCA, ''))}</b>${fx}</div><small class=muted>${RUN.resumo(segs)}</small>${RUN.barra(segs)}${z.day_note ? `<p class=dnote>📌 ${esc(z.day_note)}</p>` : ''}${RUN.segsHtml(segs)}</div>`; return; }
+    h += `<div class=fcard><div class=fhd><b>${esc(z.name)}</b>${fx}</div>${z.day_note ? `<p class=dnote>📌 ${esc(z.day_note)}</p>` : ''}`;
+    let n = 0; blocks.forEach(b => { const its = [...(b.block_items || [])].sort((a, c) => a.position - c.position), bi = b.set_type === 'biset' || its.length > 1;
+      h += `<div class="fbl${bi ? ' birow' : ''}">${bi ? `<span class="tag bi">${b.set_type === 'biset' ? 'bi-set' : 'sequência'}</span>` : ''}`;
+      its.forEach(i => { if (i.kind === 'ex' || i.kind === 'cardio') n++;
+        const alvo = i.kind === 'ex' ? `<small class=alvo>${b.sets || 3} séries × ${esc(i.reps || '—')}${b.rest_seconds != null ? ` · pausa ${b.rest_seconds}s` : ''}</small>` : i.kind === 'cardio' ? '<small class=alvo>cardio</small>' : '';
+        h += `<div class=fex>${i.kind === 'ex' || i.kind === 'cardio' ? im(i.exercises?.image_path, i.raw_text) : ''}<div><b>${i.kind === 'ex' || i.kind === 'cardio' ? n + '. ' : ''}${esc(i.raw_text)}</b>${i.exercises && i.exercises.name !== i.raw_text ? `<br><small class=muted>→ ${esc(i.exercises.name)}</small>` : ''}${alvo ? '<br>' + alvo : ''}${i.note ? `<br><small class=muted>${esc(i.note)}</small>` : ''}</div></div>`; });
+      h += '</div>'; });
+    h += '</div>'; });
+  return h || '<p class=muted>Sem treinos.</p>'; }
+function verFicha(titulo, sub, ws, feitos, notas, voltar) {
+  const d = mdl(`<div class=fmhd><button id=fx_b>${voltar ? '← Voltar' : '✕ Fechar'}</button></div><h3>${titulo}</h3>${sub ? `<p class=muted>${sub}</p>` : ''}${fichaHTML(ws, feitos, notas)}${ws.some(z => RUN.ehTreinoCorrida(z.name)) ? RUN.legenda() : ''}<p><button id=fx_c>${voltar ? '← Voltar' : 'Fechar'}</button></p>`);
+  d.classList.add('full'); d.querySelector('.box').scrollTop = 0;
+  const fim = () => { d.close(); if (voltar) voltar(); }; d.querySelector('#fx_b').onclick = fim; d.querySelector('#fx_c').onclick = fim; return d; }
+function subFicha(g, feitos) { const n = g.ws.reduce((k, z) => k + (feitos[z.id] || 0), 0);
+  return `${g.ini}${g.fim && g.fim !== g.ini ? ` até ${g.fim}` : ''} · ${g.ws.length} treino${g.ws.length > 1 ? 's' : ''} · ${n} sess${n === 1 ? 'ão feita' : 'ões feitas'}`; }
 function arquivoHTML(gs, feitos, desdeAtual) {
   let h = `<section id=tarq class=fsec><h2>🗂 Treinos anteriores</h2>`;
   if (!gs.length) return h + '<p class=muted>Nenhuma ficha anterior ainda. Quando você salvar uma ficha nova para este aluno, a atual fica guardada aqui.</p></section>';
-  h += '<p class=muted>Fichas que o aluno já fez. Ficam guardadas com o histórico; o aluno não vê.</p>';
-  gs.forEach((g, gi) => { const n = g.ws.reduce((k, z) => k + (feitos[z.id] || 0), 0), run = RUN.ehTreinoCorrida(g.ws[0].name);
-    h += `<details class=arqf><summary><b>${run ? '🏃 Corrida' : 'Ficha'} de ${g.ini}</b>${g.fim && g.fim !== g.ini ? ` até ${g.fim}` : ''}<br><small class=muted>${g.ws.length} treino${g.ws.length > 1 ? 's' : ''} · ${n} sess${n === 1 ? 'ão feita' : 'ões feitas'}</small></summary>`;
-    if (g.notas) h += `<p class=fnotes>${esc(g.notas).replace(/\n/g, '<br>')}</p>`;
-    g.ws.forEach(z => { const its = (z.workout_blocks || []).sort((a, b) => a.position - b.position).flatMap(b => (b.block_items || []).sort((a, c) => a.position - c.position).map(i => ({ i, b })));
-      h += `<div class=arqw><b>${esc(run ? z.name.replace(RUN.MARCA, '') : z.name)}</b> <small class=muted>${feitos[z.id] ? `· feito ${feitos[z.id]}×` : '· não foi feito'}</small>${z.day_note ? `<br><small class=muted>📌 ${esc(z.day_note)}</small>` : ''}<ol>${its.map(({ i, b }) => `<li>${b.set_type === 'biset' ? '<span class="tag bi">bi-set</span> ' : ''}${esc(i.raw_text)}${i.kind === 'ex' ? ` <small class=muted>${b.sets || 3} × ${esc(i.reps || '—')}</small>` : ''}</li>`).join('')}</ol></div>`; });
-    h += `<button class=sm data-reuse=${gi}>♻️ Usar esta ficha de novo</button></details>`; });
+  h += '<p class=muted>Toque numa ficha para ver o treino inteiro. Ficam guardadas com o histórico; o aluno não vê.</p>';
+  gs.forEach((g, gi) => { h += `<div class="row click arqf" data-arq=${gi}><div style="flex:1"><b>${rotuloFicha(g)} de ${g.ini}</b><br><small class=muted>${subFicha(g, feitos)}</small></div><span class=fgo>Ver ›</span></div>`; });
   return h + '</section>'; }
 async function aluno(id) {
   app.innerHTML = 'Carregando…'; const lbq = await getLib();
@@ -712,7 +735,7 @@ async function aluno(id) {
     sb.from('set_logs').select('load_kg,reps,created_at,block_items(raw_text,exercises(name)),workout_sessions!inner(student_id)').eq('workout_sessions.student_id', id).not('load_kg', 'is', null).order('created_at').limit(3000),
     sb.from('body_measurements').select('*').eq('student_id', id).order('measured_on')]);
   const [{ data: arqW }, { data: sesW }] = await Promise.all([
-    sb.from('workouts').select('id,name,position,day_note,created_at,active_since,archived_at,ficha_notes,workout_blocks(position,set_type,sets,rest_seconds,block_items(position,raw_text,reps,kind,note))').eq('student_id', id).eq('active', false).order('created_at', { ascending: false }).limit(300),
+    sb.from('workouts').select('id,name,position,day_note,created_at,active_since,archived_at,ficha_notes,workout_blocks(id,position,set_type,sets,rest_seconds,block_items(id,position,raw_text,reps,kind,note,exercises(name,image_path)))').eq('student_id', id).eq('active', false).order('created_at', { ascending: false }).limit(300),
     sb.from('workout_sessions').select('workout_id').eq('student_id', id).limit(5000)]);
   const feitos = {}; (sesW || []).forEach(z => { feitos[z.workout_id] = (feitos[z.workout_id] || 0) + 1; });
   const fichasArq = agruparFichas(arqW || []);
@@ -780,13 +803,23 @@ async function aluno(id) {
       m.innerHTML = '<span class=ok>Enviado ✓</span>'; $('#tf').value = ''; $('#tn').value = ''; drawFiles(); } catch (er) { m.innerHTML = `<span class=err>${esc(er.message)}</span>`; } finally { $('#tsv').disabled = false; } };
   $('#ms').onclick = async () => { const r = await sb.from('students').update({ message: $('#msg').value.trim() || null }).eq('id', id); $('#ms').textContent = r.error ? 'Erro: ' + r.error.message : 'Recado salvo ✓'; };
   $('#nl').onclick = async () => { if (!confirm('Gerar um novo link? O link antigo deixa de funcionar e o aluno precisará do novo.')) return; const tk = (uuid() + uuid()).replace(/-/g, ''); const r = await sb.from('students').update({ token: tk }).eq('id', id); if (r.error) return alert(r.error.message); aluno(id); };
-  $('#goAtual').onclick = () => $('#tatual').scrollIntoView({ behavior: 'smooth' }); $('#goArq').onclick = () => { const a = $('#tarq'); a.querySelectorAll('details').forEach((d0, k) => { if (!k) d0.open = true; }); a.scrollIntoView({ behavior: 'smooth' }); };
+  const abrirArq = (gi, voltar) => { const g = fichasArq[gi], run = g.ws.some(z => RUN.ehTreinoCorrida(z.name));
+    const d = verFicha(`${rotuloFicha(g)} de ${g.ini}`, subFicha(g, feitos), g.ws, feitos, g.notas, voltar);
+    const bx = d.querySelector('.box'), rb = document.createElement('p'); rb.innerHTML = `<button class=p>♻️ Usar esta ficha de novo</button>`; bx.insertBefore(rb, bx.lastElementChild);
+    rb.querySelector('button').onclick = () => { d.close(); reusar(gi); }; };
+  const listaArq = () => { if (!fichasArq.length) return $('#tarq').scrollIntoView({ behavior: 'smooth' });
+    const d = mdl(`<div class=fmhd><button id=la_x>✕ Fechar</button></div><h3>🗂 Treinos anteriores</h3><p class=muted>Toque numa ficha para ver o treino inteiro.</p>${fichasArq.map((g, gi) => `<div class="row click arqf" data-g=${gi}><div style="flex:1"><b>${rotuloFicha(g)} de ${g.ini}</b><br><small class=muted>${subFicha(g, feitos)}</small><br><small class=muted>${g.ws.map(z => esc(z.name.replace(RUN.MARCA, '').split(' — ')[0])).join(' · ')}</small></div><span class=fgo>Ver ›</span></div>`).join('')}`);
+    d.classList.add('full'); d.querySelector('#la_x').onclick = d.close;
+    d.querySelectorAll('[data-g]').forEach(r => r.onclick = () => { d.close(); abrirArq(+r.dataset.g, listaArq); }); };
+  $('#goAtual').onclick = () => atuais.length ? verFicha('📋 Treino atual', `Em uso desde ${new Date(desde).toLocaleDateString('pt-BR')} · ${atuais.length} treino${atuais.length > 1 ? 's' : ''} · ${feitosAtual} sess${feitosAtual === 1 ? 'ão feita' : 'ões feitas'}`, atuais, feitos, notasFicha) : $('#tatual').scrollIntoView({ behavior: 'smooth' });
+  $('#goArq').onclick = listaArq;
+  app.querySelectorAll('[data-arq]').forEach(r => r.onclick = () => abrirArq(+r.dataset.arq));
   $('#novaF').onclick = () => { show('imp'); setTimeout(() => { const t = $('#t'); if (t && !t.value) { t.value = st.name + '\n\n'; t.focus(); } }, 50); };
-  app.querySelectorAll('[data-reuse]').forEach(b => b.onclick = async () => { const g = fichasArq[+b.dataset.reuse], run = g.ws.some(z => RUN.ehTreinoCorrida(z.name));
+  const reusar = async gi => { const g = fichasArq[gi], run = g.ws.some(z => RUN.ehTreinoCorrida(z.name));
     if (!confirm(`Voltar a usar a ficha de ${g.ini}? A ficha ${run ? 'de corrida' : 'de musculação'} atual vai para os treinos anteriores (nada é apagado).`)) return;
     const agora = new Date().toISOString(), q = sb.from('workouts').update({ active: false, archived_at: agora }).eq('student_id', id).eq('active', true);
     const r1 = await (run ? q.ilike('name', '%' + RUN.MARCA.trim() + '%') : q.not('name', 'ilike', '%' + RUN.MARCA.trim() + '%')); if (r1.error) return alert(r1.error.message);
-    const r2 = await sb.from('workouts').update({ active: true, archived_at: null, active_since: agora }).in('id', g.ws.map(z => z.id)); if (r2.error) return alert(r2.error.message); aluno(id); });
+    const r2 = await sb.from('workouts').update({ active: true, archived_at: null, active_since: agora }).in('id', g.ws.map(z => z.id)); if (r2.error) return alert(r2.error.message); aluno(id); };
   $('#bk').onclick = students; if ($('#react')) $('#react').onclick = async () => { const r = await sb.from('students').update({ active: true }).eq('id', id); if (r.error) return alert(r.error.message); aluno(id); }; $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cp').textContent = 'Copiado!'; } catch { $('#lk').select(); } };
   app.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => pick(async e => { await sb.from('block_items').update({ exercise_id: e.id, needs_review: false }).eq('id', b.dataset.tr); aluno(id); }));
   app.querySelectorAll('[data-ed]').forEach(bt => bt.onclick = () => { const { i, b } = itemsById[bt.dataset.ed]; const cardio = i.kind === 'cardio';
