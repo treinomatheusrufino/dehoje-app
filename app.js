@@ -230,25 +230,52 @@ async function saveNote(exId, url, note) {
   else { const r = await sb.from('trainer_exercise_notes').upsert({ trainer_id: session.user.id, exercise_id: exId, video_url: url || null, note: note || null, updated_at: new Date().toISOString() }, { onConflict: 'trainer_id,exercise_id' }); if (r.error) throw r.error; }
   await getVids(true);
 }
+// ---------- vídeo curto do exercício enviado da galeria
+const VB = 'exercise-videos', VMAX_S = 60, VMAX_MB = 50;
+const isUpVid = u => /\/storage\/v1\/object\/public\/exercise-videos\//.test(u || '');
+const vidTag = u => `<video class=exvid src="${esc(u)}" controls playsinline loop muted preload=metadata></video>`;
+function vidDur(f) { return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(f); v.preload = 'metadata';
+  const end = x => { URL.revokeObjectURL(u); res(x); }; v.onloadedmetadata = () => end(isFinite(v.duration) ? v.duration : null); v.onerror = () => end(null); setTimeout(() => end(null), 8000); v.src = u; }); }
+async function checkVid(f) {
+  if (!/^video\//.test(f.type || '') && !/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || '')) throw new Error('Escolha um arquivo de vídeo.');
+  if (f.size > VMAX_MB * 1048576) throw new Error(`O vídeo tem ${kb(f.size)}. O limite é ${VMAX_MB} MB: corte o vídeo na galeria (até ${VMAX_S} segundos) e tente de novo.`);
+  const d = await vidDur(f); if (d && d > VMAX_S + 1) throw new Error(`O vídeo tem ${Math.round(d)} segundos. Use até ${VMAX_S} segundos: corte na galeria (Editar → arraste as pontas) e envie de novo.`);
+}
+async function upVid(f, exId) { await checkVid(f);
+  const ext = ((/\.([a-z0-9]{2,4})$/i.exec(f.name || '') || [])[1] || 'mp4').toLowerCase(), path = `${session.user.id}/${exId}-${Date.now()}.${ext}`;
+  const type = f.type || (ext === 'mov' ? 'video/quicktime' : 'video/mp4');
+  const r = await sb.storage.from(VB).upload(path, f, { contentType: type, cacheControl: '31536000' }); if (r.error) throw new Error('Não consegui enviar o vídeo: ' + r.error.message);
+  return sb.storage.from(VB).getPublicUrl(path).data.publicUrl; }
+async function rmVid(u) { if (!isUpVid(u)) return; try { await sb.storage.from(VB).remove([decodeURIComponent(u.split('/exercise-videos/')[1].split('?')[0])]); } catch {} }
+// campo "vídeo da galeria" usado na janela do exercício e no "Novo exercício"
+function vidField(d, atual) { let keep = isUpVid(atual) ? atual : '', file = null; const box = d.querySelector('#vpv');
+  const draw = () => { box.innerHTML = file ? `${vidTag(URL.createObjectURL(file))}<small class=muted>${esc(file.name || 'vídeo')} · ${kb(file.size)}</small> <button class=sm type=button data-vx>Remover</button>` : keep ? `${vidTag(keep)}<button class=sm type=button data-vx>Remover vídeo</button>` : ''; };
+  d.querySelector('#vf').onchange = async e => { const f = e.target.files[0], m = d.querySelector('.vmsg'); m.textContent = ''; if (!f) return;
+    try { await checkVid(f); file = f; draw(); } catch (er) { e.target.value = ''; m.textContent = er.message; } };
+  box.onclick = e => { if (!e.target.closest('[data-vx]')) return; file = null; keep = ''; d.querySelector('#vf').value = ''; draw(); };
+  draw(); return { get file() { return file; }, get keep() { return keep; } }; }
+const vidHTML = atual => `<label class=muted>🎥 Ou envie um vídeo curto da galeria (até ${VMAX_S} segundos)</label><label class="btn sm vpick">📁 Escolher vídeo da galeria<input id=vf type=file accept="video/*" hidden></label><p class="vmsg err"></p><div id=vpv></div>`;
 async function exModal(ex, done) {
   const v = (await getVids())[ex.id] || {}; const mine = ex.created_by && ex.created_by === session.user.id;
-  const d = mdl(`<h3>${esc(ex.name)}</h3><label class=muted>Link do vídeo (YouTube, TikTok, Instagram…)</label><input id=vu type=url inputmode=url placeholder="https://..." value="${esc(v.video_url || '')}"><label class=muted>Instruções ou dica do treinador (o aluno vê)</label><textarea id=vn>${esc(v.note || '')}</textarea><p id=vm class=err></p><button class=p id=vs>Salvar</button> <button id=vc>Cancelar</button>${mine ? ' <button class=danger id=vd>Excluir exercício</button>' : ''}`);
-  d.querySelector('#vc').onclick = d.close;
-  d.querySelector('#vs').onclick = async () => { const u = d.querySelector('#vu').value.trim(); if (u && !okUrl(u)) return d.querySelector('#vm').textContent = 'O link precisa começar com https://';
-    try { await saveNote(ex.id, u, d.querySelector('#vn').value.trim()); d.close(); done && done(); } catch (e) { d.querySelector('#vm').textContent = e.message; } };
+  const d = mdl(`<h3>${esc(ex.name)}</h3><label class=muted>Link do vídeo (YouTube, TikTok, Instagram…)</label><input id=vu type=url inputmode=url placeholder="https://..." value="${esc(isUpVid(v.video_url) ? '' : v.video_url || '')}">${vidHTML()}<label class=muted>Instruções ou dica do treinador (o aluno vê)</label><textarea id=vn>${esc(v.note || '')}</textarea><p id=vm class=err></p><button class=p id=vs>Salvar</button> <button id=vc>Cancelar</button>${mine ? ' <button class=danger id=vd>Excluir exercício</button>' : ''}`);
+  d.querySelector('#vc').onclick = d.close; const vfd = vidField(d, v.video_url);
+  d.querySelector('#vs').onclick = async () => { const u = d.querySelector('#vu').value.trim(), m = d.querySelector('#vm'), b = d.querySelector('#vs'); if (u && !okUrl(u)) return m.textContent = 'O link precisa começar com https://';
+    b.disabled = true; try { let url = u || vfd.keep; if (vfd.file) { m.innerHTML = '<span class=muted>Enviando vídeo… não feche esta janela.</span>'; url = await upVid(vfd.file, ex.id); }
+      await saveNote(ex.id, url, d.querySelector('#vn').value.trim()); if (v.video_url && v.video_url !== url) rmVid(v.video_url); d.close(); done && done(); } catch (e) { m.textContent = e.message; b.disabled = false; } };
   if (mine) d.querySelector('#vd').onclick = async () => { if (!confirm('Excluir este exercício criado por você?')) return; const r = await sb.from('exercises').delete().eq('id', ex.id);
-    if (r.error) return d.querySelector('#vm').textContent = 'Não foi possível excluir (ele está em algum treino). ' + r.error.message; library = []; d.close(); done && done(); };
+    if (r.error) return d.querySelector('#vm').textContent = 'Não foi possível excluir (ele está em algum treino). ' + r.error.message; rmVid(v.video_url); library = []; d.close(); done && done(); };
 }
 function createEx(cb, nome = '') {
-  const d = mdl(`<h3>Novo exercício</h3><label class=muted>Nome</label><input id=cn value="${esc(nome)}"><label class=muted>Músculo ou grupo</label><input id=cg placeholder="Ex.: Peito, Pernas…" value="Meus exercícios"><label class=muted>Link do vídeo (YouTube, TikTok, Instagram…)</label><input id=cu type=url inputmode=url placeholder="https://..."><label class=muted>Instruções ou dica (o aluno vê)</label><textarea id=cd></textarea><p id=cm2 class=err></p><button class=p id=cs>Criar exercício</button> <button id=cc>Cancelar</button>`);
-  d.querySelector('#cc').onclick = d.close;
+  const d = mdl(`<h3>Novo exercício</h3><label class=muted>Nome</label><input id=cn value="${esc(nome)}"><label class=muted>Músculo ou grupo</label><input id=cg placeholder="Ex.: Peito, Pernas…" value="Meus exercícios"><label class=muted>Link do vídeo (YouTube, TikTok, Instagram…)</label><input id=cu type=url inputmode=url placeholder="https://...">${vidHTML()}<label class=muted>Instruções ou dica (o aluno vê)</label><textarea id=cd></textarea><p id=cm2 class=err></p><button class=p id=cs>Criar exercício</button> <button id=cc>Cancelar</button>`);
+  d.querySelector('#cc').onclick = d.close; const vfd = vidField(d, '');
   d.querySelector('#cs').onclick = async () => { const name = d.querySelector('#cn').value.trim(), url = d.querySelector('#cu').value.trim(), m = d.querySelector('#cm2');
     if (name.length < 3) return m.textContent = 'Digite o nome do exercício.'; if (url && !okUrl(url)) return m.textContent = 'O link precisa começar com https://';
     const slug = 'u-' + session.user.id.slice(0, 8) + '-' + name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
     const r = await sb.from('exercises').insert({ slug, name, muscle_group: d.querySelector('#cg').value.trim() || 'Meus exercícios', created_by: session.user.id }).select('id,name,muscle_group,image_path,how_to,created_by').single();
     if (r.error) return m.textContent = r.error.message;
     await sb.from('exercise_aliases').insert({ exercise_id: r.data.id, alias: name });
-    try { await saveNote(r.data.id, url, d.querySelector('#cd').value.trim()); } catch {}
+    let vurl = url; if (vfd.file) { m.innerHTML = '<span class=muted>Enviando vídeo… não feche esta janela.</span>'; try { vurl = await upVid(vfd.file, r.data.id); } catch (e) { alert('O exercício foi criado, mas o vídeo não subiu: ' + e.message); } }
+    try { await saveNote(r.data.id, vurl, d.querySelector('#cd').value.trim()); } catch {}
     library = []; await getLib(); d.close(); cb && cb(r.data); };
 }
 async function lib() {
@@ -1035,7 +1062,7 @@ async function studentView(token, preview = false) {
         <label class=chk><input type=checkbox data-c=${i.id} ${st['c' + i.id] ? 'checked' : ''}> Cardio concluído</label></div>`; }
     else {
       s.items.forEach((i, ix) => { const ex = i.exercise;
-        h += `<div class="exv${s.biset ? ' bi' : ''}">${s.biset ? `<span class="tag bi">Bi-set · exercício ${'ABC'[ix] || ix + 1}</span>` : ''}<h3>${esc(i.text)}</h3>${ex ? `${im(ex.image, ex.name)}<small class=muted>${esc(ex.name)}</small>` : ''}<p class=alvo>${alvo(s, i)}</p>${i.video?.url && /^https?:\/\//i.test(i.video.url) ? `<a class="btn vid" href="${esc(i.video.url)}" target=_blank rel=noopener>▶ Ver vídeo</a>` : ''}${i.video?.note ? `<p class=tnote>💬 ${esc(i.video.note)}</p>` : ''}${i.note ? `<p class=inote>${esc(i.note)}</p>` : ''}${i.last ? `<p class=muted>Última vez: ${i.last.load ?? '-'} kg × ${i.last.reps ?? '-'}</p>` : ''}${(() => { const sg = AX && AX.sugestao(i, s.sets); return sg ? `<div class=sug>📈 <b>Hora de subir a carga: tente ${String(sg.kg).replace('.', ',')} kg</b><br><small>${esc(sg.txt)}</small><br><button class="sm p" data-sug=${i.id} data-kg=${sg.kg}>Usar ${String(sg.kg).replace('.', ',')} kg</button></div>` : ''; })()}${ex?.how_to ? `<details><summary>Como fazer</summary><p>${esc(ex.how_to)}</p></details>` : ''}</div>`; });
+        h += `<div class="exv${s.biset ? ' bi' : ''}">${s.biset ? `<span class="tag bi">Bi-set · exercício ${'ABC'[ix] || ix + 1}</span>` : ''}<h3>${esc(i.text)}</h3>${ex ? `${im(ex.image, ex.name)}<small class=muted>${esc(ex.name)}</small>` : ''}<p class=alvo>${alvo(s, i)}</p>${i.video?.url && /^https?:\/\//i.test(i.video.url) ? (isUpVid(i.video.url) ? vidTag(i.video.url) : `<a class="btn vid" href="${esc(i.video.url)}" target=_blank rel=noopener>▶ Ver vídeo</a>`) : ''}${i.video?.note ? `<p class=tnote>💬 ${esc(i.video.note)}</p>` : ''}${i.note ? `<p class=inote>${esc(i.note)}</p>` : ''}${i.last ? `<p class=muted>Última vez: ${i.last.load ?? '-'} kg × ${i.last.reps ?? '-'}</p>` : ''}${(() => { const sg = AX && AX.sugestao(i, s.sets); return sg ? `<div class=sug>📈 <b>Hora de subir a carga: tente ${String(sg.kg).replace('.', ',')} kg</b><br><small>${esc(sg.txt)}</small><br><button class="sm p" data-sug=${i.id} data-kg=${sg.kg}>Usar ${String(sg.kg).replace('.', ',')} kg</button></div>` : ''; })()}${ex?.how_to ? `<details><summary>Como fazer</summary><p>${esc(ex.how_to)}</p></details>` : ''}</div>`; });
       const hasLast = s.items.some(i => i.last);
       h += `<div class="sets${s.biset ? ' bi' : ''}"><b>Séries</b>${hasLast ? ' <button class=sm data-rep>Repetir última vez</button>' : ''}${s.biset ? ' <small class=muted>(faça A e B em sequência, depois marque ✓ e descanse)</small>' : ''}`;
       for (let k = 1; k <= s.sets; k++) { const dn = st[`d_${idx}_${k}`];
