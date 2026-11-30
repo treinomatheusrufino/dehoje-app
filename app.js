@@ -533,7 +533,7 @@ async function salvarCorrida(f, nome) {
     let { data: ex } = await sb.from('students').select('id,token,notes').eq('trainer_id', uid).ilike('name', nome).limit(1); let st = ex && ex[0];
     const notes = [...f.meta, ...f.geral].join('\n');
     if (st) { if (!confirm(`Já existe o aluno "${nome}". Substituir os treinos de CORRIDA atuais pelos novos? (os treinos de musculação e o histórico dele são mantidos)`)) return msg.textContent = '';
-      await sb.from('workouts').update({ active: false }).eq('student_id', st.id).ilike('name', '%' + RUN.MARCA.trim() + '%');
+      await sb.from('workouts').update({ active: false, archived_at: new Date().toISOString() }).eq('student_id', st.id).eq('active', true).ilike('name', '%' + RUN.MARCA.trim() + '%');
       if (notes && !st.notes) await sb.from('students').update({ notes }).eq('id', st.id); }
     else { const r = await sb.from('students').insert({ trainer_id: uid, name: nome, notes }).select('id,token').single(); if (r.error) throw r.error; st = r.data; }
     for (let si = 0; si < f.sessoes.length; si++) { const s = f.sessoes[si];
@@ -553,11 +553,11 @@ async function salvar(f, nome, rd) {
     let { data: ex } = await sb.from('students').select('id,token').eq('trainer_id', uid).ilike('name', nome).limit(1); let st = ex && ex[0];
     const notes = [...f.meta, ...f.geral].join('\n');
     if (st) { if (!confirm(`Já existe o aluno "${nome}". Substituir os treinos de musculação atuais pelos novos? (os treinos de corrida e o histórico dele são mantidos)`)) return msg.textContent = '';
-      await sb.from('workouts').update({ active: false }).eq('student_id', st.id).not('name', 'ilike', '%' + RUN.MARCA.trim() + '%'); await sb.from('students').update({ notes }).eq('id', st.id); }
+      await sb.from('workouts').update({ active: false, archived_at: new Date().toISOString() }).eq('student_id', st.id).eq('active', true).not('name', 'ilike', '%' + RUN.MARCA.trim() + '%'); await sb.from('students').update({ notes }).eq('id', st.id); }
     else { const r = await sb.from('students').insert({ trainer_id: uid, name: nome, notes }).select('id,token').single(); if (r.error) throw r.error; st = r.data; }
     for (let si = 0; si < f.sessoes.length; si++) {
       const s = f.sessoes[si];
-      const w = await sb.from('workouts').insert({ trainer_id: uid, student_id: st.id, name: s.nome + (s.foco ? ' — ' + s.foco : ''), position: si, day_note: s.obs || null, raw_text: s.itens.map(i => i.texto).join('\n') }).select('id').single(); if (w.error) throw w.error;
+      const w = await sb.from('workouts').insert({ trainer_id: uid, student_id: st.id, name: s.nome + (s.foco ? ' — ' + s.foco : ''), position: si, day_note: s.obs || null, ficha_notes: notes || null, raw_text: s.itens.map(i => i.texto).join('\n') }).select('id').single(); if (w.error) throw w.error;
       const blocks = []; s.itens.forEach(it => { const last = blocks[blocks.length - 1];
         if (it.bi && last && last.bi === it.bi) last.items.push(it); else blocks.push({ bi: it.bi, tipo: it.tipo, items: [it] }); });
       const br = await sb.from('workout_blocks').insert(blocks.map((b, i) => ({ workout_id: w.data.id, position: i, set_type: b.tipo === 'cardio' ? 'cardio' : b.bi ? 'biset' : 'normal', sets: b.tipo === 'cardio' ? null : Math.max(...b.items.map(i => i.sets || 3)), rest_seconds: b.tipo === 'cardio' ? null : (b.items.map(i => i.rest).find(Boolean) || rd) }))).select('id,position'); if (br.error) throw br.error;
@@ -685,26 +685,51 @@ async function students() {
     const sid = await salvar(f, nome, 60); $('#gs') && ($('#gs').disabled = false); if (sid) aluno(sid); };
   $('#ls').onclick = e => { const r = e.target.closest('[data-id]'); if (r) aluno(r.dataset.id); };
 }
+// ---------- fichas anteriores (arquivo): treinos salvos juntos formam uma ficha
+function agruparFichas(ws) { const gs = [];
+  [...ws].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).forEach(z => { const g = gs[gs.length - 1], t = new Date(z.created_at);
+    if (g && Math.abs(g.t - t) < 30 * 60e3 && RUN.ehTreinoCorrida(g.ws[0].name) === RUN.ehTreinoCorrida(z.name)) { g.ws.push(z); g.t = t; } else gs.push({ t, ws: [z] }); });
+  gs.forEach(g => { g.ws.sort((a, b) => a.position - b.position); const ini = g.ws.map(z => z.active_since || z.created_at).sort()[0], fim = g.ws.map(z => z.archived_at).filter(Boolean).sort().pop();
+    g.ini = new Date(ini).toLocaleDateString('pt-BR'); g.fim = fim ? new Date(fim).toLocaleDateString('pt-BR') : ''; g.notas = (g.ws.find(z => z.ficha_notes) || {}).ficha_notes || ''; });
+  return gs; }
+function arquivoHTML(gs, feitos, desdeAtual) {
+  let h = `<section id=tarq class=fsec><h2>🗂 Treinos anteriores</h2>`;
+  if (!gs.length) return h + '<p class=muted>Nenhuma ficha anterior ainda. Quando você salvar uma ficha nova para este aluno, a atual fica guardada aqui.</p></section>';
+  h += '<p class=muted>Fichas que o aluno já fez. Ficam guardadas com o histórico; o aluno não vê.</p>';
+  gs.forEach((g, gi) => { const n = g.ws.reduce((k, z) => k + (feitos[z.id] || 0), 0), run = RUN.ehTreinoCorrida(g.ws[0].name);
+    h += `<details class=arqf><summary><b>${run ? '🏃 Corrida' : 'Ficha'} de ${g.ini}</b>${g.fim && g.fim !== g.ini ? ` até ${g.fim}` : ''}<br><small class=muted>${g.ws.length} treino${g.ws.length > 1 ? 's' : ''} · ${n} sess${n === 1 ? 'ão feita' : 'ões feitas'}</small></summary>`;
+    if (g.notas) h += `<p class=fnotes>${esc(g.notas).replace(/\n/g, '<br>')}</p>`;
+    g.ws.forEach(z => { const its = (z.workout_blocks || []).sort((a, b) => a.position - b.position).flatMap(b => (b.block_items || []).sort((a, c) => a.position - c.position).map(i => ({ i, b })));
+      h += `<div class=arqw><b>${esc(run ? z.name.replace(RUN.MARCA, '') : z.name)}</b> <small class=muted>${feitos[z.id] ? `· feito ${feitos[z.id]}×` : '· não foi feito'}</small>${z.day_note ? `<br><small class=muted>📌 ${esc(z.day_note)}</small>` : ''}<ol>${its.map(({ i, b }) => `<li>${b.set_type === 'biset' ? '<span class="tag bi">bi-set</span> ' : ''}${esc(i.raw_text)}${i.kind === 'ex' ? ` <small class=muted>${b.sets || 3} × ${esc(i.reps || '—')}</small>` : ''}</li>`).join('')}</ol></div>`; });
+    h += `<button class=sm data-reuse=${gi}>♻️ Usar esta ficha de novo</button></details>`; });
+  return h + '</section>'; }
 async function aluno(id) {
   app.innerHTML = 'Carregando…'; const lbq = await getLib();
   const [s, w, h, ev, bm] = await Promise.all([
     sb.from('students').select('*').eq('id', id).single(),
-    sb.from('workouts').select('id,name,position,day_note,created_at,workout_blocks(id,position,set_type,sets,rest_seconds,block_items(id,position,raw_text,note,reps,kind,exercise_id,exercises(name,image_path)))').eq('student_id', id).eq('active', true).order('position'),
+    sb.from('workouts').select('id,name,position,day_note,created_at,active_since,ficha_notes,workout_blocks(id,position,set_type,sets,rest_seconds,block_items(id,position,raw_text,note,reps,kind,exercise_id,exercises(name,image_path)))').eq('student_id', id).eq('active', true).order('position'),
     sb.from('workout_sessions').select('id,trainer_reply,started_at,rating,comment,notified_at,notify_error,pse_media,workouts(name),set_logs(set_number,reps,load_kg,block_items(raw_text)),exercise_efforts(pse,block_items(raw_text,position))').eq('student_id', id).order('started_at', { ascending: false }).limit(10),
     sb.from('set_logs').select('load_kg,reps,created_at,block_items(raw_text,exercises(name)),workout_sessions!inner(student_id)').eq('workout_sessions.student_id', id).not('load_kg', 'is', null).order('created_at').limit(3000),
     sb.from('body_measurements').select('*').eq('student_id', id).order('measured_on')]);
+  const [{ data: arqW }, { data: sesW }] = await Promise.all([
+    sb.from('workouts').select('id,name,position,day_note,created_at,active_since,archived_at,ficha_notes,workout_blocks(position,set_type,sets,rest_seconds,block_items(position,raw_text,reps,kind,note))').eq('student_id', id).eq('active', false).order('created_at', { ascending: false }).limit(300),
+    sb.from('workout_sessions').select('workout_id').eq('student_id', id).limit(5000)]);
+  const feitos = {}; (sesW || []).forEach(z => { feitos[z.workout_id] = (feitos[z.workout_id] || 0) + 1; });
+  const fichasArq = agruparFichas(arqW || []);
   if (s.error) return app.innerHTML = `<p class=err>${esc(s.error.message)}</p>`;
   const st = s.data, url = linkOf(st.token);
   const { data: cs } = await sb.from('consents').select('doc,accepted_at').eq('student_id', id);
   const hasC = d => (cs || []).find(c => c.doc === d); const ct = hasC('termos'), ch = hasC('dados_saude');
   const consentBox = `<div class=box2><b>🔒 Consentimento (LGPD)</b><p>${ct ? `✅ Aceitou os termos em ${new Date(ct.accepted_at).toLocaleDateString('pt-BR')}` : '⏳ Ainda não abriu o app para aceitar os termos'}<br>${ch ? '✅ Autorizou o uso de dados de saúde (medidas, fotos, avaliações)' : ct ? '⚠️ <b>Não autorizou</b> dados de saúde — evite guardar medidas, fotos e laudos deste aluno no app' : ''}</p></div>`;
-  let x = `<button id=bk>← Alunos</button><h2>${esc(st.name)}</h2>${st.code ? `<p class=muted>ID do aluno: <b>${esc(st.code)}</b> <small>(só identificação, não dá acesso)</small></p>` : ''}${st.active === false ? '<p class=warn>Aluno arquivado — o link está desativado. <button class=sm id=react>Reativar</button></p>' : ''}
+  const atuais = w.data || [], desde = atuais.length ? atuais.map(z => z.active_since || z.created_at).sort()[0] : null, feitosAtual = atuais.reduce((n, z) => n + (feitos[z.id] || 0), 0);
+  let x = `<button id=bk>← Alunos</button><h2>${esc(st.name)}</h2><div class="bar2 fnav"><button class=p id=goAtual>📋 Treino atual</button><button id=goArq>🗂 Treinos anteriores (${fichasArq.length})</button></div>${st.code ? `<p class=muted>ID do aluno: <b>${esc(st.code)}</b> <small>(só identificação, não dá acesso)</small></p>` : ''}${st.active === false ? '<p class=warn>Aluno arquivado — o link está desativado. <button class=sm id=react>Reativar</button></p>' : ''}
    <div class=box2><b>Link do aluno</b><input readonly id=lk value="${esc(url)}"><button class=p id=cp>Copiar link</button> <a class=btn href="https://wa.me/?text=${encodeURIComponent(`Oi, ${st.name.split(' ')[0]}! Seu treino já está no app DE HOJE 💪\n\n1) Abra este link: ${url}\n2) Para virar um aplicativo no seu celular:\n• iPhone: abra no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início"\n• Android: no Chrome, toque nos 3 pontinhos e depois em "Adicionar à tela inicial"\n\nDepois é só abrir pelo ícone, até sem internet. Bom treino!`)}" target=_blank>Enviar no WhatsApp</a>
    <p class=muted>O aluno abre esse link no celular, sem senha. Dica: “Adicionar à tela inicial” para virar app.</p><button class=sm id=nl>Gerar novo link (invalida o anterior)</button></div>${consentBox}`;
   if (!(h.data || []).length) x += `<div class="box2 guide"><b>Próximos passos</b><ol class=steps><li>Toque em <b>Enviar no WhatsApp</b> e mande o link para a pessoa.</li><li>No <b>celular dela</b>, abra o link e toque em <b>Adicionar à tela inicial</b>.</li><li>Ela abre pelo ícone DE HOJE e faz o treino.</li><li>O resultado aparece aqui e em <b>Alunos → Atividade recente</b>.</li></ol><p class=muted><small>Dica: não abra o link do aluno no seu celular. Veja sempre no celular da pessoa, para não misturar os acessos.</small></p></div>`;
   x += `<div class=box2><b>Recado para o aluno</b> <small class=muted>(aparece na tela inicial dele)</small><textarea id=msg placeholder="Ex.: Semana que vem trocamos a ficha. Bom treino!">${esc(st.message || '')}</textarea><button class=p id=ms>Salvar recado</button></div>`;
   x += `<div class=box2><b>Plano</b><div class=bar2><input id=pn placeholder="Nome do plano (opcional)" value="${esc(st.plan_name || '')}"><input id=pe type=date value="${esc(st.plan_end || '')}"></div><small class=muted>Data em que o plano acaba — você recebe o aviso na aba Alunos, e o aluno também.</small><br><button class=p id=ps>Salvar plano</button></div><div id=xtra></div>`;
-  const itemsById = {};
+  const itemsById = {}, notasFicha = (atuais.find(z => z.ficha_notes) || {}).ficha_notes;
+  x += `<section id=tatual class=fsec><h2>📋 Treino atual</h2>${atuais.length ? `<p class=muted>Em uso desde <b>${new Date(desde).toLocaleDateString('pt-BR')}</b> · ${atuais.length} treino${atuais.length > 1 ? 's' : ''} · ${feitosAtual} sess${feitosAtual === 1 ? 'ão feita' : 'ões feitas'} nesta ficha${st.plan_end ? ` · plano até ${dbr(st.plan_end)}` : ''}</p>${notasFicha ? `<p class=fnotes>${esc(notasFicha).replace(/\n/g, '<br>')}</p>` : ''}` : '<p class=muted>Nenhum treino ativo. Monte em <b>Importar ficha</b>.</p>'}<button class=sm id=novaF>＋ Nova ficha para ${esc(st.name.split(' ')[0])} <small>(a atual vai para os anteriores)</small></button>`;
   (w.data || []).forEach(wo => { if (RUN.ehTreinoCorrida(wo.name)) { const segs = RUN.segsDosBlocos(wo.workout_blocks); wo.workout_blocks.forEach(b => b.block_items.forEach(i => { itemsById[i.id] = { i, b, wo }; }));
       x += `<div class=rcard><b>🏃 ${esc(wo.name.replace(RUN.MARCA, ''))}</b><small class=muted style="float:right">${RUN.resumo(segs)}</small>${RUN.barra(segs)}${wo.day_note ? `<p class=dnote>📌 ${esc(wo.day_note)}</p>` : ''}<div class=rsegs>${segs.map(g => { const pt = g.partes.map(p => { const z = RUN.ZONAS[p.zona]; return `<div class=rz style="--z:${z.cor};--zt:${z.txt}"><span class=rzl>${z.nome}</span><b>${esc(p.texto)}</b><span class=rzb><button class=sm data-ed=${p.id}>✏️</button><button class=sm data-rm=${p.id}>×</button></span></div>`; }).join('');
         return (g.n > 1 || g.partes.length > 1 ? `<div class=rrep><span class=rrn>${g.n > 1 ? `Repetir ${g.n}×` : 'Sequência'}</span>${pt}</div>` : pt) + (g.obs ? `<small class=rzo>${esc(g.obs)}</small>` : ''); }).join('')}</div><button class=sm data-dn=${wo.id}>${wo.day_note ? 'Editar observação do dia' : '＋ Observação do dia'}</button></div>`; return; }
@@ -714,6 +739,7 @@ async function aluno(id) {
       x += `<div class="row${b.set_type === 'biset' ? ' birow' : ''}">${im(i.exercises?.image_path)}<div>${b.set_type === 'biset' ? '<span class="tag bi">bi-set</span> ' : ''}<b>${esc(i.raw_text)}</b>${i.exercises ? `<br><small class=muted>→ ${esc(i.exercises.name)}</small>` : ''}${alvo}${i.note ? `<br><small class=muted>${esc(i.note)}</small>` : ''}<br>
       <button class=sm data-ed=${i.id}>✏️ Editar</button> ${i.kind === 'ex' ? `<button class=sm data-tr=${i.id}>Trocar</button> ` : ''}${i.exercise_id ? `<button class=sm data-vx=${i.exercise_id}>🎬 Vídeo</button> ` : ''}<button class=sm data-rm=${i.id}>Remover</button></div></div>`; }));
     x += `<button class=sm data-add=${wo.id} data-pos=${wo.workout_blocks.length}>＋ Adicionar exercício ao ${esc(wo.name.split(' — ')[0])}</button>`; });
+  x += '</section>' + arquivoHTML(fichasArq, feitos, desde);
   const evo = {}; (ev.data || []).forEach(l => { const n = l.block_items?.exercises?.name || l.block_items?.raw_text || '?'; const e = evo[n] || (evo[n] = { first: Number(l.load_kg), last: 0, best: 0, n: 0 }); e.last = Number(l.load_kg); e.best = Math.max(e.best, Number(l.load_kg)); e.n++; });
   const el = Object.entries(evo); if (el.length) x += '<h2>Evolução de cargas</h2><div class=box2><table class=evo><tr><th>Exercício</th><th>1ª</th><th>Última</th><th>Melhor</th></tr>' + el.map(([n, e]) => `<tr><td>${esc(n)}</td><td>${e.first}</td><td>${e.last} ${e.last > e.first ? '<span class=ok>▲</span>' : e.last < e.first ? '<span class=err>▼</span>' : ''}</td><td>${e.best}</td></tr>`).join('') + '</table><small class=muted>Cargas em kg.</small></div>';
   const ms = bm.data || [], f0 = ms[0];
@@ -754,6 +780,13 @@ async function aluno(id) {
       m.innerHTML = '<span class=ok>Enviado ✓</span>'; $('#tf').value = ''; $('#tn').value = ''; drawFiles(); } catch (er) { m.innerHTML = `<span class=err>${esc(er.message)}</span>`; } finally { $('#tsv').disabled = false; } };
   $('#ms').onclick = async () => { const r = await sb.from('students').update({ message: $('#msg').value.trim() || null }).eq('id', id); $('#ms').textContent = r.error ? 'Erro: ' + r.error.message : 'Recado salvo ✓'; };
   $('#nl').onclick = async () => { if (!confirm('Gerar um novo link? O link antigo deixa de funcionar e o aluno precisará do novo.')) return; const tk = (uuid() + uuid()).replace(/-/g, ''); const r = await sb.from('students').update({ token: tk }).eq('id', id); if (r.error) return alert(r.error.message); aluno(id); };
+  $('#goAtual').onclick = () => $('#tatual').scrollIntoView({ behavior: 'smooth' }); $('#goArq').onclick = () => { const a = $('#tarq'); a.querySelectorAll('details').forEach((d0, k) => { if (!k) d0.open = true; }); a.scrollIntoView({ behavior: 'smooth' }); };
+  $('#novaF').onclick = () => { show('imp'); setTimeout(() => { const t = $('#t'); if (t && !t.value) { t.value = st.name + '\n\n'; t.focus(); } }, 50); };
+  app.querySelectorAll('[data-reuse]').forEach(b => b.onclick = async () => { const g = fichasArq[+b.dataset.reuse], run = g.ws.some(z => RUN.ehTreinoCorrida(z.name));
+    if (!confirm(`Voltar a usar a ficha de ${g.ini}? A ficha ${run ? 'de corrida' : 'de musculação'} atual vai para os treinos anteriores (nada é apagado).`)) return;
+    const agora = new Date().toISOString(), q = sb.from('workouts').update({ active: false, archived_at: agora }).eq('student_id', id).eq('active', true);
+    const r1 = await (run ? q.ilike('name', '%' + RUN.MARCA.trim() + '%') : q.not('name', 'ilike', '%' + RUN.MARCA.trim() + '%')); if (r1.error) return alert(r1.error.message);
+    const r2 = await sb.from('workouts').update({ active: true, archived_at: null, active_since: agora }).in('id', g.ws.map(z => z.id)); if (r2.error) return alert(r2.error.message); aluno(id); });
   $('#bk').onclick = students; if ($('#react')) $('#react').onclick = async () => { const r = await sb.from('students').update({ active: true }).eq('id', id); if (r.error) return alert(r.error.message); aluno(id); }; $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cp').textContent = 'Copiado!'; } catch { $('#lk').select(); } };
   app.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => pick(async e => { await sb.from('block_items').update({ exercise_id: e.id, needs_review: false }).eq('id', b.dataset.tr); aluno(id); }));
   app.querySelectorAll('[data-ed]').forEach(bt => bt.onclick = () => { const { i, b } = itemsById[bt.dataset.ed]; const cardio = i.kind === 'cardio';
