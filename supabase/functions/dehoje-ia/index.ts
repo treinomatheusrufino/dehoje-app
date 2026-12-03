@@ -1,7 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // DE HOJE.IA v2 — geração de treino personalizada pelo método de cada treinador.
-// Ações: status | salvar_metodo | salvar_preset | excluir_preset | gerar | refinar
+// Ações: status | resultado | salvar_metodo | salvar_preset | excluir_preset | gerar | refinar
+// gerar/refinar rodam em segundo plano (o app consulta "resultado"), com nova tentativa e troca de modelo se o Google estiver ocupado.
 // Segurança: só treinador logado; nenhum dado pessoal do aluno (nome, contato) é enviado à IA.
 
 const cors = {
@@ -277,7 +278,7 @@ Deno.serve(async (req) => {
     action = String(body.action || 'gerar');
     const limite = pr.plan === 'demo' ? 8 : 40;
     const desde = new Date(Date.now() - 864e5).toISOString();
-    const { count: usados } = await sb.from('ai_generations').select('id', { count: 'exact', head: true }).eq('trainer_id', uid).in('action', ['gerar', 'refinar']).eq('status', 'ok').gte('created_at', desde);
+    const { count: usados } = await sb.from('ai_generations').select('id', { count: 'exact', head: true }).eq('trainer_id', uid).in('action', ['gerar', 'refinar']).in('status', ['ok', 'pendente']).gte('created_at', desde);
     const key = Deno.env.get('GEMINI_API_KEY') || '';
 
     if (action === 'status') {
@@ -318,6 +319,11 @@ Deno.serve(async (req) => {
 
     if (!key) return j({ error: 'A DE HOJE.IA ainda não foi ativada pelo responsável do app.' });
     if ((usados || 0) >= limite) return j({ error: `Você usou as ${limite} gerações das últimas 24 horas. Tente mais tarde.` });
+    // uma geração por vez e no máximo 10 falhas por hora (protege a cota da IA para todos os treinadores)
+    const { count: rodando } = await sb.from('ai_generations').select('id', { count: 'exact', head: true }).eq('trainer_id', uid).eq('status', 'pendente').gte('created_at', new Date(Date.now() - 200000).toISOString());
+    if ((rodando || 0) > 0) return j({ error: 'Já existe um treino sendo gerado. Aguarde terminar.' });
+    const { count: falhas } = await sb.from('ai_generations').select('id', { count: 'exact', head: true }).eq('trainer_id', uid).eq('status', 'erro').gte('created_at', new Date(Date.now() - 3600000).toISOString());
+    if ((falhas || 0) >= 10) return j({ error: 'Muitas tentativas com erro na última hora. Tente de novo mais tarde.' });
 
     const b = body.briefing || {};
     if (String(b.tipo) === 'personalizado' && !String(b.descricao || '').trim() && !b.preset_id)
@@ -329,7 +335,8 @@ Deno.serve(async (req) => {
       preset = data;
     }
 
-    const { data: rows, error: ce } = await sb.from('exercises').select('id,name,muscle_group').order('muscle_group').order('name');
+    // só a base geral + exercícios criados por este treinador (nunca os de outro treinador)
+    const { data: rows, error: ce } = await sb.from('exercises').select('id,name,muscle_group').or(`created_by.is.null,created_by.eq.${uid}`).order('muscle_group').order('name').limit(5000);
     if (ce) throw ce;
     const cat: Cat[] = (rows || []).map((r: any) => ({ ...r, g: grupo(r.muscle_group) }));
     const catMap = new Map(cat.map((c) => [c.id, c]));
