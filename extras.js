@@ -206,14 +206,16 @@ function relatorioAvaliacao(ctx, st, lista, marca) {
 }
 
 // ---------- seções extras na página do aluno
-export async function alunoExtras(ctx, box, st, workouts) {
+export async function alunoExtras(ctx, alvo, st, workouts) {
+  // alvo: { res, fin, sau } (abas do aluno) ou um único elemento
+  const B = alvo && alvo.nodeType ? { res: alvo, fin: null, sau: null } : (alvo || {}); if (!B.res && !B.fin && !B.sau) return;
   const { sb } = ctx; const ref = mesISO();
   const [{ data: pg }, { data: an }, { data: av }, { data: pr }] = await Promise.all([
     sb.from('student_payments').select('*').eq('student_id', st.id).order('ref_month', { ascending: false }).limit(12),
     sb.from('anamneses').select('*').eq('student_id', st.id).maybeSingle(),
     sb.from('assessments').select('*').eq('student_id', st.id).order('measured_on'),
     sb.from('profiles').select('pix_key,brand_name,renew_weeks').eq('id', ctx.session.user.id).single()]);
-  const P = pr || {}; let h = '';
+  const P = pr || {}; let h = '', hf = '', hs = '';
   // treino atual / troca
   const wk = (workouts || []); const ini = wk.length ? Math.min(...wk.map(w => new Date(w.created_at || Date.now()).getTime())) : null; const sem = ini ? Math.floor((Date.now() - ini) / 6048e5) : 0, rw = P.renew_weeks || 8;
   if (wk.length) h += `<div class="box2${sem >= rw ? ' pn-warn' : ''}"><b>🔄 Treino atual</b><p>${sem >= rw ? `⚠️ <b>Mesmo treino há ${sem} semanas</b> — hora de trocar.` : `Treino montado há ${sem} semana${sem === 1 ? '' : 's'}. Aviso de troca com ${rw} semanas.`}</p><button class="sm p" id=x_ia>✨ Gerar próximo com DE HOJE.IA</button> <button class=sm id=x_tpl>📁 Salvar treino como modelo</button></div>`;
@@ -221,18 +223,20 @@ export async function alunoExtras(ctx, box, st, workouts) {
   const pm = (pg || []).find(p => p.ref_month === ref);
   let ms = '<span class=muted>Sem mensalidade definida.</span>';
   if (st.fee_cents && st.fee_due_day) { const v = venceEm(st.fee_due_day, ref), dd = diasAte(v); ms = `<b>${brl(st.fee_cents)}</b> todo dia ${st.fee_due_day} · ${pm ? `<span class="ag-st ag-ok">Pago ${dbr(pm.paid_on).slice(0, 5)}</span>` : dd < 0 ? `<span class="ag-st ag-no">Atrasada ${-dd} dia${dd < -1 ? 's' : ''}</span>` : `<span class="ag-st ag-wait">Vence ${dd === 0 ? 'hoje' : dbr(v).slice(0, 5)}</span>`}`; }
-  h += `<div class=box2><b>💰 Mensalidade</b><p>${ms}</p><button class=sm id=x_fe>${st.fee_cents ? 'Editar mensalidade' : '＋ Definir mensalidade'}</button>${!pm ? ' <button class="sm p" id=x_pg>Marcar mês pago</button>' : ''}${!pm && st.phone && st.fee_cents ? ` <a class="btn sm" target=_blank rel=noopener href="${wa(st.phone, msgCobranca(st, st.fee_cents, venceEm(st.fee_due_day, ref), P.pix_key, P.brand_name))}">Cobrar no WhatsApp</a>` : ''}
+  hf += `<div class=box2><b>💰 Mensalidade</b><p>${ms}</p><button class=sm id=x_fe>${st.fee_cents ? 'Editar mensalidade' : '＋ Definir mensalidade'}</button>${!pm ? ' <button class="sm p" id=x_pg>Marcar mês pago</button>' : ''}${!pm && st.phone && st.fee_cents ? ` <a class="btn sm" target=_blank rel=noopener href="${wa(st.phone, msgCobranca(st, st.fee_cents, venceEm(st.fee_due_day, ref), P.pix_key, P.brand_name))}">Cobrar no WhatsApp</a>` : ''}
     ${(pg || []).length ? `<details><summary>Pagamentos (${pg.length})</summary><table class=evo>${pg.map(p => `<tr><td>${esc(nomeMes(p.ref_month))}</td><td>${brl(p.amount_cents)}</td><td>${dbr(p.paid_on)}</td><td>${esc(p.method || '')}</td></tr>`).join('')}</table></details>` : ''}</div>`;
   // ficha de saúde
-  h += `<div class="box2${an?.parq_alert ? ' pn-warn' : ''}"><b>🩺 Ficha de saúde (anamnese e PAR-Q)</b>${an ? `<p class=muted><small>Preenchida em ${dbr(an.updated_at)}</small></p><details ${an.parq_alert ? 'open' : ''}><summary>Ver respostas</summary>${anamneseHTML(an.answers)}</details>` : `<p class=muted>Ainda não preencheu. O pedido aparece na tela inicial do app do aluno.</p>${st.phone ? `<a class="btn sm" target=_blank rel=noopener href="${wa(st.phone, `Oi, ${primeiro(st.name)}! Preenche sua ficha de saúde no app DE HOJE? Leva 2 minutos e me ajuda a montar um treino seguro para você. É só abrir o app e tocar em "Preencher" na tela inicial 🙏`)}">Pedir no WhatsApp</a>` : ''}`}</div>`;
+  hs += `<div class="box2${an?.parq_alert ? ' pn-warn' : ''}"><b>🩺 Ficha de saúde (anamnese e PAR-Q)</b>${an ? `<p class=muted><small>Preenchida em ${dbr(an.updated_at)}</small></p><details ${an.parq_alert ? 'open' : ''}><summary>Ver respostas</summary>${anamneseHTML(an.answers)}</details>` : `<p class=muted>Ainda não preencheu. O pedido aparece na tela inicial do app do aluno.</p>${st.phone ? `<a class="btn sm" target=_blank rel=noopener href="${wa(st.phone, `Oi, ${primeiro(st.name)}! Preenche sua ficha de saúde no app DE HOJE? Leva 2 minutos e me ajuda a montar um treino seguro para você. É só abrir o app e tocar em "Preencher" na tela inicial 🙏`)}">Pedir no WhatsApp</a>` : ''}`}</div>`;
   // avaliação física
   const L = av || [];
-  h += `<div class=box2><b>📏 Avaliação física</b>${L.length ? `<div style="overflow:auto"><table class=evo><tr><th>Data</th><th>Peso</th><th>%G</th><th>M. magra</th><th>Cintura</th><th></th></tr>${[...L].reverse().map(a => { const r = calcAval(a); return `<tr><td>${dbr(a.measured_on)}</td><td>${a.weight_kg != null ? br(a.weight_kg) : '–'}</td><td>${r.fat != null ? br(r.fat) : '–'}</td><td>${r.massaMagra ? br(r.massaMagra) : '–'}</td><td>${a.circ?.cintura != null ? br(a.circ.cintura) : '–'}</td><td><button class=sm data-avx=${a.id} aria-label="Apagar">✕</button></td></tr>`; }).join('')}</table></div>${grafico(L.map(a => [a.measured_on, a.body_fat_pct]), '% gordura')}` : '<p class=muted>Nenhuma avaliação ainda. Pollock 3 ou 7 dobras, bioimpedância ou só medidas — o app calcula % de gordura, massa magra, IMC e cintura/quadril.</p>'}
+  hs += `<div class=box2><b>📏 Avaliação física</b>${L.length ? `<div style="overflow:auto"><table class=evo><tr><th>Data</th><th>Peso</th><th>%G</th><th>M. magra</th><th>Cintura</th><th></th></tr>${[...L].reverse().map(a => { const r = calcAval(a); return `<tr><td>${dbr(a.measured_on)}</td><td>${a.weight_kg != null ? br(a.weight_kg) : '–'}</td><td>${r.fat != null ? br(r.fat) : '–'}</td><td>${r.massaMagra ? br(r.massaMagra) : '–'}</td><td>${a.circ?.cintura != null ? br(a.circ.cintura) : '–'}</td><td><button class=sm data-avx=${a.id} aria-label="Apagar">✕</button></td></tr>`; }).join('')}</table></div>${grafico(L.map(a => [a.measured_on, a.body_fat_pct]), '% gordura')}` : '<p class=muted>Nenhuma avaliação ainda. Pollock 3 ou 7 dobras, bioimpedância ou só medidas — o app calcula % de gordura, massa magra, IMC e cintura/quadril.</p>'}
     <button class="sm p" id=x_av>＋ Nova avaliação</button>${L.length ? ' <button class=sm id=x_rp>📄 Relatório</button>' : ''}</div>`;
   // relatório do mês
   h += `<div class=box2><b>📊 Relatório do mês</b><p class=muted>Treinos, recordes e cargas que subiram. O aluno também vê no app e recebe um aviso no dia 1.</p><button class=sm id=x_rel>Ver relatório</button> <button class=sm id=x_relw>Enviar no WhatsApp</button></div>`;
-  box.innerHTML = h;
-  const q = s => box.querySelector(s), re = () => ctx.reload();
+  if (!B.fin) h += hf; if (!B.sau) h += hs;
+  if (B.res) B.res.innerHTML = h; if (B.fin) B.fin.innerHTML = hf; if (B.sau) B.sau.innerHTML = hs;
+  const caixas = [B.res, B.fin, B.sau].filter(Boolean), box = { querySelectorAll: s => caixas.flatMap(c => [...c.querySelectorAll(s)]) };
+  const q = s => caixas.map(c => c.querySelector(s)).find(Boolean), re = () => ctx.reload();
   if (q('#x_ia')) q('#x_ia').onclick = () => ctx.ia({ nome: st.name });
   if (q('#x_tpl')) q('#x_tpl').onclick = () => salvarModelo(ctx, textoDosTreinos(wk), 'Treino de ' + primeiro(st.name));
   q('#x_fe').onclick = () => definirMensalidade(ctx, st, re);
