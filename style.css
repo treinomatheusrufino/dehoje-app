@@ -338,3 +338,4 @@ button.rzl{cursor:pointer}.rzb{display:flex;gap:4px}.rzb .sm{margin:0;padding:3p
 .busy #app{opacity:.55;pointer-events:none;transition:opacity .15s}
 #msg{min-height:90px}
 .edhd .noimg,.wex .noimg{margin:0;font-size:28px}.edhd>div{flex:1;min-width:0}
+.fcard:has(>.fhd){display:block}.fcard .fhd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
