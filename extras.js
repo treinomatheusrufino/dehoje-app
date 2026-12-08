@@ -35,16 +35,35 @@ function definirMensalidade(ctx, s, done) {
 }
 
 // ---------- painel Hoje
+// "Primeiros passos": guia o treinador novo até o primeiro aluno treinar (some quando tudo estiver feito)
+async function primeirosPassos(sb, P, stu) {
+  try { if (localStorage.getItem('dh_pp_ok')) return ''; } catch {}
+  let treinou = false;
+  if (stu.length) { const { count } = await sb.from('workout_sessions').select('id', { count: 'exact', head: true }); treinou = (count || 0) > 0; }
+  const passos = [
+    [!!(P.brand_name && P.brand_logo), 'Coloque seu nome e logo', 'Seus alunos veem a sua marca no app.', 'perfil', 'Abrir Perfil'],
+    [stu.length > 0, 'Cole a ficha do seu primeiro aluno', 'Do jeito que você já manda no WhatsApp. O app separa os treinos sozinho.', 'imp', 'Importar ficha'],
+    [treinou, 'Mande o link e veja o primeiro treino feito', 'Abra o aluno, toque em "Copiar link" e mande no WhatsApp dele. Quando ele terminar o treino, aparece aqui em "Treinaram hoje".', 'stu', 'Abrir Alunos'],
+    [!!(P.phone && P.wa_apikey), 'Receba o feedback no WhatsApp (opcional)', 'A nota e o comentário do aluno chegam direto no seu celular.', 'perfil', 'Ativar no Perfil']];
+  const feitos = passos.filter(x => x[0]).length;
+  if (feitos === passos.length) { try { localStorage.setItem('dh_pp_ok', '1'); } catch {} return ''; }
+  return `<div class="box2 pp"><div class=pn-h><b>🚀 Primeiros passos</b><span class=pn-n>${feitos}/${passos.length}</span></div>
+    <div class=pp-bar><i style="width:${Math.round(feitos / passos.length * 100)}%"></i></div>
+    ${passos.map(([ok, t, d, go, bt], i) => `<div class="pp-i${ok ? ' ok' : ''}"><span class=pp-n>${ok ? '✓' : i + 1}</span><div><b>${t}</b>${ok ? '' : `<small class=muted>${d}</small><a href="#" class="btn sm" data-go=${go}>${bt}</a>`}</div></div>`).join('')}
+    <small><a href="#" data-pp-fim class=muted>Já sei usar, esconder</a></small></div>`;
+}
+
 export async function painel(ctx) {
   const { app, sb, profile } = ctx; app.innerHTML = '<h2>Hoje</h2><div id=pnl>Carregando…</div>';
   const [{ data: T, error }, { data: stu }] = await Promise.all([sb.rpc('trainer_today'), sb.from('students').select('id,name,phone,fee_cents,fee_due_day').eq('active', true)]);
   if (error) return app.querySelector('#pnl').innerHTML = `<p class=err>${esc(error.message)}</p>`;
-  const S = Object.fromEntries((stu || []).map(s => [s.id, s])), pr = await sb.from('profiles').select('pix_key,brand_name,daily_summary,renew_weeks,phone,wa_apikey').eq('id', ctx.session.user.id).single();
+  const S = Object.fromEntries((stu || []).map(s => [s.id, s])), pr = await sb.from('profiles').select('pix_key,brand_name,brand_logo,daily_summary,renew_weeks,phone,wa_apikey').eq('id', ctx.session.user.id).single();
   const P = pr.data || {}; const nome = primeiro(P.brand_name || profile?.full_name || '');
   const hr = new Date().getHours(), saud = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
   const card = (ico, tit, n, body, cls = '') => `<div class="box2 pn-card ${cls}"><div class=pn-h><b>${ico} ${tit}</b>${n != null ? `<span class=pn-n>${n}</span>` : ''}</div>${body}</div>`;
   const linha = (id, txt, acts = '') => `<div class=pn-l><a href="#" data-al=${id}>${txt}</a>${acts ? `<span class=pn-a>${acts}</span>` : ''}</div>`;
   let h = `<p class=pn-oi>${saud}${nome ? ', ' + esc(nome) : ''}! <small class=muted>${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</small></p>`;
+  h += await primeirosPassos(sb, P, stu || []);
   const cont = [['📅', T.aulas.length, 'aulas hoje'], ['✅', T.treinaram.length, 'treinaram'], ['💰', T.vencidas.length, 'atrasadas'], ['😴', T.sumidos.length, 'sumidos']];
   h += `<div class=pn-cont>${cont.map(([i, n, t]) => `<div><b>${i} ${n}</b><small>${t}</small></div>`).join('')}</div>`;
   const ST = { confirmada: ['Confirmada', 'ag-ok'], marcada: ['Aguardando', 'ag-wait'], desmarcada: ['Não vai', 'ag-no'], realizada: ['Realizada', 'ag-done'] };
@@ -63,6 +82,7 @@ export async function painel(ctx) {
     <label class=chk><input type=checkbox id=pn_rs ${P.daily_summary ? 'checked' : ''}> Receber este resumo no meu WhatsApp todo dia às 5h30</label>${!P.phone || !P.wa_apikey ? '<small class=warn>Para receber no WhatsApp, ative antes o WhatsApp automático na aba Perfil.</small>' : ''}
     <label class=muted>Avisar para trocar o treino depois de</label><select id=pn_rw>${[4, 5, 6, 8, 10, 12].map(n => `<option value=${n} ${n === (P.renew_weeks || 8) ? 'selected' : ''}>${n} semanas</option>`).join('')}</select><small id=pn_m class=ok></small></details>`;
   app.querySelector('#pnl').innerHTML = h;
+  app.querySelector('[data-pp-fim]')?.addEventListener('click', e => { e.preventDefault(); try { localStorage.setItem('dh_pp_ok', '1'); } catch {} e.target.closest('.pp')?.remove(); });
   app.querySelectorAll('[data-al]').forEach(a => a.onclick = e => { e.preventDefault(); ctx.abrirAluno(a.dataset.al); });
   app.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); ctx.show(a.dataset.go); });
   app.querySelectorAll('[data-ia]').forEach(b => b.onclick = () => ctx.ia({ nome: b.dataset.ia }));

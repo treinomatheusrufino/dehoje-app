@@ -1,4 +1,12 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DE HOJE</title>
 <meta name="theme-color" content="#16A34A"><meta name="description" content="DE HOJE — Sua rotina. Seu treino. Sua evolução. App de treinos para personal trainers e seus alunos."><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DE HOJE"><link rel="stylesheet" href="style.css"></head>
 <body><header><img class=logo src="icons/logo-horizontal.svg" alt="DE HOJE"><b></b><button id="out" hidden>Sair</button></header><nav id="nav"></nav><main id="app">Carregando…</main>
+<script>
+/* Mudança de endereço: quando o app for para o novo endereço, coloque-o em NOVO (ex.: 'https://dehoje.com.br/').
+   Quem abrir pelo endereço antigo vê um aviso com o mesmo link (o treino do aluno continua o mesmo). Vazio = desligado. */
+(function(){var NOVO='';if(!NOVO||location.href.indexOf(NOVO)===0)return;
+var alvo=NOVO.replace(/\/$/,'')+'/'+location.pathname.split('/').pop()+location.search+location.hash;
+document.addEventListener('DOMContentLoaded',function(){document.body.innerHTML='<main style="font:17px/1.5 system-ui,sans-serif;color:#1B2A49;max-width:420px;margin:12vh auto;padding:0 22px;text-align:center"><h1 style="font-size:26px">O DE HOJE mudou de endereço</h1><p>Seus treinos e cargas continuam todos lá. Toque no botão para abrir no novo endereço.</p><a href="'+alvo+'" style="display:block;background:#16A34A;color:#fff;padding:16px;border-radius:12px;text-decoration:none;font-weight:700;margin:24px 0">Abrir o DE HOJE</a><p style="font-size:15px;color:#5B6474">Se você tinha o ícone na tela de início, apague o antigo e adicione de novo pelo novo endereço (Compartilhar → Adicionar à Tela de Início).</p></main>';});
+window.__DH_MUDOU=1;})();
+</script>
 <script type="module" src="app.js"></script></body></html>
