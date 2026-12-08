@@ -18,6 +18,12 @@ Por isso o app já tem um **aviso de mudança**, hoje desligado. Quem abrir pelo
 
 **Melhor momento: agora, enquanto ninguém usa o app de verdade.** Cada mês de espera aumenta o número de alunos que vão precisar refazer o ícone.
 
+## Decisão (08/12/2026)
+
+A troca fica para **logo antes de oferecer o app aos treinadores**. Endereço escolhido: **`dehojeapp.com.br`** (estava livre em 08/12/2026).
+- A troca já está pronta no commit `dfccba7` (aviso de mudança ligado + links da página de vendas). Para usar, é só pedir ao Claude: "aplicar a troca de endereço".
+- Uma cópia do app já está no Netlify (`dehoje-matheus-rufino.netlify.app`), visível só com o seu login.
+
 ## Passo a passo
 
 1. **Você (já tem conta):** no Netlify, abra o projeto **dehoje-matheus-rufino** → *Project configuration* → *Build & deploy* → *Link repository* → GitHub → `dehoje-app`, ramo `main`. Deixe "Build command" vazio e "Publish directory" como `.`. A partir daí, cada mudança no `main` vai para o Netlify sozinha.
