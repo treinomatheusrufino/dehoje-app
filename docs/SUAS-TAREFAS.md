@@ -12,7 +12,7 @@ Ordem sugerida. Marque com `x` o que já fez.
 
   Quem entra em uma dessas contas entra no app e nos dados de saúde dos alunos.
 - [ ] **Gerenciador de senhas** (ex.: Bitwarden, gratuito, ou as Senhas do iPhone). Uma senha diferente para cada serviço.
-- [ ] **Ver se o domínio está livre** em [registro.br](https://registro.br): `dehoje.com.br`, `appdehoje.com.br` ou `dehojeapp.com.br`. Cerca de R$ 40/ano. Registre no CPF agora e transfira para o CNPJ depois, se quiser.
+- [x] ~~Ver se o domínio está livre~~ (Claude consultou em 08/12/2026). **Ocupados:** `dehoje.com.br`, `appdehoje.com.br`, `treinodehoje.com.br`. **Livres:** `dehojeapp.com.br`, `dehoje.app.br`, `usedehoje.com.br`. Comprar só quando for fazer a troca de endereço (cerca de R$ 40/ano em registro.br).
 
 ## Até o fim de janeiro
 
@@ -21,7 +21,7 @@ Ordem sugerida. Marque com `x` o que já fez.
   2. Qual o caminho mais barato: virar ME, ou abrir outra empresa?
   3. Como fica meu INSS e a cobertura por invalidez nessa mudança?
   4. Como emitir nota fiscal das assinaturas?
-- [ ] **Mudar a hospedagem** (veja `MUDAR-HOSPEDAGEM.md`). Você só cria a conta no Netlify, o resto o Claude faz.
+- [x] ~~Publicar uma cópia no Netlify~~ (Claude publicou em 08/12/2026, em `dehoje-matheus-rufino.netlify.app`, visível só com o seu login do Netlify). A troca de endereço de verdade fica para quando o domínio for comprado (veja `MUDAR-HOSPEDAGEM.md`).
 - [ ] **Convidar de 5 a 10 personais para testar de graça** (veja `KIT-LANCAMENTO.md`).
 
 ## Quando entrar o primeiro pagamento
