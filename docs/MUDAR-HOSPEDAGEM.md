@@ -20,8 +20,10 @@ Por isso o app já tem um **aviso de mudança**, hoje desligado. Quem abrir pelo
 
 ## Passo a passo
 
-1. **Você:** crie a conta em [netlify.com](https://netlify.com) (entre com o GitHub) e autorize o acesso ao repositório `dehoje-app`.
-2. **Claude:** cria o site no Netlify, publica e testa o endereço provisório (`algo.netlify.app`).
+1. **Você (já tem conta):** no Netlify, abra o projeto **dehoje-matheus-rufino** → *Project configuration* → *Build & deploy* → *Link repository* → GitHub → `dehoje-app`, ramo `main`. Deixe "Build command" vazio e "Publish directory" como `.`. A partir daí, cada mudança no `main` vai para o Netlify sozinha.
+   - Hoje esse projeto exige login da sua equipe Netlify para abrir. É bom para testar sem ninguém ver. No dia da troca, desligue em *Project configuration* → *Access & security* → *Visitor access*.
+   - Os servidores do Claude não alcançam o Netlify diretamente, por isso esse passo é seu.
+2. **Claude:** testa o endereço provisório (`dehoje-matheus-rufino.netlify.app`) e corrige o que precisar.
 3. **Você:** compre o domínio no registro.br. **Claude** te guia para apontá-lo ao Netlify (é colar 2 dados no registro.br).
 4. **Claude:** no Supabase, em Authentication → URL Configuration, adiciona o endereço novo. Sem isso, o "Esqueci a senha" não funciona no endereço novo.
 5. **Claude:** atualiza os links de compartilhamento da página `conheca.html` (imagem e endereço).
