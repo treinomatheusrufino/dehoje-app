@@ -110,20 +110,55 @@ export function abrirRelatorio(mdl, carregar, nome) {
 
 // ---------- avaliação física: cálculos (Jackson & Pollock + Siri)
 export const DOBRAS7 = [['peitoral', 'Peitoral'], ['axilar', 'Axilar média'], ['triceps', 'Tríceps'], ['subescapular', 'Subescapular'], ['abdominal', 'Abdominal'], ['suprailiaca', 'Suprailíaca'], ['coxa', 'Coxa']];
+export const DOBRAS_ALL = [...DOBRAS7, ['biceps', 'Bíceps']];
 export const DOBRAS3 = { m: ['peitoral', 'abdominal', 'coxa'], f: ['triceps', 'suprailiaca', 'coxa'] };
-export const CIRC = [['peito', 'Peito'], ['cintura', 'Cintura'], ['abdomen', 'Abdômen'], ['quadril', 'Quadril'], ['braco_d', 'Braço direito'], ['braco_e', 'Braço esquerdo'], ['coxa_d', 'Coxa direita'], ['coxa_e', 'Coxa esquerda'], ['panturrilha', 'Panturrilha']];
-export function calcAval(a) { // a: { sex, age, weight_kg, height_cm, protocol, folds, circ, body_fat_pct }
-  const r = {}; const w = +a.weight_kg || 0, h = +a.height_cm || 0, age = +a.age || 0, f = a.folds || {};
+// protocolos de avaliação mais usados no Brasil: [código, nome, grupo, referência do cálculo]
+export const PROTOCOLOS = [
+  ['pollock7', 'Pollock 7 dobras', 'Dobras cutâneas', 'Jackson & Pollock (1978/1980), 7 dobras + Siri'],
+  ['pollock3', 'Pollock 3 dobras', 'Dobras cutâneas', 'Jackson & Pollock (1978/1980), 3 dobras + Siri'],
+  ['guedes3', 'Guedes 3 dobras', 'Dobras cutâneas', 'Guedes (1985), 3 dobras + Siri'],
+  ['durnin4', 'Durnin & Womersley 4 dobras', 'Dobras cutâneas', 'Durnin & Womersley (1974), 4 dobras por idade + Siri'],
+  ['faulkner4', 'Faulkner 4 dobras', 'Dobras cutâneas', 'Faulkner (1968), 4 dobras'],
+  ['bio', 'Bioimpedância (balança / InBody)', 'Equipamentos', 'Valores do aparelho de bioimpedância'],
+  ['dexa', 'DEXA (densitometria corporal)', 'Equipamentos', 'Valores do laudo de DEXA'],
+  ['outro', 'Outro equipamento (Bod Pod, pesagem hidrostática…)', 'Equipamentos', 'Valores informados do equipamento'],
+  ['navy', 'Fita métrica — Marinha dos EUA', 'Sem equipamento', 'Método da Marinha dos EUA (circunferências e altura)'],
+  ['manual', 'Só peso e medidas', 'Sem equipamento', 'Peso e circunferências']];
+export const protoNome = k => (PROTOCOLOS.find(p => p[0] === k) || [k, 'Medidas'])[1];
+export const protoRef = k => (PROTOCOLOS.find(p => p[0] === k) || [])[3] || '';
+const DOBRAS_P = { pollock7: { m: DOBRAS7.map(d => d[0]), f: DOBRAS7.map(d => d[0]) }, pollock3: DOBRAS3,
+  guedes3: { m: ['triceps', 'suprailiaca', 'abdominal'], f: ['subescapular', 'suprailiaca', 'coxa'] },
+  durnin4: { m: ['biceps', 'triceps', 'subescapular', 'suprailiaca'], f: ['biceps', 'triceps', 'subescapular', 'suprailiaca'] },
+  faulkner4: { m: ['triceps', 'subescapular', 'suprailiaca', 'abdominal'], f: ['triceps', 'subescapular', 'suprailiaca', 'abdominal'] } };
+export const dobrasDo = (p, sex) => (DOBRAS_P[p] || {})[sex === 'm' ? 'm' : 'f'] || [];
+// campos extras por método (ficam em assessments.extra)
+export const EXTRAS = {
+  bio: [['mme', 'Massa muscular esquelética (kg)'], ['agua', 'Água corporal (%)'], ['visc', 'Gordura visceral (nível)'], ['tmb', 'Taxa metabólica basal (kcal)'], ['idade_met', 'Idade metabólica (anos)']],
+  dexa: [['massa_magra', 'Massa magra (kg)'], ['massa_gorda', 'Massa gorda (kg)'], ['massa_ossea', 'Massa óssea (kg)'], ['dmo', 'Densidade mineral óssea (g/cm²)'], ['visc_g', 'Gordura visceral (g)'], ['androide', 'Gordura androide (%)'], ['ginoide', 'Gordura ginoide (%)']],
+  outro: [['massa_magra', 'Massa magra (kg)'], ['metodo', 'Qual equipamento']] };
+export const TESTES = [['fc_rep', 'FC de repouso (bpm)'], ['pa', 'Pressão arterial (ex.: 120/80)'], ['wells', 'Flexibilidade — banco de Wells (cm)'], ['abd1', 'Abdominais em 1 min'], ['flex1', 'Flexões de braço em 1 min'], ['cooper', 'Teste de Cooper 12 min (metros)']];
+export const CIRC = [['pescoco', 'Pescoço'], ['peito', 'Peito'], ['cintura', 'Cintura'], ['abdomen', 'Abdômen'], ['quadril', 'Quadril'], ['braco_d', 'Braço direito'], ['braco_e', 'Braço esquerdo'], ['coxa_d', 'Coxa direita'], ['coxa_e', 'Coxa esquerda'], ['panturrilha', 'Panturrilha']];
+const DURNIN = { m: [[19, 1.1620, 0.0630], [29, 1.1631, 0.0632], [39, 1.1422, 0.0544], [49, 1.1620, 0.0700], [200, 1.1715, 0.0779]], f: [[19, 1.1549, 0.0678], [29, 1.1599, 0.0717], [39, 1.1423, 0.0632], [49, 1.1333, 0.0612], [200, 1.1339, 0.0645]] };
+export function calcAval(a) { // a: { sex, age, weight_kg, height_cm, protocol, folds, circ, body_fat_pct, extra }
+  const r = {}; const w = +a.weight_kg || 0, h = +a.height_cm || 0, age = +a.age || 0, f = a.folds || {}, c = a.circ || {}, x = a.extra || {}, m = a.sex === 'm', p = a.protocol;
   if (w && h) { r.imc = w / Math.pow(h / 100, 2); r.imcTxt = r.imc < 18.5 ? 'abaixo do peso' : r.imc < 25 ? 'peso normal' : r.imc < 30 ? 'sobrepeso' : r.imc < 35 ? 'obesidade grau I' : r.imc < 40 ? 'obesidade grau II' : 'obesidade grau III'; }
   let fat = a.body_fat_pct != null && a.body_fat_pct !== '' ? +a.body_fat_pct : null;
-  if (a.protocol === 'pollock7' && age && DOBRAS7.every(([k]) => +f[k] > 0)) { const S = DOBRAS7.reduce((t, [k]) => t + +f[k], 0); r.soma = S;
-    const D = a.sex === 'm' ? 1.112 - 0.00043499 * S + 0.00000055 * S * S - 0.00028826 * age : 1.097 - 0.00046971 * S + 0.00000056 * S * S - 0.00012828 * age; fat = 495 / D - 450; }
-  if (a.protocol === 'pollock3' && age && DOBRAS3[a.sex === 'm' ? 'm' : 'f'].every(k => +f[k] > 0)) { const S = DOBRAS3[a.sex === 'm' ? 'm' : 'f'].reduce((t, k) => t + +f[k], 0); r.soma = S;
-    const D = a.sex === 'm' ? 1.10938 - 0.0008267 * S + 0.0000016 * S * S - 0.0002574 * age : 1.0994921 - 0.0009929 * S + 0.0000023 * S * S - 0.0001392 * age; fat = 495 / D - 450; }
+  const ks = dobrasDo(p, a.sex), S = ks.length && ks.every(k => +f[k] > 0) ? ks.reduce((t, k) => t + +f[k], 0) : null, siri = D => 495 / D - 450;
+  if (S) { r.soma = Math.round(S * 10) / 10;
+    if (p === 'pollock7' && age) fat = siri(m ? 1.112 - 0.00043499 * S + 0.00000055 * S * S - 0.00028826 * age : 1.097 - 0.00046971 * S + 0.00000056 * S * S - 0.00012828 * age);
+    if (p === 'pollock3' && age) fat = siri(m ? 1.10938 - 0.0008267 * S + 0.0000016 * S * S - 0.0002574 * age : 1.0994921 - 0.0009929 * S + 0.0000023 * S * S - 0.0001392 * age);
+    if (p === 'guedes3') fat = siri(m ? 1.17136 - 0.06706 * Math.log10(S) : 1.16650 - 0.07063 * Math.log10(S));
+    if (p === 'durnin4' && age) { const [, cc, mm] = DURNIN[m ? 'm' : 'f'].find(([ate]) => age <= ate); fat = siri(cc - mm * Math.log10(S)); }
+    if (p === 'faulkner4') fat = 0.153 * S + 5.783; }
+  if (p === 'navy' && h && +c.pescoco) { const pol = v => +v / 2.54, H = pol(h);
+    if (m && (+c.abdomen || +c.cintura)) fat = 86.010 * Math.log10(pol(+c.abdomen || +c.cintura) - pol(c.pescoco)) - 70.041 * Math.log10(H) + 36.76;
+    if (!m && +c.cintura && +c.quadril) fat = 163.205 * Math.log10(pol(c.cintura) + pol(c.quadril) - pol(c.pescoco)) - 97.684 * Math.log10(H) - 78.387; }
   if (fat != null && isFinite(fat) && fat > 0 && fat < 70) { r.fat = Math.round(fat * 10) / 10; if (w) { r.massaGorda = Math.round(w * r.fat / 10) / 10; r.massaMagra = Math.round((w - r.massaGorda) * 10) / 10; }
-    const faixa = a.sex === 'm' ? [6, 14, 18, 25] : [14, 21, 25, 32]; r.fatTxt = r.fat < faixa[0] ? 'muito baixo (atleta)' : r.fat < faixa[1] ? 'atlético' : r.fat < faixa[2] ? 'bom' : r.fat < faixa[3] ? 'aceitável' : 'acima do recomendado'; }
-  const c = a.circ || {}; if (+c.cintura && +c.quadril) { r.rcq = Math.round(+c.cintura / +c.quadril * 100) / 100; r.rcqRisco = r.rcq >= (a.sex === 'm' ? 0.9 : 0.85) ? 'risco aumentado' : 'adequado'; }
+    const faixa = m ? [6, 14, 18, 25] : [14, 21, 25, 32]; r.fatTxt = r.fat < faixa[0] ? 'muito baixo (atleta)' : r.fat < faixa[1] ? 'atlético' : r.fat < faixa[2] ? 'bom' : r.fat < faixa[3] ? 'aceitável' : 'acima do recomendado'; }
+  if (+x.massa_magra) r.massaMagra = +x.massa_magra; if (+x.massa_gorda) r.massaGorda = +x.massa_gorda;
+  if (+c.cintura && +c.quadril) { r.rcq = Math.round(+c.cintura / +c.quadril * 100) / 100; r.rcqRisco = r.rcq >= (m ? 0.9 : 0.85) ? 'risco aumentado' : 'adequado'; }
   if (+c.cintura && h) { r.rce = Math.round(+c.cintura / h * 100) / 100; }
+  if (+x.cooper > 600) r.vo2 = Math.round((+x.cooper - 504.9) / 44.73 * 10) / 10;
   return r;
 }
 export function avalResumo(list, sex) { if (!list?.length) return ''; const a = list[list.length - 1], z = list[0], ca = calcAval({ ...a, weight_kg: a.weight ?? a.weight_kg, height_cm: a.height ?? a.height_cm, body_fat_pct: a.fat ?? a.body_fat_pct, sex, protocol: 'manual' });

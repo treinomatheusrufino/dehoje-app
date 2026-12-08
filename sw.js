@@ -1,4 +1,4 @@
-const V='dehoje-v57', IMG='dehoje-img-1'; // v56: biblioteca do Supabase agora vem do próprio app (lib/supabase.js)
+const V='dehoje-v58', IMG='dehoje-img-1'; // v56: biblioteca do Supabase agora vem do próprio app (lib/supabase.js)
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(['./','index.html','app.js','style.css','manifest.webmanifest','icons/icon-192.png','icons/icon.svg','icons/apple-touch-icon.png','icons/logo-horizontal.svg','atlas.js','didatica.js','didatica_dados.js','ia.js','ia_ui.js','aluno_extras.js','extras.js','corrida.js','lib/supabase.js'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>![V,IMG].includes(x)).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 const put=(n,r,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(n).then(c=>c.put(r,cp))}return res};
