@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cartilha de uso — DE HOJE</title>
+<style>
+@page { size: A4; margin: 13mm 15mm 13mm; }
+@page :first { margin: 0; }
+:root { --g:#16A34A; --gd:#15803D; --gl:#DCFCE7; --gs:#F3FBF6; --n:#1B2A49; --nd:#0F1B33; --m:#5b6478; --b:#e3e5ec; --a:#FFF7E6; --ab:#F5C26B; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: Inter, sans-serif; color: var(--n); font-size: 10.4pt; line-height: 1.42; }
+h1, h2, h3 { font-family: Montserrat, Inter, sans-serif; color: var(--nd); }
+a { color: var(--gd); font-weight: 600; }
+.cover { height: 297mm; background: var(--nd); color: #fff; padding: 30mm 22mm; display: flex; flex-direction: column; page-break-after: always; position: relative; overflow: hidden; }
+.cover .logo { background: #fff; border-radius: 18px; padding: 14px 22px; align-self: flex-start; }
+.cover .logo img { height: 54px; display: block; }
+.cover h1 { color: #fff; font-size: 40pt; line-height: 1.08; margin: 34mm 0 6mm; }
+.cover h1 span { color: #A3E635; }
+.cover p.sub { font-size: 14pt; color: #cfd6e4; max-width: 140mm; margin: 0; }
+.cover .slogan { margin-top: auto; font-family: Montserrat; font-weight: 700; font-size: 13pt; color: #A3E635; }
+.cover .meta { color: #9aa6bd; font-size: 10pt; margin-top: 4mm; }
+.cover .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10mm; background: var(--g); }
+.toc { background: rgba(255,255,255,.07); border-radius: 14px; padding: 6mm 8mm; margin-top: 14mm; max-width: 150mm; }
+.toc b { color: #A3E635; font-family: Montserrat; }
+.toc ol { margin: 2mm 0 0; padding-left: 5mm; color: #e7ecf5; }
+.toc a { color: #fff; font-weight: 500; text-decoration: none; }
+section { page-break-before: always; }
+section.cont { page-break-before: auto; }
+.tag { display: inline-block; background: var(--g); color: #fff; font-family: Montserrat; font-weight: 700; font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: 99px; }
+.tag.n { background: var(--n); }
+h2 { font-size: 20pt; margin: 2mm 0 3mm; padding-bottom: 2mm; border-bottom: 3px solid var(--g); }
+h3 { font-size: 12.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 3mm; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 3mm; }
+.steps > li { counter-increment: s; position: relative; padding: 0.6mm 0 1.8mm 11mm; min-height: 9.5mm; break-inside: avoid; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 7.5mm; height: 7.5mm; border-radius: 50%; background: var(--g); color: #fff; font-family: Montserrat; font-weight: 700; font-size: 10pt; display: flex; align-items: center; justify-content: center; }
+.box { background: var(--gs); border: 1px solid #cdebd7; border-left: 5px solid var(--g); border-radius: 10px; padding: 3mm 4.5mm; margin: 2.5mm 0 3mm; break-inside: avoid; }
+.box.warn { background: var(--a); border-color: #f3dfb4; border-left-color: var(--ab); }
+.box.navy { background: #EEF1F7; border-color: #d8deeb; border-left-color: var(--n); }
+.box b.t { display: block; font-family: Montserrat; margin-bottom: 1mm; }
+.code { font-family: "DejaVu Sans Mono", monospace; font-size: 9.5pt; background: #fff; border: 1px solid var(--b); border-radius: 8px; padding: 3mm 4mm; white-space: pre-wrap; line-height: 1.45; margin: 2mm 0 0; }
+.btn { display: inline-block; background: var(--gd); color: #fff; border-radius: 7px; padding: 0 6px; font-weight: 600; font-size: 9.5pt; white-space: nowrap; }
+.tab { display: inline-block; border: 1px solid var(--b); border-radius: 7px; padding: 0 6px; font-weight: 600; font-size: 9.5pt; white-space: nowrap; background: #fff; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.card { border: 1px solid var(--b); border-radius: 10px; padding: 3.5mm 4.5mm; break-inside: avoid; }
+.card b { font-family: Montserrat; color: var(--nd); }
+.card p { margin: 1mm 0 0; font-size: 10pt; color: var(--m); }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; }
+th { text-align: left; background: var(--n); color: #fff; font-family: Montserrat; font-weight: 600; padding: 2mm 3mm; }
+td { padding: 2mm 3mm; border-bottom: 1px solid var(--b); vertical-align: top; }
+tr { break-inside: avoid; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.small { font-size: 9.5pt; color: var(--m); }
+.faq dt { font-weight: 700; font-family: Montserrat; color: var(--nd); margin-top: 3.5mm; break-after: avoid; }
+.faq dd { margin: 1mm 0 0; }
+.end { margin-top: 8mm; background: var(--nd); color: #fff; border-radius: 14px; padding: 6mm 8mm; break-inside: avoid; }
+.end b { color: #A3E635; font-family: Montserrat; font-size: 13pt; }
+.end a { color: #A3E635; }
+</style>
+</head>
+<body><div class="cover"><div class="logo"><img src="logo-horizontal.svg" alt="DE HOJE"></div>
+<h1>Guia do<br><span>Aluno</span></h1><p class="sub">Como abrir o app, fazer o treino, avisar se vai à aula e receber o lembrete.</p>
+<div class="toc"><b>Neste guia</b><ol><li><a href="#abrir">Abrir o app e deixar o ícone na tela</a></li><li><a href="#treino">Fazer o treino</a></li><li><a href="#aulas">Aulas e lembrete das 5h30</a></li><li><a href="#duvidas">Dúvidas comuns</a></li></ol></div>
+<div class="slogan">Sua rotina. Seu treino. Sua evolução.</div><div class="meta">DE HOJE · dezembro de 2026</div><div class="bar"></div></div><section id="aluno">
+  <span class="tag n">Aluno</span>
+  <h2>Como usar o DE HOJE</h2>
+
+  <h3 id="abrir">Abrir o app e deixar o ícone na tela</h3>
+  <p>Seu treinador manda um <b>link pessoal</b> pelo WhatsApp. Ele é só seu: não compartilhe. Para abrir sempre com um toque, coloque o ícone na tela de início:</p>
+  <div class="grid2">
+    <div class="card"><b>iPhone (Safari)</b><p>Abra o link no <b>Safari</b> → toque em <b>Compartilhar</b> (quadrado com seta) → <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>. Depois, abra sempre pelo ícone.</p></div>
+    <div class="card"><b>Android (Chrome)</b><p>Abra o link no <b>Chrome</b> → toque nos <b>3 pontinhos</b> → <b>Adicionar à tela inicial</b> (ou “Instalar app”).</p></div>
+  </div>
+
+  <h3 id="treino">Fazer o treino</h3>
+  <ol class="steps">
+    <li>Na tela inicial, escolha o <b>treino do dia</b>. Se houver uma observação do treinador, ela aparece embaixo do nome.</li>
+    <li>Veja um exercício por vez, com o desenho. No bi-set, os dois aparecem juntos.</li>
+    <li>Confira séries, repetições e carga. <b>Se mudar a carga, ela fica salva</b> no seu histórico.</li>
+    <li>Entre as séries, o cronômetro da pausa conta em semicírculo. Use <b>Anterior</b>, <b>Pular</b> e <b>Próximo</b>.</li>
+    <li>Ao terminar cada exercício, dê uma <b>nota de esforço de 0 a 10</b> (0 = sem cansaço, 10 = não conseguiu fazer mais nenhuma repetição).</li>
+    <li>No fim, toque em <b>Finalizar treino</b> e dê de 1 a 5 estrelas. Com 1 ou 2 estrelas, o comentário é obrigatório. Seu treinador recebe tudo na hora.</li>
+  </ol>
+  <p class="small">“Cancelar treino” pode ser usado a qualquer momento.</p>
+
+  <h3>Atalhos no topo</h3>
+  <p>Didática · Financeiro · Arquivos · Aulas · Meu mês · Avaliação · Ficha de saúde · WhatsApp do treinador.</p>
+  <p>Ao enviar uma foto, avaliação ou laudo, o app pergunta se o treinador pode ver o arquivo.</p>
+
+  <h3 id="aulas">Aulas e lembrete das 5h30</h3>
+  <p>No cartão <b>“Minhas aulas”</b>, toque em <b>“Vou treinar sim”</b> ou em <b>“Não vou treinar”</b> (o motivo é opcional). Para receber o lembrete no dia da aula:</p>
+  <div class="grid2">
+    <div class="card"><b>Android (Chrome)</b><p>Abra o seu link → <b>Ativar lembrete</b> no cartão “Minhas aulas” → <b>Permitir</b>.</p></div>
+    <div class="card"><b>iPhone (Safari)</b><p>Primeiro, adicione o ícone à Tela de Início (acima). Abra <b>pelo ícone</b> → <b>Ativar lembrete</b> → <b>Permitir</b>.</p></div>
+  </div>
+  <p style="margin-top:3mm">Depois, toque no botão de teste: uma notificação chega na hora.</p>
+</section><section class="cont" style="margin-top:6mm"><h2 id="duvidas">Dúvidas comuns</h2><dl class="faq">
+<dt>Preciso baixar algum app ou criar senha?</dt><dd>Não. Você entra pelo link que o seu treinador mandou. Só coloque o ícone na tela de início para abrir com um toque.</dd>
+<dt>Perdi o link. E agora?</dt><dd>Peça de novo ao seu treinador. O link é o mesmo de sempre.</dd>
+<dt>Meu treinador mudou o treino. Preciso fazer alguma coisa?</dt><dd>Não. A mudança aparece sozinha no app.</dd>
+<dt>O app ficou com cara de versão antiga.</dt><dd>Feche e abra de novo. A versão nova é baixada sozinha.</dd>
+<dt>O lembrete não chega no iPhone.</dt><dd>No iPhone, o lembrete só funciona com o app aberto pelo ícone da Tela de Início. Ative de novo por ali e use o botão de teste.</dd>
+<dt>Quem vê as minhas fotos e arquivos?</dt><dd>Só você e o seu treinador, e só quando você deixar. Ninguém mais tem acesso.</dd></dl>
+<div class="end"><b>Ficou com dúvida?</b><br>Use o botão <b>WhatsApp</b> no topo do app para falar com o seu treinador.</div></section></body></html>

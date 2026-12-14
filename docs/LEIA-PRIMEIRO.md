@@ -9,7 +9,9 @@ Guia rápido. Os detalhes estão nos outros arquivos desta pasta:
 | `MUDAR-HOSPEDAGEM.md` | Como tirar o app do GitHub Pages sem perder alunos |
 | `KIT-LANCAMENTO.md` | Mensagens prontas, roteiro dos testadores e como evitar desistência |
 | `AUDITORIA-2026-12.md` | Resultado da revisão técnica (para consulta) |
-| `CARTILHA-DE-USO.pdf` | Cartilha para treinadores e alunos: como usar o app, WhatsApp automático e Agenda |
+| `GUIA-DO-TREINADOR.pdf` | Para mandar aos treinadores: https://treinomatheusrufino.github.io/dehoje-app/docs/GUIA-DO-TREINADOR.pdf |
+| `GUIA-DO-ALUNO.pdf` | Para mandar aos alunos: https://treinomatheusrufino.github.io/dehoje-app/docs/GUIA-DO-ALUNO.pdf |
+| `CARTILHA-DE-USO.pdf` | Os dois guias juntos, para consulta |
 
 ## Já feito por mim
 
