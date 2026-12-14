@@ -4,7 +4,8 @@ Ordem sugerida. Marque com `x` o que já fez.
 
 ## Esta semana (cerca de 1 hora no total)
 
-- [ ] **Colocar no ar as melhorias do ramo do Claude.** Peça ao Claude: "pode juntar o ramo no main". Ou, no GitHub, abra um Pull Request do ramo `claude/eager-dijkstra-cpc6v0` para `main` e clique em *Merge*. Depois, abra o app no iPhone e confira se entra normalmente.
+- [x] ~~Colocar no ar as melhorias do ramo do Claude~~ (feito em 14/12/2026: v56, v57 e v58 estão no ar).
+- [ ] **Conferir no iPhone** se o app entra normalmente: https://treinomatheusrufino.github.io/dehoje-app/ (se aparecer a versão antiga, feche e abra de novo).
 - [ ] **Verificação em 2 etapas** (proteção contra invasão). Ative em:
   - GitHub: Settings → Password and authentication → Two-factor
   - Supabase: Account → Security → Multi-factor
@@ -22,7 +23,7 @@ Ordem sugerida. Marque com `x` o que já fez.
   3. Como fica meu INSS e a cobertura por invalidez nessa mudança?
   4. Como emitir nota fiscal das assinaturas?
 - [x] ~~Publicar uma cópia no Netlify~~ (Claude publicou em 08/12/2026, em `dehoje-matheus-rufino.netlify.app`, visível só com o seu login do Netlify). A troca de endereço de verdade fica para quando o domínio for comprado (veja `MUDAR-HOSPEDAGEM.md`).
-- [ ] **Convidar de 5 a 10 personais para testar de graça** (veja `KIT-LANCAMENTO.md`).
+- [ ] **Convidar de 5 a 10 personais para testar de graça** (veja `KIT-LANCAMENTO.md`). Mande junto a `CARTILHA-DE-USO.pdf`.
 
 ## Quando entrar o primeiro pagamento
 

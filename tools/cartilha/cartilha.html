@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cartilha de uso — DE HOJE</title>
+<style>
+@page { size: A4; margin: 13mm 15mm 13mm; }
+@page :first { margin: 0; }
+:root { --g:#16A34A; --gd:#15803D; --gl:#DCFCE7; --gs:#F3FBF6; --n:#1B2A49; --nd:#0F1B33; --m:#5b6478; --b:#e3e5ec; --a:#FFF7E6; --ab:#F5C26B; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: Inter, sans-serif; color: var(--n); font-size: 10.4pt; line-height: 1.42; }
+h1, h2, h3 { font-family: Montserrat, Inter, sans-serif; color: var(--nd); }
+a { color: var(--gd); font-weight: 600; }
+.cover { height: 297mm; background: var(--nd); color: #fff; padding: 30mm 22mm; display: flex; flex-direction: column; page-break-after: always; position: relative; overflow: hidden; }
+.cover .logo { background: #fff; border-radius: 18px; padding: 14px 22px; align-self: flex-start; }
+.cover .logo img { height: 54px; display: block; }
+.cover h1 { color: #fff; font-size: 40pt; line-height: 1.08; margin: 34mm 0 6mm; }
+.cover h1 span { color: #A3E635; }
+.cover p.sub { font-size: 14pt; color: #cfd6e4; max-width: 140mm; margin: 0; }
+.cover .slogan { margin-top: auto; font-family: Montserrat; font-weight: 700; font-size: 13pt; color: #A3E635; }
+.cover .meta { color: #9aa6bd; font-size: 10pt; margin-top: 4mm; }
+.cover .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10mm; background: var(--g); }
+.toc { background: rgba(255,255,255,.07); border-radius: 14px; padding: 6mm 8mm; margin-top: 14mm; max-width: 150mm; }
+.toc b { color: #A3E635; font-family: Montserrat; }
+.toc ol { margin: 2mm 0 0; padding-left: 5mm; color: #e7ecf5; }
+.toc a { color: #fff; font-weight: 500; text-decoration: none; }
+section { page-break-before: always; }
+section.cont { page-break-before: auto; }
+.tag { display: inline-block; background: var(--g); color: #fff; font-family: Montserrat; font-weight: 700; font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: 99px; }
+.tag.n { background: var(--n); }
+h2 { font-size: 20pt; margin: 2mm 0 3mm; padding-bottom: 2mm; border-bottom: 3px solid var(--g); }
+h3 { font-size: 12.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 3mm; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 3mm; }
+.steps > li { counter-increment: s; position: relative; padding: 0.6mm 0 1.8mm 11mm; min-height: 9.5mm; break-inside: avoid; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 7.5mm; height: 7.5mm; border-radius: 50%; background: var(--g); color: #fff; font-family: Montserrat; font-weight: 700; font-size: 10pt; display: flex; align-items: center; justify-content: center; }
+.box { background: var(--gs); border: 1px solid #cdebd7; border-left: 5px solid var(--g); border-radius: 10px; padding: 3mm 4.5mm; margin: 2.5mm 0 3mm; break-inside: avoid; }
+.box.warn { background: var(--a); border-color: #f3dfb4; border-left-color: var(--ab); }
+.box.navy { background: #EEF1F7; border-color: #d8deeb; border-left-color: var(--n); }
+.box b.t { display: block; font-family: Montserrat; margin-bottom: 1mm; }
+.code { font-family: "DejaVu Sans Mono", monospace; font-size: 9.5pt; background: #fff; border: 1px solid var(--b); border-radius: 8px; padding: 3mm 4mm; white-space: pre-wrap; line-height: 1.45; margin: 2mm 0 0; }
+.btn { display: inline-block; background: var(--gd); color: #fff; border-radius: 7px; padding: 0 6px; font-weight: 600; font-size: 9.5pt; white-space: nowrap; }
+.tab { display: inline-block; border: 1px solid var(--b); border-radius: 7px; padding: 0 6px; font-weight: 600; font-size: 9.5pt; white-space: nowrap; background: #fff; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.card { border: 1px solid var(--b); border-radius: 10px; padding: 3.5mm 4.5mm; break-inside: avoid; }
+.card b { font-family: Montserrat; color: var(--nd); }
+.card p { margin: 1mm 0 0; font-size: 10pt; color: var(--m); }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; }
+th { text-align: left; background: var(--n); color: #fff; font-family: Montserrat; font-weight: 600; padding: 2mm 3mm; }
+td { padding: 2mm 3mm; border-bottom: 1px solid var(--b); vertical-align: top; }
+tr { break-inside: avoid; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.small { font-size: 9.5pt; color: var(--m); }
+.faq dt { font-weight: 700; font-family: Montserrat; color: var(--nd); margin-top: 3.5mm; break-after: avoid; }
+.faq dd { margin: 1mm 0 0; }
+.end { margin-top: 8mm; background: var(--nd); color: #fff; border-radius: 14px; padding: 6mm 8mm; break-inside: avoid; }
+.end b { color: #A3E635; font-family: Montserrat; font-size: 13pt; }
+.end a { color: #A3E635; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="logo"><img src="logo-horizontal.svg" alt="DE HOJE"></div>
+  <h1>Cartilha<br>de uso do<br><span>DE HOJE</span></h1>
+  <p class="sub">Como montar os treinos, mandar para os alunos, receber o feedback no WhatsApp e usar a Agenda.</p>
+  <div class="toc"><b>Nesta cartilha</b>
+    <ol>
+      <li><a href="#comecar">Primeiros passos do treinador</a></li>
+      <li><a href="#ficha">Colar a ficha do aluno</a></li>
+      <li><a href="#alunos">Página do aluno e edição do treino</a></li>
+      <li><a href="#whats">WhatsApp automático</a></li>
+      <li><a href="#agenda">Agenda e lembretes</a></li>
+      <li><a href="#mais">Avaliação física, DE HOJE.IA e mais</a></li>
+      <li><a href="#aluno">Guia do aluno</a></li>
+      <li><a href="#duvidas">Dúvidas comuns</a></li>
+    </ol>
+  </div>
+  <div class="slogan">Sua rotina. Seu treino. Sua evolução.</div>
+  <div class="meta">Versão do app: v58 · dezembro de 2026 · Matheus Rufino Treinamento</div>
+  <div class="bar"></div>
+</div>
+
+<section id="comecar">
+  <span class="tag">Treinador</span>
+  <h2>1. Primeiros passos</h2>
+  <p>O app abre no navegador do celular ou do computador, sem instalar nada:</p>
+  <p style="font-size:13pt"><a href="https://treinomatheusrufino.github.io/dehoje-app/">treinomatheusrufino.github.io/dehoje-app</a></p>
+  <p>Na primeira vez, abra o <b>link de convite</b> que você recebeu e crie sua conta com e-mail e senha. Depois disso, entre sempre pelo endereço acima.</p>
+
+  <div class="box"><b class="t">🚀 O roteiro “Primeiros passos”</b>
+  Na aba <span class="tab">Hoje</span> aparece um roteiro com 4 passos. Ele some sozinho quando tudo estiver feito.</div>
+  <ol class="steps">
+    <li><b>Coloque seu nome e logo.</b> Aba <span class="tab">Perfil</span>: nome da sua marca, seu WhatsApp (55 + DDD, só números) e o logo (imagem quadrada, de preferência com fundo transparente). É o que o aluno vê como “Seu treinador”.</li>
+    <li><b>Cole a ficha do primeiro aluno.</b> Aba <span class="tab">Importar ficha</span>. Veja a próxima página.</li>
+    <li><b>Mande o link para o aluno.</b> Abra o aluno em <span class="tab">Alunos</span>, toque em <span class="btn">Copiar link</span> e mande no WhatsApp dele. Quando ele terminar o treino, o nome aparece em “Treinaram hoje”.</li>
+    <li><b>Receba o feedback no WhatsApp</b> (opcional). Ative uma vez só, em 2 minutos. Passo a passo na <a href="#whats">seção 4</a>.</li>
+  </ol>
+
+  <h3>As abas do treinador</h3>
+  <div class="grid2">
+    <div class="card"><b>Hoje</b><p>Quem treinou, quem sumiu, feedbacks e notas de esforço do dia.</p></div>
+    <div class="card"><b>Alunos</b><p>Lista com busca. Cada aluno tem a própria página com abas.</p></div>
+    <div class="card"><b>Agenda</b><p>Horários das aulas, confirmações e faltas avisadas.</p></div>
+    <div class="card"><b>💰 Financeiro</b><p>Mensalidades, vencimentos e o botão “Cobrar”.</p></div>
+    <div class="card"><b>Importar ficha</b><p>Cole o treino e o app organiza tudo sozinho.</p></div>
+    <div class="card"><b>✨ DE HOJE.IA</b><p>A IA monta um treino a partir do objetivo e do foco.</p></div>
+    <div class="card"><b>Exercícios</b><p>A base com mais de 500 desenhos de exercícios.</p></div>
+    <div class="card"><b>Didática</b><p>Atlas dos músculos, mobilidade e alongamentos.</p></div>
+  </div>
+
+  <div class="box warn"><b class="t">⚠️ Veja o link do aluno no celular de outra pessoa</b>
+  Para testar, cadastre alguém próximo (namorada, marido, esposa) e abra o link no celular dessa pessoa. Abrir o link do aluno no seu próprio celular mistura as duas contas.</div>
+</section>
+
+<section id="ficha">
+  <span class="tag">Treinador</span>
+  <h2>2. Colar a ficha do aluno</h2>
+  <p>Na aba <span class="tab">Importar ficha</span>, cole o treino <b>do jeito que você já manda no WhatsApp</b>. Pode colar a ficha inteira, com todos os treinos juntos. O app:</p>
+  <ul>
+    <li>separa os treinos (A, B, C…) e reconhece cada exercício, com o desenho;</li>
+    <li>entende séries, repetições, tempo e pausa (<b>4x10</b>, <b>3x 8 a 12</b>, <b>3x 40s</b>, <b>pausa 60s</b>);</li>
+    <li>identifica bi-set e outras séries especiais e mostra os exercícios juntos;</li>
+    <li>guarda as observações: a de um exercício vai junto dele, e a do dia inteiro aparece embaixo do nome do treino.</li>
+  </ul>
+
+  <h3>Exemplo de ficha</h3>
+  <div class="code">TREINO A – Superiores
+Obs.: fase excêntrica lenta, 3 segundos
+Supino reto com barra 4x10 pausa 60s
+Remada baixa com triângulo 4x 8 a 12
+Bi-set: Elevação lateral 3x12 + Desenvolvimento com halteres 3x10
+
+TREINO B – Inferiores
+Séries: 3
+Repetições: 10 a 15
+Agachamento livre
+Leg press 45
+Cadeira flexora</div>
+  <p class="small" style="margin-top:2mm">No Treino B, as séries e repetições do cabeçalho valem para todos os exercícios abaixo dele.</p>
+
+  <h3>Depois de colar</h3>
+  <ol class="steps">
+    <li>Confira a <b>prévia</b>: cada treino aparece num cartão. Dá para mover exercícios, renomear e juntar treinos.</li>
+    <li>Se o app ficar em dúvida sobre como separar, ele pergunta antes de seguir.</li>
+    <li>Escolha o aluno (ou crie um novo) e salve. O treino aparece na hora no celular dele.</li>
+  </ol>
+
+  <div class="box navy"><b class="t">🏃 Treinos de corrida</b>
+  Cole a planilha com “Semana 1 – Treino 1”, “Semana 1 – Treino 2”… ou pelos dias da semana (Segunda, Terça…). Dia de descanso não vira treino. Cada trecho ganha uma cor pela zona:<br>
+  <span class="dot" style="background:#16A34A"></span>aquecimento &nbsp;
+  <span class="dot" style="background:#EAB308"></span>moderado &nbsp;
+  <span class="dot" style="background:#F97316"></span>firme &nbsp;
+  <span class="dot" style="background:#DC2626"></span>tiro &nbsp;
+  <span class="dot" style="background:#2563EB"></span>pausa &nbsp;
+  <span class="dot" style="background:#9CA3AF"></span>final</div>
+</section>
+
+<section id="alunos">
+  <span class="tag">Treinador</span>
+  <h2>3. Página do aluno e edição do treino</h2>
+  <p>Em <span class="tab">Alunos</span> aparece só a lista de nomes, com busca. Para cadastrar alguém antes de ter a ficha, toque em <span class="btn">Novo aluno</span>. Ao tocar num nome, a página do aluno abre com 6 abas:</p>
+  <table>
+    <tr><th style="width:32%">Aba</th><th>O que tem</th></tr>
+    <tr><td><b>Resumo</b></td><td>Últimos treinos, feedbacks, esforço médio e o atalho <span class="btn">Editar treino atual</span>.</td></tr>
+    <tr><td><b>Treino</b></td><td>A ficha em uso (desde quando e quantas sessões feitas) e os <b>Treinos anteriores</b> arquivados. Tocando, abre a ficha inteira.</td></tr>
+    <tr><td><b>Histórico</b></td><td>Treinos feitos, cargas por exercício e evolução.</td></tr>
+    <tr><td><b>Financeiro</b></td><td>Valor, vencimento e o botão “Cobrar”, que abre o WhatsApp do aluno com a mensagem pronta.</td></tr>
+    <tr><td><b>Saúde e medidas</b></td><td>Ficha de saúde, avaliações físicas, medidas e arquivos que o aluno liberou para você.</td></tr>
+    <tr><td><b>Dados e acesso</b></td><td>Nome, WhatsApp, e-mail, orientações e o <b>link do aluno</b> (<span class="btn">Copiar link</span>).</td></tr>
+  </table>
+
+  <h3>Editar o treino que o aluno está usando</h3>
+  <p>Toque em <span class="btn">Editar treino atual</span> (no topo, no Resumo ou na ficha em tela cheia). Você pode:</p>
+  <div class="grid2">
+    <div class="card"><b>Exercícios</b><p>Trocar, remover, adicionar e mudar a ordem com as setas.</p></div>
+    <div class="card"><b>Bi-set</b><p>Juntar dois exercícios ou separar de novo.</p></div>
+    <div class="card"><b>Séries e pausa</b><p>Botões + e −, e atalhos de repetições e pausa.</p></div>
+    <div class="card"><b>Treinos</b><p>Criar, renomear, duplicar, mover e tirar da ficha.</p></div>
+  </div>
+  <p style="margin-top:3mm">Cada mudança mostra <b>“Salvo ✓”</b> e já chega para o aluno. A tela fica na mesma posição, então dá para fazer vários ajustes seguidos.</p>
+
+  <div class="box"><b class="t">🎥 Vídeos nos exercícios</b>
+  Além do desenho, você pode pôr num exercício um link de vídeo ou um vídeo curto da galeria do celular (até 60 segundos).</div>
+</section>
+
+<section id="whats">
+  <span class="tag">Treinador</span>
+  <h2>4. WhatsApp automático</h2>
+  <p>Quando o aluno finaliza o treino, a <b>nota (estrelas), o comentário e a média de esforço</b> chegam sozinhos no seu WhatsApp. O aluno não precisa fazer nada. O serviço usado é o CallMeBot, que é gratuito.</p>
+
+  <div class="box"><b class="t">Ativação: uma vez só, cerca de 2 minutos</b></div>
+  <ol class="steps">
+    <li>Abra a página do CallMeBot e copie o número do robô que aparece lá:<br><a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/">callmebot.com/blog/free-api-whatsapp-messages</a></li>
+    <li>Salve esse número nos contatos do seu celular com o nome <b>CallMeBot</b>.</li>
+    <li>No WhatsApp, mande para esse contato exatamente esta frase:<div class="code">I allow callmebot to send me messages</div></li>
+    <li>Ele responde com <b>APIKEY</b> e um número. Copie só o número.</li>
+    <li>No DE HOJE, abra a aba <span class="tab">Perfil</span>. Confira se o seu WhatsApp está com <b>55 + DDD</b> (ex.: 5518999999999).</li>
+    <li>Cole o número em “Sua APIKEY do CallMeBot” e toque em <span class="btn">Salvar</span>.</li>
+    <li>Toque em <span class="btn">Enviar teste</span>. Em alguns segundos chega uma mensagem no seu WhatsApp.</li>
+  </ol>
+  <p>Link direto para o Perfil: <a href="https://treinomatheusrufino.github.io/dehoje-app/">treinomatheusrufino.github.io/dehoje-app</a> → aba <span class="tab">Perfil</span></p>
+
+  <div class="box warn"><b class="t">Se o teste não chegar</b>
+  Confira se o número está salvo com 55 + DDD, sem espaços, e se a APIKEY é só o número. Se ainda assim não chegar, mande de novo a frase para o CallMeBot e espere alguns minutos: às vezes o robô demora para responder.</div>
+
+  <h3>Resumo do dia às 5h30</h3>
+  <p>Na aba <span class="tab">Hoje</span>, abra <b>⚙️ Ajustes do painel</b> e marque <b>“Receber este resumo no meu WhatsApp todo dia às 5h30”</b>. Isso exige o WhatsApp automático ativado.</p>
+</section>
+
+<section id="agenda">
+  <span class="tag">Treinador</span>
+  <h2>5. Agenda e lembretes</h2>
+  <ol class="steps">
+    <li>Na aba <span class="tab">Agenda</span>, coloque o aluno num horário. A duração pode ser 15, 30, 45 ou 50 min, 1h ou 1h30. O app lembra a última que você usou.</li>
+    <li>Para aula fixa, escolha a <b>repetição semanal</b>, de 4 a 52 semanas.</li>
+    <li>Toda aula já entra como <b>“Confirmada ✓”</b>.</li>
+    <li>Se o aluno tocar em <b>“Não vou treinar”</b>, a aula aparece para você como <b>“Não vai treinar”</b>, com o motivo, se ele escrever um.</li>
+  </ol>
+  <div class="box"><b class="t">🔔 Lembrete às 5h30</b>
+  Todo dia às 5h30 (horário de Brasília), quem tem aula recebe uma notificação no celular. O aluno precisa ativar isso uma vez. O passo a passo está no <a href="#aluno">Guia do aluno</a>.</div>
+
+  <h2 id="mais" style="margin-top:9mm">6. Avaliação física, DE HOJE.IA e mais</h2>
+  <h3>Avaliação física (aba Saúde e medidas do aluno)</h3>
+  <table>
+    <tr><th style="width:32%">Tipo</th><th>Opções</th></tr>
+    <tr><td><b>Dobras cutâneas</b></td><td>Pollock 7 e 3, Guedes 3, Durnin &amp; Womersley 4, Faulkner 4. O % de gordura é calculado sozinho.</td></tr>
+    <tr><td><b>Equipamentos</b></td><td>Bioimpedância (massa muscular, água, gordura visceral, TMB, idade metabólica), DEXA e outros (Bod Pod etc.).</td></tr>
+    <tr><td><b>Sem equipamento</b></td><td>Fita métrica (protocolo da Marinha dos EUA, com pescoço) ou só peso e medidas.</td></tr>
+    <tr><td><b>Testes físicos</b> (opcionais)</td><td>FC de repouso, pressão arterial, banco de Wells, abdominais, flexões e Cooper (VO₂).</td></tr>
+  </table>
+
+  <h3>✨ DE HOJE.IA</h3>
+  <p>Escolha o objetivo, o sexo do aluno e quantas vezes por semana ele treina. Depois descreva livremente o que quer (ex.: “ênfase em glúteo, 2 exercícios de superiores por treino”). A IA monta a ficha, e você revisa antes de salvar.</p>
+
+  <h3>Didática</h3>
+  <p>Atlas com os músculos clicáveis (nome e grupo), mais mobilidade e alongamentos, com desenhos. O aluno também tem acesso.</p>
+</section>
+
+<section id="aluno">
+  <span class="tag n">Aluno</span>
+  <h2>7. Guia do aluno</h2>
+  <p class="small">Esta parte pode ser enviada ao aluno no primeiro dia.</p>
+
+  <h3>Abrir o app e deixar o ícone na tela</h3>
+  <p>Seu treinador manda um <b>link pessoal</b> pelo WhatsApp. Ele é só seu: não compartilhe. Para abrir sempre com um toque, coloque o ícone na tela de início:</p>
+  <div class="grid2">
+    <div class="card"><b>iPhone (Safari)</b><p>Abra o link no <b>Safari</b> → toque em <b>Compartilhar</b> (quadrado com seta) → <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>. Depois, abra sempre pelo ícone.</p></div>
+    <div class="card"><b>Android (Chrome)</b><p>Abra o link no <b>Chrome</b> → toque nos <b>3 pontinhos</b> → <b>Adicionar à tela inicial</b> (ou “Instalar app”).</p></div>
+  </div>
+
+  <h3>Fazer o treino</h3>
+  <ol class="steps">
+    <li>Na tela inicial, escolha o <b>treino do dia</b>. Se houver uma observação do treinador, ela aparece embaixo do nome.</li>
+    <li>Veja um exercício por vez, com o desenho. No bi-set, os dois aparecem juntos.</li>
+    <li>Confira séries, repetições e carga. <b>Se mudar a carga, ela fica salva</b> no seu histórico.</li>
+    <li>Entre as séries, o cronômetro da pausa conta em semicírculo. Use <b>Anterior</b>, <b>Pular</b> e <b>Próximo</b>.</li>
+    <li>Ao terminar cada exercício, dê uma <b>nota de esforço de 0 a 10</b> (0 = sem cansaço, 10 = não conseguiu fazer mais nenhuma repetição).</li>
+    <li>No fim, toque em <b>Finalizar treino</b> e dê de 1 a 5 estrelas. Com 1 ou 2 estrelas, o comentário é obrigatório. Seu treinador recebe tudo na hora.</li>
+  </ol>
+  <p class="small">“Cancelar treino” pode ser usado a qualquer momento.</p>
+
+  <h3>Atalhos no topo</h3>
+  <p>Didática · Financeiro · Arquivos · Aulas · Meu mês · Avaliação · Ficha de saúde · WhatsApp do treinador.</p>
+  <p>Ao enviar uma foto, avaliação ou laudo, o app pergunta se o treinador pode ver o arquivo.</p>
+
+  <h3>Aulas e lembrete das 5h30</h3>
+  <p>No cartão <b>“Minhas aulas”</b>, toque em <b>“Vou treinar sim”</b> ou em <b>“Não vou treinar”</b> (o motivo é opcional). Para receber o lembrete no dia da aula:</p>
+  <div class="grid2">
+    <div class="card"><b>Android (Chrome)</b><p>Abra o seu link → <b>Ativar lembrete</b> no cartão “Minhas aulas” → <b>Permitir</b>.</p></div>
+    <div class="card"><b>iPhone (Safari)</b><p>Primeiro, adicione o ícone à Tela de Início (acima). Abra <b>pelo ícone</b> → <b>Ativar lembrete</b> → <b>Permitir</b>.</p></div>
+  </div>
+  <p style="margin-top:3mm">Depois, toque no botão de teste: uma notificação chega na hora.</p>
+</section>
+
+<section id="duvidas">
+  <span class="tag">Dúvidas</span>
+  <h2>8. Dúvidas comuns</h2>
+  <dl class="faq">
+    <dt>O aluno precisa baixar alguma coisa ou criar senha?</dt>
+    <dd>Não. Ele entra pelo link pessoal. Colocar o ícone na tela de início é recomendado, porque assim ele usa muito mais.</dd>
+    <dt>Mudei o treino. O aluno precisa de um link novo?</dt>
+    <dd>Não. O link continua o mesmo, e a mudança aparece na hora.</dd>
+    <dt>Um treinador consegue ver os alunos de outro?</dt>
+    <dd>Não. Cada treinador vê só os próprios alunos, e cada aluno vê só os próprios dados.</dd>
+    <dt>O app ficou com cara de versão antiga.</dt>
+    <dd>Feche e abra de novo. A versão nova é baixada sozinha.</dd>
+    <dt>A ficha que colei ficou bagunçada.</dt>
+    <dd>Ajuste na prévia antes de salvar e mande a ficha original para o responsável pelo DE HOJE. Isso ajuda a melhorar o leitor de fichas.</dd>
+    <dt>O lembrete não chega no iPhone.</dt>
+    <dd>No iPhone, o lembrete só funciona com o app aberto pelo ícone da Tela de Início. Ative de novo por ali e use o botão de teste.</dd>
+    <dt>Os arquivos do aluno podem se perder?</dt>
+    <dd>Não. Ficam guardados no banco do app, com cópia de segurança semanal.</dd>
+  </dl>
+
+  <div class="end"><b>Precisa de ajuda?</b><br>
+  Fale com o responsável pelo DE HOJE: <a href="mailto:mrufino.contato@gmail.com">mrufino.contato@gmail.com</a><br>
+  Termos e privacidade: <a href="https://treinomatheusrufino.github.io/dehoje-app/legal.html">treinomatheusrufino.github.io/dehoje-app/legal.html</a></div>
+</section>
+
+</body>
+</html>

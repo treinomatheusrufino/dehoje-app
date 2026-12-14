@@ -1,4 +1,4 @@
-# DE HOJE: o que foi feito e o que falta (dez/2026)
+# DE HOJE: o que foi feito e o que falta (atualizado em 14/12/2026)
 
 Guia rápido. Os detalhes estão nos outros arquivos desta pasta:
 
@@ -9,6 +9,7 @@ Guia rápido. Os detalhes estão nos outros arquivos desta pasta:
 | `MUDAR-HOSPEDAGEM.md` | Como tirar o app do GitHub Pages sem perder alunos |
 | `KIT-LANCAMENTO.md` | Mensagens prontas, roteiro dos testadores e como evitar desistência |
 | `AUDITORIA-2026-12.md` | Resultado da revisão técnica (para consulta) |
+| `CARTILHA-DE-USO.pdf` | Cartilha para treinadores e alunos: como usar o app, WhatsApp automático e Agenda |
 
 ## Já feito por mim
 
@@ -19,8 +20,20 @@ Guia rápido. Os detalhes estão nos outros arquivos desta pasta:
    - `netlify.toml` pronto, com regras de segurança e de cache.
    - Página de erro `404.html`.
    - Aviso de "O DE HOJE mudou de endereço", desligado, para ligar no dia da troca.
-5. **Versão do app: v56.**
+5. **v57 (08/12): página do aluno organizada.**
+   - Lista de alunos só com nomes, busca e botão "Novo aluno" (dá para cadastrar sem ficha).
+   - Ao abrir um aluno: abas Resumo, Treino, Histórico, Financeiro, Saúde e medidas, Dados e acesso.
+   - Editor de treino completo: mudar a ordem, juntar ou separar bi-set, séries com + e −, atalhos de repetições e pausa, criar, renomear, duplicar e mover treinos.
+   - Botão "Editar treino atual" no topo, no Resumo e na ficha em tela cheia. O aluno recebe a mudança na hora.
+6. **v58 (08/12): avaliação física com os protocolos mais usados.**
+   - Dobras com cálculo automático: Pollock 7 e 3, Guedes 3, Durnin & Womersley 4, Faulkner 4.
+   - Equipamentos: bioimpedância, DEXA e outros (Bod Pod etc.).
+   - Sem equipamento: fita métrica (Marinha dos EUA) ou só peso e medidas.
+   - Testes físicos opcionais: FC de repouso, pressão, Wells, abdominais, flexões, Cooper (VO₂).
+7. **Versão do app no ar: v58.**
 
-## Importante
+## Situação
 
-As mudanças no app estão no ramo `claude/eager-dijkstra-cpc6v0` e **ainda não estão no ar**. Elas entram no ar quando você juntar esse ramo ao `main`, que é o que o GitHub Pages publica. Só os itens do banco de dados (item 2) já estão valendo.
+**Tudo acima já está no ar** (ramo `main`, publicado pelo GitHub Pages em https://treinomatheusrufino.github.io/dehoje-app/). O banco de dados também já está atualizado.
+
+Se o app abrir com a versão antiga no celular, feche e abra de novo: ele baixa a versão nova sozinho.
