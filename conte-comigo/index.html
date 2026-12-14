@@ -226,6 +226,53 @@ textarea.in{resize:none;line-height:1.35}
 .inc{color:#0f8a6a}
 .tx .val.inc::before{content:"+ "}
 .btn.green{background:#0f8a6a}
+
+/* previsto, a pagar / a receber */
+.hero .prev{margin-top:10px;font-size:13px;background:rgba(255,255,255,.1);border-radius:12px;padding:9px 11px;line-height:1.45}
+.hero .prev b{font-size:14px}
+.pend{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.pend:first-of-type{border-top:0}
+.pend .mid{flex:1;min-width:0;cursor:pointer}
+.pend .mid b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pend .mid span{font-size:12px;color:var(--muted)}
+.pend .mid span.late{color:var(--bad);font-weight:600}
+.pend .rt{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.pend .val{font-weight:700;white-space:nowrap;font-size:15px}
+.pend .mid span{display:inline}
+.pend .ok{background:var(--pri-soft);color:var(--pri);border-radius:10px;padding:7px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+.pend .ok.inc{background:#e3f5ef;color:#0f8a6a}
+.tx .mid span .pill{font-size:10px;padding:1px 6px;margin-left:2px}
+.toggle{display:flex;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px}
+.toggle input{width:22px;height:22px;margin:0;accent-color:var(--pri);flex:none}
+.toggle .muted{font-size:12px}
+.recinfo{font-size:13px;background:var(--pri-soft);color:var(--pri);border-radius:12px;padding:10px 12px;margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.recinfo button{color:var(--bad);font-weight:700;font-size:13px;white-space:nowrap}
+/* metas */
+.goal{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.goal:first-of-type{border-top:0}
+.goal .mid{flex:1;min-width:0;cursor:pointer}
+.goal .mid .t{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-bottom:6px}
+.goal .mid .t span:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal .mid .t span:last-child{font-size:14px;white-space:nowrap}
+.goal .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.goal .bar i{background:linear-gradient(90deg,var(--pri2),var(--coral))}
+.goal .add{background:var(--coral-soft);color:var(--coral);border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+.gmove{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.gmove:first-child{border-top:0}
+/* resumo do mês */
+.rep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.rep div{background:var(--bg);border-radius:12px;padding:10px}
+.rep small{display:block;font-size:12px;color:var(--muted)}
+.rep b{font-size:17px}
+.delta{font-size:12px;font-weight:700}
+.delta.up{color:var(--bad)} .delta.down{color:#0f8a6a}
+.delta.inc.up{color:#0f8a6a} .delta.inc.down{color:var(--bad)}
+.hbar{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;font-size:13px;padding:5px 0}
+.hbar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar .tr{height:10px;background:var(--line);border-radius:99px;overflow:hidden;position:relative}
+.hbar .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--pri2);border-radius:99px}
+.hbar .tr i.prev{background:none;border-right:2px solid var(--ink);opacity:.55;border-radius:0}
+.hbar b{font-size:13px;white-space:nowrap;text-align:right;min-width:78px}
 </style>
 </head>
 <body>
@@ -279,11 +326,20 @@ textarea.in{resize:none;line-height:1.35}
         </div>
         <div class="bar"><i id="hBar" style="width:0"></i></div>
         <div class="lbl" style="margin-top:6px" id="hPct"></div>
+        <div class="prev hide" id="hPrev"></div>
         <div class="acts"><button id="heroEntrada">＋ Nova entrada</button><button id="heroGasto">－ Novo gasto</button></div>
+      </div>
+      <div class="card hide" id="pendCard">
+        <h3>A pagar e a receber <span class="muted small" id="pendTot"></span></h3>
+        <div id="homePend"></div>
       </div>
       <div class="card">
         <h3>Entradas do mês <a href="#" id="addEntrada">+ nova entrada</a></h3>
         <div id="homeEntradas"></div>
+      </div>
+      <div class="card">
+        <h3>Metas <a href="#" id="addGoal">+ nova meta</a></h3>
+        <div id="homeGoals"></div>
       </div>
       <div class="card">
         <h3>Cada um</h3>
@@ -313,6 +369,7 @@ textarea.in{resize:none;line-height:1.35}
 
     <!-- ORÇAMENTO -->
     <section id="v-orcamento" class="hide">
+      <div class="card" id="monthReport"></div>
       <div class="card" id="budgetSummary"></div>
       <div class="card"><div id="budgetList"></div></div>
       <button class="btn sec" id="addCatBtn">+ Nova categoria</button>
@@ -336,6 +393,11 @@ textarea.in{resize:none;line-height:1.35}
         <h3>Renda do mês <span class="muted small" id="rendaMes"></span></h3>
         <p class="muted small" style="margin:-4px 0 6px">Quanto cada um recebe neste mês. Se não mudar, o app usa o valor do mês anterior.</p>
         <div id="rendaList"></div>
+      </div>
+      <div class="card">
+        <h3>Repetem todo mês</h3>
+        <p class="muted small" style="margin:-4px 0 6px">Contas fixas e entradas que o app lança sozinho todo mês, como "a pagar" ou "a receber".</p>
+        <div id="recList"></div>
       </div>
       <div class="card">
         <h3>Notificações</h3>
@@ -421,6 +483,10 @@ textarea.in{resize:none;line-height:1.35}
     </div>
   </div>
   <div id="tHint"></div>
+  <label class="f"><span>Situação</span></label>
+  <div class="seg" id="tPend"><button type="button" data-v="0">Já paguei</button><button type="button" data-v="1">A pagar</button></div>
+  <label class="toggle" id="tRepWrap"><input type="checkbox" id="tRep"><div><b>Repetir todo mês</b><div class="muted">Conta fixa: entra sozinha todo mês no mesmo dia, como "a pagar".</div></div></label>
+  <div id="tRecInfo"></div>
   <div id="tSplit"></div>
   <div id="tItems"></div>
   <div class="err" id="tErr"></div>
@@ -440,7 +506,11 @@ textarea.in{resize:none;line-height:1.35}
   <label class="f"><span>Quem recebeu</span></label>
   <div class="seg" id="eWho"></div>
   <label class="f"><span>Data</span><input class="in" id="eDate" type="date"></label>
-  <p class="muted small" style="margin:10px 2px 0">Entra na conta do mês junto com a renda fixa (cadastrada em Ajustes).</p>
+  <label class="f"><span>Situação</span></label>
+  <div class="seg" id="ePend"><button type="button" data-v="0">Já recebi</button><button type="button" data-v="1">A receber</button></div>
+  <label class="toggle" id="eRepWrap"><input type="checkbox" id="eRep"><div><b>Repetir todo mês</b><div class="muted">Ex.: mensalidade de aluno, aluguel recebido. Entra sozinha todo mês como "a receber".</div></div></label>
+  <div id="eRecInfo"></div>
+  <p class="muted small" style="margin:10px 2px 0" id="eNote">Entra na conta do mês junto com a renda fixa (cadastrada em Ajustes).</p>
   <div class="err" id="eErr"></div>
   <button class="btn green" id="eSave">Lançar entrada</button>
   <button class="btn danger hide" id="eDel">Apagar entrada</button>
@@ -520,6 +590,53 @@ textarea.in{resize:none;line-height:1.35}
   <button class="btn danger hide" id="cDel">Remover categoria</button>
 </div>
 
+<!-- ============ FOLHA: META ============ -->
+<div class="sheet" id="sheetGoal">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 id="gTitle">Nova meta</h2><button class="x" data-close>✕</button></div>
+  <label class="f"><span>Nome</span><input class="in" id="gName" placeholder="Ex.: Viagem, reserva de emergência" maxlength="40"></label>
+  <label class="f"><span>Ícone</span></label>
+  <div class="emojigrid" id="gEmojis"></div>
+  <div class="row">
+    <label class="f"><span>Quanto quer juntar</span><input class="in" id="gTarget" inputmode="decimal" placeholder="opcional"></label>
+    <label class="f"><span>Até quando</span><input class="in" id="gDeadline" type="date"></label>
+  </div>
+  <div id="gHist"></div>
+  <div class="err" id="gErr"></div>
+  <button class="btn" id="gSave">Salvar meta</button>
+  <button class="btn danger hide" id="gDel">Arquivar meta</button>
+</div>
+
+<!-- ============ FOLHA: GUARDAR NA META ============ -->
+<div class="sheet" id="sheetMove">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 id="mvTitle">Guardar</h2><button class="x" data-close>✕</button></div>
+  <div class="seg" id="mvKind"><button type="button" data-v="1" class="on">Guardar</button><button type="button" data-v="-1">Retirar</button></div>
+  <div class="amount"><small>R$</small><input id="mvAmount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+  <label class="f"><span>Quem</span></label>
+  <div class="seg" id="mvWho"></div>
+  <div class="row">
+    <label class="f"><span>Data</span><input class="in" id="mvDate" type="date"></label>
+    <label class="f"><span>Observação</span><input class="in" id="mvNote" placeholder="opcional" maxlength="80"></label>
+  </div>
+  <div id="mvHint"></div>
+  <div class="err" id="mvErr"></div>
+  <button class="btn" id="mvSave">Guardar</button>
+</div>
+
+<!-- ============ FOLHA: QUE REPETE ============ -->
+<div class="sheet" id="sheetRec">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 id="rTitle">Repete todo mês</h2><button class="x" data-close>✕</button></div>
+  <div class="amount"><small id="rCur">R$</small><input id="rAmount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+  <label class="f"><span>Descrição</span><input class="in" id="rDesc" maxlength="80"></label>
+  <label class="f"><span>Dia do mês</span><input class="in" id="rDay" inputmode="numeric" maxlength="2"></label>
+  <p class="muted small" style="margin:10px 2px 0">As mudanças valem para o mês atual (se ainda estiver pendente) e para os próximos.</p>
+  <div class="err" id="rErr"></div>
+  <button class="btn" id="rSave">Salvar</button>
+  <button class="btn danger" id="rStop">Parar de repetir</button>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -553,6 +670,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches || na
 
 const st = {
   user: null, me: null, house: null, members: [], cats: [], incomes: [], tx: [], entradas: [], cards: [], cardTx: [],
+  aPagar: [], aReceber: [], recs: [], goals: [], moves: [], prev: [],
   month: hojeISO().slice(0, 7), view: 'inicio', filter: { q: '', who: null, cat: null },
 };
 
@@ -657,30 +775,51 @@ $('#authForm').onsubmit = async (e) => {
 /* ---------- carregar dados ---------- */
 async function loadBase() {
   const uid = st.user.id;
-  const [{ data: me }, { data: members }, { data: cats }, { data: incomes }, { data: cards }] = await Promise.all([
+  const [{ data: me }, { data: members }, { data: cats }, { data: incomes }, { data: cards }, { data: recs }, { data: goals }, { data: moves }] = await Promise.all([
     sb.from('members').select('*').eq('user_id', uid).maybeSingle(),
     sb.from('members').select('*').order('created_at'),
     sb.from('categories').select('*').eq('archived', false).order('sort').order('name'),
     sb.from('incomes').select('*'),
     sb.from('cards').select('*').eq('archived', false).order('created_at'),
+    sb.from('recurring').select('*').order('day'),
+    sb.from('goals').select('*').eq('archived', false).order('created_at'),
+    sb.from('goal_moves').select('*').order('moved_on', { ascending: false }).order('created_at', { ascending: false }),
   ]);
   if (!me) { toast('Sua conta não está ligada a nenhuma casa.'); await sb.auth.signOut(); return false; }
   st.me = me; st.members = members || []; st.cats = cats || []; st.incomes = incomes || []; st.cards = cards || [];
+  st.recs = recs || []; st.goals = goals || []; st.moves = moves || [];
   const { data: house } = await sb.from('households').select('*').eq('id', me.household_id).maybeSingle();
   st.house = house;
   return true;
 }
+const gerados = new Set();
+async function geraMes(m) {
+  // cria os lançamentos que repetem todo mês (o banco não deixa duplicar)
+  if (!st.recs.some((r) => r.active) || m > shiftMonth(hojeISO().slice(0, 7), 1) || gerados.has(m)) return;
+  gerados.add(m);
+  const { data } = await sb.rpc('gerar_recorrentes', { p_month: m + '-01' });
+  if (!data) return;
+}
 async function loadTx() {
   const [ini, fim] = monthRange(st.month);
-  const { data, error } = await sb.from('expenses').select('*').gte('spent_on', ini).lt('spent_on', fim).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
+  const [pi, pf] = monthRange(shiftMonth(st.month, -1));
+  await Promise.all([geraMes(st.month), geraMes(hojeISO().slice(0, 7))]);
+  const [{ data, error }, { data: prev }] = await Promise.all([
+    sb.from('expenses').select('*').gte('spent_on', ini).lt('spent_on', fim).order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
+    sb.from('expenses').select('amount,category_id,source,pending').gte('spent_on', pi).lt('spent_on', pf).eq('pending', false),
+  ]);
   if (error) { toast('Não consegui carregar os gastos.'); return; }
-  st.tx = (data || []).filter((t) => t.source !== 'entrada');
-  st.entradas = (data || []).filter((t) => t.source === 'entrada');
+  const all = data || [];
+  st.tx = all.filter((t) => t.source !== 'entrada' && !t.pending);
+  st.entradas = all.filter((t) => t.source === 'entrada' && !t.pending);
+  st.aPagar = all.filter((t) => t.source !== 'entrada' && t.pending).sort((a, b) => a.spent_on.localeCompare(b.spent_on));
+  st.aReceber = all.filter((t) => t.source === 'entrada' && t.pending).sort((a, b) => a.spent_on.localeCompare(b.spent_on));
+  st.prev = prev || [];
 }
 async function loadCardTx() {
   const ini = addMonths(hojeISO(), -4), fim = addMonths(hojeISO(), 30);
   const { data } = await sb.from('expenses').select('*').not('card_id', 'is', null).gte('spent_on', ini).lte('spent_on', fim).order('spent_on', { ascending: false });
-  st.cardTx = data || [];
+  st.cardTx = (data || []).filter((t) => !(t.pending && t.payment !== 'Crédito'));
 }
 async function reloadAll() { if (await loadBase()) { await Promise.all([loadTx(), loadCardTx()]); render(); } }
 let reloadT;
@@ -693,7 +832,9 @@ function subscribe() {
   const hid = st.me.household_id;
   channel = sb.channel('casa-' + hid)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `household_id=eq.${hid}` }, (p) => {
-      if (p.eventType === 'INSERT' && p.new.source === 'entrada' && p.new.created_by !== st.user.id) toast(`${first(memberById(p.new.created_by)?.name) || 'Alguém'} lançou uma entrada de ${brl(p.new.amount)} 💰`, 3500);
+      if (p.eventType === 'INSERT' && p.new.pending) { /* gerado sozinho (a pagar / a receber): sem aviso */ }
+      else if (p.eventType === 'UPDATE' && p.old?.pending === true && p.new.pending === false && p.new.created_by !== st.user.id) { /* marcado como pago/recebido */ }
+      else if (p.eventType === 'INSERT' && p.new.source === 'entrada' && p.new.created_by !== st.user.id) toast(`${first(memberById(p.new.created_by)?.name) || 'Alguém'} lançou uma entrada de ${brl(p.new.amount)} 💰`, 3500);
       else if (p.eventType === 'INSERT' && p.new.created_by && p.new.created_by !== st.user.id && (!p.new.installment_no || p.new.installment_no === 1) && p.new.source !== 'fatura') {
         const m = memberById(p.new.created_by); const c = catById(p.new.category_id);
         toast(`${first(m?.name) || 'Alguém'} lançou ${brl(p.new.amount)}${c ? ' · ' + c.emoji + ' ' + c.name : ''}`, 3500);
@@ -704,6 +845,15 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: `household_id=eq.${hid}` }, reloadSoon)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: `household_id=eq.${hid}` }, reloadSoon)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: `household_id=eq.${hid}` }, reloadSoon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring', filter: `household_id=eq.${hid}` }, reloadSoon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'goals', filter: `household_id=eq.${hid}` }, reloadSoon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'goal_moves', filter: `household_id=eq.${hid}` }, (p) => {
+      if (p.eventType === 'INSERT' && p.new.user_id !== st.user.id && Number(p.new.amount) > 0) {
+        const g = st.goals.find((x) => x.id === p.new.goal_id);
+        toast(`${first(memberById(p.new.user_id)?.name) || 'Alguém'} guardou ${brl(p.new.amount)}${g ? ' em ' + g.emoji + ' ' + g.name : ''}`, 3500);
+      }
+      reloadSoon();
+    })
     .subscribe();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st.me) reloadAll(); });
@@ -740,14 +890,19 @@ function calc() {
   for (const e of st.entradas) { const v = Number(e.amount); entradas += v; entPessoa.set(e.user_id, (entPessoa.get(e.user_id) || 0) + v); }
   const rendas = st.members.map((m) => ({ m, ...incomeFor(m.user_id, st.month), extra: entPessoa.get(m.user_id) || 0 }));
   const renda = rendas.reduce((a, r) => a + r.amount, 0) + entradas;
-  return { total, porCat, porPessoa, rendas, renda, entradas };
+  const soma = (l) => l.reduce((a, t) => a + Number(t.amount), 0);
+  const aPagar = soma(st.aPagar), aReceber = soma(st.aReceber);
+  const guardado = st.moves.filter((m) => m.moved_on.slice(0, 7) === st.month).reduce((a, m) => a + Number(m.amount), 0);
+  return { total, porCat, porPessoa, rendas, renda, entradas, aPagar, aReceber, guardado };
 }
+const guardadoMeta = (gid) => st.moves.filter((m) => m.goal_id === gid).reduce((a, m) => a + Number(m.amount), 0);
+const recById = (id) => st.recs.find((r) => r.id === id);
 
 /* ---------- desenho ---------- */
 function txRow(t) {
   const c = catById(t.category_id); const m = memberById(t.user_id);
   const k = cardById(t.card_id);
-  const sub = [c ? c.name : 'Sem categoria', first(m?.name), k ? '💳 ' + k.name : t.payment, t.installment_total > 1 ? `${t.installment_no}/${t.installment_total}` : ''].filter(Boolean).join(' · ');
+  const sub = [c ? c.name : 'Sem categoria', first(m?.name), k ? '💳 ' + k.name : t.payment, t.installment_total > 1 ? `${t.installment_no}/${t.installment_total}` : '', t.recurring_id ? '🔁' : '', t.pending ? 'a pagar' : ''].filter(Boolean).join(' · ');
   return `<button class="tx" data-tx="${t.id}"><div class="emoji">${c ? c.emoji : '🏷️'}</div><div class="mid"><b>${esc(t.description || c?.name || 'Gasto')}</b><span>${esc(sub)}</span></div><div class="val num">${brl(t.amount)}</div></button>`;
 }
 function budgetRow(c, gasto, compact = false) {
@@ -780,6 +935,19 @@ function renderInicio(C) {
   const pct = C.renda ? C.total / C.renda * 100 : 0;
   $('#hBar').style.width = Math.min(100, pct) + '%';
   $('#hPct').textContent = C.renda ? `${Math.round(pct)}% do que entrou já foi gasto` : 'Cadastre a renda em Ajustes ou lance uma entrada para ver a sobra.';
+  const temPrev = C.aPagar || C.aReceber || C.guardado;
+  $('#hPrev').classList.toggle('hide', !temPrev);
+  if (temPrev) {
+    const prevista = sobra + C.aReceber - C.aPagar - C.guardado;
+    const partes = [C.aReceber ? `<span>+ ${brl(C.aReceber)} a receber</span>` : '', C.aPagar ? `<span>− ${brl(C.aPagar)} a pagar</span>` : '', C.guardado ? `<span>${C.guardado > 0 ? '−' : '+'} ${brl(Math.abs(C.guardado))} ${C.guardado > 0 ? 'guardado em metas' : 'tirado das metas'}</span>` : ''].filter(Boolean).join('<br>');
+    $('#hPrev').innerHTML = `Fim do mês: <b class="num" style="${prevista < 0 ? 'color:#ffb3d4' : ''}">${brl(prevista)}</b> livres<br><span style="opacity:.85">${partes}</span>`;
+  }
+  const pend = [...st.aReceber.map((t) => ({ t, inc: true })), ...st.aPagar.map((t) => ({ t, inc: false }))].sort((a, b) => a.t.spent_on.localeCompare(b.t.spent_on));
+  $('#pendCard').classList.toggle('hide', !pend.length);
+  $('#pendTot').textContent = pend.length ? `${pend.length} pendente${pend.length > 1 ? 's' : ''}` : '';
+  $('#homePend').innerHTML = pend.map(({ t, inc }) => pendRow(t, inc)).join('');
+  $('#homeGoals').innerHTML = st.goals.length ? st.goals.map(goalRow).join('')
+    : `<div class="empty" style="padding:10px"><span class="muted small">Juntem dinheiro para um objetivo: viagem, reserva, carro… <a href="#" data-goalnew class="link">Criar meta</a></span></div>`;
 
   $('#peopleList').innerHTML = C.rendas.map((r) => {
     const g = C.porPessoa.get(r.m.user_id) || 0;
@@ -838,6 +1006,7 @@ $('#txFilters').onclick = (e) => {
 };
 
 function renderOrc(C) {
+  renderReport(C);
   const orcTotal = st.cats.reduce((a, c) => a + Number(c.budget || 0), 0);
   const gastoComOrc = st.cats.filter((c) => Number(c.budget) > 0).reduce((a, c) => a + (C.porCat.get(c.id) || 0), 0);
   const pct = orcTotal ? gastoComOrc / orcTotal * 100 : 0;
@@ -859,6 +1028,7 @@ function renderAjustes() {
     return `<div class="set-item">${avatar(m)}<div class="mid"><b>${esc(first(m.name))}</b><div class="muted small">${hint}</div></div><input class="in num" style="width:132px;text-align:right" inputmode="decimal" data-renda="${m.user_id}" placeholder="0,00" value="${r.vazio ? '' : fmtIn(r.amount)}"></div>`;
   }).join('');
   $('#setCards').innerHTML = st.cards.length ? st.cards.map((c) => `<button class="mini" data-card="${c.id}"><div class="sw" style="background:${esc(c.color)}"></div><div class="mid"><b>${esc(c.name)}</b><span>${esc(first(memberById(c.owner_id)?.name) || '')} · ${c.kind === 'debito' ? 'débito' : c.kind === 'credito' ? 'crédito' : 'crédito e débito'}${isCredit(c) ? ` · fecha dia ${c.closing_day}, vence dia ${c.due_day}` : ''}</span></div><span class="muted">›</span></button>`).join('') : '<p class="muted small" style="margin:0">Nenhum cartão ainda.</p>';
+  renderRecs();
   $('#inviteCode').textContent = st.house?.invite_code || '';
   $('#meNome').value = st.me.name; $('#casaNome').value = st.house?.name || '';
   $('#meEmail').textContent = st.user.email;
@@ -899,7 +1069,7 @@ $('#ov').onclick = closeSheets;
 $$('[data-close]').forEach((b) => b.onclick = closeSheets);
 
 /* ---------- gasto ---------- */
-const tx = { id: null, cat: null, who: null, pay: null, card: null, parc: 1, group: null, items: null, groups: null, split: false };
+const tx = { id: null, cat: null, who: null, pay: null, card: null, parc: 1, group: null, items: null, groups: null, split: false, pend: false, rep: false, orig: null };
 const lastCard = (pay) => { try { return localStorage.getItem('cc-card-' + pay + '-' + st.user.id); } catch { return null; } };
 const saveLastCard = (pay, id) => { try { localStorage.setItem('cc-card-' + pay + '-' + st.user.id, id); } catch { } };
 function drawTxChips() {
@@ -913,9 +1083,15 @@ function drawTxChips() {
     $('#tCardLbl').textContent = tx.pay === 'Crédito' ? 'Em qual cartão de crédito' : 'De qual cartão / conta saiu';
     $('#tCard').innerHTML = ok.map((c) => `<button type="button" class="chip ${tx.card === c.id ? 'on' : ''}" data-k="${c.id}"><span class="sw" style="width:14px;height:14px;border-radius:4px;background:${esc(c.color)};display:inline-block"></span>${esc(c.name)}</button>`).join('') + `<button type="button" class="chip" data-k="novo">+ Novo cartão</button>`;
   }
-  const parc = tx.pay === 'Crédito' && !tx.id && !tx.split;
+  const parc = tx.pay === 'Crédito' && !tx.id && !tx.split && !tx.rep;
   $('#tParcWrap').classList.toggle('hide', !parc);
   if (!parc) tx.parc = 1;
+  $$('#tPend button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === tx.pend));
+  $('#tRepWrap').classList.toggle('hide', !!tx.id || tx.split || tx.parc > 1);
+  $('#tRep').checked = tx.rep;
+  $('#tRecInfo').innerHTML = recInfoHTML(tx.orig);
+  const lbl = tx.id ? 'Salvar alterações' : tx.split ? `Lançar ${tx.groups.length} gastos` : tx.pend ? 'Lançar como a pagar' : 'Lançar gasto';
+  if (!$('#tSave').disabled) $('#tSave').textContent = lbl;
   drawHint();
 }
 function drawHint() {
@@ -938,8 +1114,10 @@ $('#tCard').onclick = (e) => {
   if (tx.card) saveLastCard(tx.pay, tx.card);
   drawTxChips();
 };
-$('#pMenos').onclick = () => { tx.parc = Math.max(1, tx.parc - 1); drawHint(); };
-$('#pMais').onclick = () => { tx.parc = Math.min(24, tx.parc + 1); drawHint(); };
+$('#pMenos').onclick = () => { tx.parc = Math.max(1, tx.parc - 1); drawHint(); $('#tRepWrap').classList.toggle('hide', tx.parc > 1 || !!tx.id || tx.split); };
+$('#pMais').onclick = () => { tx.parc = Math.min(24, tx.parc + 1); drawHint(); $('#tRepWrap').classList.toggle('hide', tx.parc > 1); };
+$('#tPend').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { tx.pend = b.dataset.v === '1'; drawTxChips(); } };
+$('#tRep').onchange = () => { tx.rep = $('#tRep').checked; if (tx.rep && !tx.id) tx.pend = (($('#tDate').value || hojeISO()) > hojeISO()) || tx.pend; drawTxChips(); };
 $('#tAmount').addEventListener('input', drawHint);
 $('#tDate').addEventListener('change', drawHint);
 function escolhePagto(p) {
@@ -955,7 +1133,7 @@ $('#tWho').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) { t
 $('#tPay').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { escolhePagto(tx.pay === b.dataset.p ? null : b.dataset.p); drawTxChips(); } };
 
 function openTx(t, show = true) {
-  Object.assign(tx, { id: t?.id || null, cat: t?.category_id || null, who: t?.user_id || st.user.id, pay: t?.payment || null, card: t?.card_id || null, parc: 1, group: t?.installment_group || null, items: t?.items || null, groups: null, split: false });
+  Object.assign(tx, { id: t?.id || null, cat: t?.category_id || null, who: t?.user_id || st.user.id, pay: t?.payment || null, card: t?.card_id || null, parc: 1, group: t?.installment_group || null, items: t?.items || null, groups: null, split: false, pend: !!t?.pending, rep: false, orig: t || null });
   $('#txTitle').textContent = t ? 'Editar gasto' : 'Novo gasto';
   $('#tAmount').value = t ? fmtIn(t.amount) : '';
   $('#tDesc').value = t?.description || '';
@@ -964,7 +1142,7 @@ function openTx(t, show = true) {
   $('#tErr').textContent = '';
   $('#tSave').textContent = t ? 'Salvar alterações' : 'Lançar gasto';
   $('#tDel').classList.toggle('hide', !t);
-  $('#tDel').textContent = t?.installment_total > 1 ? `Apagar só esta parcela (${t.installment_no}/${t.installment_total})` : 'Apagar lançamento';
+  $('#tDel').textContent = t?.recurring_id ? 'Apagar só deste mês' : t?.installment_total > 1 ? `Apagar só esta parcela (${t.installment_no}/${t.installment_total})` : 'Apagar lançamento';
   $('#tDelAll').classList.toggle('hide', !(t?.installment_group && t.installment_total > 1));
   $('#scanBtn').classList.toggle('hide', !!t);
   drawTxChips(); drawItems();
@@ -973,14 +1151,14 @@ function openTx(t, show = true) {
   if (!t) setTimeout(() => $('#tAmount').focus(), 320);
 }
 $('#fab').onclick = () => openTx(null);
-document.addEventListener('click', (e) => { const r = e.target.closest('[data-tx]'); if (r) openTx(st.tx.find((t) => t.id === r.dataset.tx) || st.cardTx.find((t) => t.id === r.dataset.tx)); });
+document.addEventListener('click', (e) => { const r = e.target.closest('[data-tx]'); if (r) openTx(st.tx.find((t) => t.id === r.dataset.tx) || st.aPagar.find((t) => t.id === r.dataset.tx) || st.cardTx.find((t) => t.id === r.dataset.tx)); });
 
 function drawItems() {
   const its = tx.items || [];
   $('#tItems').innerHTML = its.length ? `<details class="items"><summary>🧾 ${its.length} ite${its.length > 1 ? 'ns' : 'm'} do cupom</summary>${its.map((i) => `<div class="it"><span>${i.quantidade && i.quantidade !== 1 ? i.quantidade + '× ' : ''}${esc(i.descricao)}</span><b class="num">${brl(i.valor_final)}</b></div>`).join('')}</details>` : '';
   const g = tx.groups;
   $('#tSplit').innerHTML = !tx.id && g && g.length > 1 ? `<label class="split"><input type="checkbox" id="tSplitChk" ${tx.split ? 'checked' : ''}><div><b>Separar por categoria</b><div class="muted small">${g.map((x) => `${x.cat ? x.cat.emoji + ' ' + esc(x.cat.name) : 'Outros'} ${brl(x.total)}`).join(' · ')}</div><div class="muted small">Vira ${g.length} lançamentos, um para cada categoria.</div></div></label>` : '';
-  const chk = $('#tSplitChk'); if (chk) chk.onchange = () => { tx.split = chk.checked; $('#tSave').textContent = tx.split ? `Lançar ${g.length} gastos` : 'Lançar gasto'; drawTxChips(); };
+  const chk = $('#tSplitChk'); if (chk) chk.onchange = () => { tx.split = chk.checked; if (tx.split) tx.rep = false; drawTxChips(); };
 }
 
 $('#tSave').onclick = () => saveTx();
@@ -989,13 +1167,15 @@ async function saveTx(origem) {
   const err = $('#tErr'); err.textContent = '';
   if (!amount || amount <= 0) { err.textContent = 'Digite o valor.'; return false; }
   if ((tx.pay === 'Crédito' || tx.pay === 'Débito') && !tx.card && st.cards.some((c) => tx.pay === 'Crédito' ? c.kind !== 'debito' : c.kind !== 'credito')) { err.textContent = 'Escolha em qual cartão foi.'; return false; }
-  const base = { household_id: st.me.household_id, user_id: tx.who, description: $('#tDesc').value.trim(), place: $('#tPlace').value.trim() || null, payment: tx.pay, card_id: tx.card, spent_on: $('#tDate').value || hojeISO() };
+  const base = { household_id: st.me.household_id, user_id: tx.who, description: $('#tDesc').value.trim(), place: $('#tPlace').value.trim() || null, payment: tx.pay, card_id: tx.card, spent_on: $('#tDate').value || hojeISO(), pending: tx.pend };
   const btn = $('#tSave'); btn.disabled = true; const label = btn.textContent; btn.innerHTML = '<span class="spin"></span>';
   try {
     if (tx.id) {
       const { error } = await sb.from('expenses').update({ ...base, amount, category_id: tx.cat, updated_at: new Date().toISOString() }).eq('id', tx.id);
       if (error) throw error;
-      toast('Gasto atualizado ✓');
+      await atualizaRec(tx.orig, { ...base, amount, category_id: tx.cat });
+      if (tx.orig?.pending && !tx.pend) sb.functions.invoke('avisar', { body: { acao: 'gasto', ids: [tx.id] } }).catch(() => { });
+      toast(tx.orig?.pending && !tx.pend ? 'Conta paga ✓' : 'Gasto atualizado ✓');
     } else {
       let rows;
       if (tx.split && tx.groups?.length > 1) {
@@ -1011,10 +1191,14 @@ async function saveTx(origem) {
         const desc = base.description || catById(tx.cat)?.name || 'Compra parcelada';
         rows = Array.from({ length: n }, (_, i) => ({ ...base, created_by: st.user.id, category_id: tx.cat, items: i === 0 ? tx.items : null, amount: i === 0 ? primeira : parte, spent_on: addMonths(base.spent_on, i), description: `${desc} (${i + 1}/${n})`, installment_no: i + 1, installment_total: n, installment_group: g }));
       } else rows = [{ ...base, created_by: st.user.id, amount, category_id: tx.cat, items: tx.items }];
+      if (tx.rep && rows.length === 1) {
+        const r = await criaRec('gasto', rows[0]);
+        Object.assign(rows[0], { recurring_id: r.id, rec_month: base.spent_on.slice(0, 7) + '-01', source: 'recorrente' });
+      }
       const { data, error } = await sb.from('expenses').insert(rows).select('id');
       if (error) throw error;
-      toast(origem === 'voz' ? `🎙️ ${rows[0].description || 'Gasto'} · ${brl(amount)} lançado ✓` : tx.parc > 1 ? `Lançado em ${tx.parc}x ✓` : rows.length > 1 ? `${rows.length} gastos lançados ✓` : 'Gasto lançado ✓', 3200);
-      sb.functions.invoke('avisar', { body: { acao: 'gasto', ids: (data || []).map((r) => r.id) } }).catch(() => { });
+      toast(origem === 'voz' ? `🎙️ ${rows[0].description || 'Gasto'} · ${brl(amount)} lançado ✓` : tx.rep ? `Conta fixa criada ✓ Repete todo dia ${Number(base.spent_on.slice(8, 10))}` : tx.pend ? `${brl(amount)} a pagar em ${ddmm(base.spent_on)} ✓` : tx.parc > 1 ? `Lançado em ${tx.parc}x ✓` : rows.length > 1 ? `${rows.length} gastos lançados ✓` : 'Gasto lançado ✓', 3200);
+      if (!tx.pend) sb.functions.invoke('avisar', { body: { acao: 'gasto', ids: (data || []).map((r) => r.id) } }).catch(() => { });
       const m = (base.spent_on || '').slice(0, 7);
       if (m && m !== st.month) st.month = m;
     }
@@ -1026,8 +1210,8 @@ async function saveTx(origem) {
   } finally { btn.disabled = false; btn.textContent = label; }
 }
 $('#tDel').onclick = async () => {
-  if (!confirm('Apagar este lançamento?')) return;
-  const { error } = await sb.from('expenses').delete().eq('id', tx.id);
+  if (!confirm(tx.orig?.recurring_id ? 'Apagar só o lançamento deste mês? Nos próximos meses ele continua entrando.' : 'Apagar este lançamento?')) return;
+  const { error } = tx.orig?.recurring_id ? await apagaInstancia(tx.orig) : await sb.from('expenses').delete().eq('id', tx.id);
   if (error) { toast('Não consegui apagar.'); return; }
   toast('Lançamento apagado'); closeSheets(); await Promise.all([loadTx(), loadCardTx()]); render();
 };
@@ -1093,21 +1277,29 @@ const TIPOS_ENT = [['Salário', '💼'], ['Extra', '✨'], ['Pix recebido', '⚡
 const iconeEnt = (k) => (TIPOS_ENT.find((t) => t[0] === k) || TIPOS_ENT[5])[1];
 function entRow(e) {
   const m = memberById(e.user_id);
-  const sub = [e.payment || 'Entrada', first(m?.name), ddmm(e.spent_on)].filter(Boolean).join(' · ');
+  const sub = [e.payment || 'Entrada', first(m?.name), ddmm(e.spent_on), e.recurring_id ? '🔁' : ''].filter(Boolean).join(' · ');
   return `<button class="tx" data-ent="${e.id}"><div class="emoji" style="background:#e3f5ef">${iconeEnt(e.payment)}</div><div class="mid"><b>${esc(e.description || e.payment || 'Entrada')}</b><span>${esc(sub)}</span></div><div class="val num inc">${brl(e.amount)}</div></button>`;
 }
-const ent = { id: null, kind: 'Extra', who: null };
+const ent = { id: null, kind: 'Extra', who: null, pend: false, rep: false, orig: null };
 function drawEnt() {
   $('#eKind').innerHTML = TIPOS_ENT.map(([k, i]) => `<button type="button" class="chip ${ent.kind === k ? 'on' : ''}" data-k="${k}">${i} ${k}</button>`).join('');
   $('#eWho').innerHTML = st.members.map((m) => `<button type="button" class="${ent.who === m.user_id ? 'on' : ''}" data-w="${m.user_id}">${esc(first(m.name))}</button>`).join('');
+  $$('#ePend button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === ent.pend));
+  $('#eRepWrap').classList.toggle('hide', !!ent.id); $('#eRep').checked = ent.rep;
+  $('#eRecInfo').innerHTML = recInfoHTML(ent.orig);
+  $('#eNote').textContent = ent.pend ? 'Fica em "A pagar e a receber" até você tocar em Recebi. Entra na sobra prevista do fim do mês.' : 'Entra na conta do mês junto com a renda fixa (cadastrada em Ajustes).';
+  if (!ent.id) $('#eSave').textContent = ent.rep ? 'Criar entrada mensal' : ent.pend ? 'Lançar como a receber' : 'Lançar entrada';
 }
+$('#ePend').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { ent.pend = b.dataset.v === '1'; drawEnt(); } };
+$('#eRep').onchange = () => { ent.rep = $('#eRep').checked; if (ent.rep && ($('#eDate').value || hojeISO()) > hojeISO()) ent.pend = true; drawEnt(); };
 function openEnt(e, pre) {
-  Object.assign(ent, { id: e?.id || null, kind: e?.payment || pre?.kind || 'Extra', who: e?.user_id || st.user.id });
+  Object.assign(ent, { id: e?.id || null, kind: e?.payment || pre?.kind || 'Extra', who: e?.user_id || st.user.id, pend: !!e?.pending, rep: false, orig: e || null });
   $('#eTitle').textContent = e ? 'Editar entrada' : 'Nova entrada';
   $('#eAmount').value = e ? fmtIn(e.amount) : pre?.valor ? fmtIn(pre.valor) : '';
   $('#eDesc').value = e?.description || pre?.descricao || '';
   $('#eDate').value = e?.spent_on || pre?.data || (st.month === hojeISO().slice(0, 7) ? hojeISO() : st.month + '-01');
   $('#eErr').textContent = ''; $('#eDel').classList.toggle('hide', !e);
+  $('#eDel').textContent = e?.recurring_id ? 'Apagar só deste mês' : 'Apagar entrada';
   $('#eSave').textContent = e ? 'Salvar alterações' : 'Lançar entrada';
   drawEnt(); openSheet('#sheetEnt');
   if (!e && !pre) setTimeout(() => $('#eAmount').focus(), 320);
@@ -1115,11 +1307,17 @@ function openEnt(e, pre) {
 async function saveEnt(origem) {
   const amount = parseBRL($('#eAmount').value); const err = $('#eErr'); err.textContent = '';
   if (!amount || amount <= 0) { err.textContent = 'Digite o valor.'; return false; }
-  const row = { household_id: st.me.household_id, user_id: ent.who, amount, description: $('#eDesc').value.trim(), payment: ent.kind, spent_on: $('#eDate').value || hojeISO(), source: 'entrada', category_id: null, card_id: null };
+  const row = { household_id: st.me.household_id, user_id: ent.who, amount, description: $('#eDesc').value.trim(), payment: ent.kind, spent_on: $('#eDate').value || hojeISO(), source: 'entrada', category_id: null, card_id: null, pending: ent.pend };
+  let extra = {};
+  if (!ent.id && ent.rep) {
+    try { const r = await criaRec('entrada', row); extra = { recurring_id: r.id, rec_month: row.spent_on.slice(0, 7) + '-01' }; }
+    catch (ex) { err.textContent = 'Não consegui salvar: ' + (ex.message || ex); return false; }
+  }
   const { error } = ent.id ? await sb.from('expenses').update({ ...row, updated_at: new Date().toISOString() }).eq('id', ent.id)
-    : await sb.from('expenses').insert({ ...row, created_by: st.user.id });
+    : await sb.from('expenses').insert({ ...row, ...extra, created_by: st.user.id });
   if (error) { err.textContent = 'Não consegui salvar: ' + error.message; return false; }
-  toast(ent.id ? 'Entrada atualizada ✓' : `${origem === 'voz' ? '🎙️ ' : ''}Entrada de ${brl(amount)} lançada ✓ 💰`, 3200);
+  if (ent.id) await atualizaRec(ent.orig, row);
+  toast(ent.id ? (ent.orig?.pending && !ent.pend ? `Entrada de ${brl(amount)} recebida ✓ 💰` : 'Entrada atualizada ✓') : ent.rep ? `Entrada mensal criada ✓ Todo dia ${Number(row.spent_on.slice(8, 10))}` : ent.pend ? `${brl(amount)} a receber em ${ddmm(row.spent_on)} ✓` : `${origem === 'voz' ? '🎙️ ' : ''}Entrada de ${brl(amount)} lançada ✓ 💰`, 3200);
   const m = row.spent_on.slice(0, 7); if (!ent.id && m !== st.month) st.month = m;
   closeSheets(); await loadTx(); render();
   return true;
@@ -1129,8 +1327,8 @@ $('#eWho').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) { e
 $('#eSave').onclick = () => saveEnt();
 $('#eAmount').addEventListener('blur', (e) => { const v = parseBRL(e.target.value); if (v) e.target.value = fmtIn(v); });
 $('#eDel').onclick = async () => {
-  if (!confirm('Apagar esta entrada?')) return;
-  const { error } = await sb.from('expenses').delete().eq('id', ent.id);
+  if (!confirm(ent.orig?.recurring_id ? 'Apagar só a entrada deste mês? Nos próximos meses ela continua entrando.' : 'Apagar esta entrada?')) return;
+  const { error } = ent.orig?.recurring_id ? await apagaInstancia(ent.orig) : await sb.from('expenses').delete().eq('id', ent.id);
   if (error) { toast('Não consegui apagar.'); return; }
   toast('Entrada apagada'); closeSheets(); await loadTx(); render();
 };
@@ -1139,8 +1337,232 @@ $('#heroGasto').onclick = () => openTx(null);
 $('#addEntrada').onclick = (e) => { e.preventDefault(); openEnt(null); };
 document.addEventListener('click', (e) => {
   const n = e.target.closest('[data-entrada]'); if (n) { e.preventDefault(); openEnt(null); return; }
-  const r = e.target.closest('[data-ent]'); if (r) openEnt(st.entradas.find((x) => x.id === r.dataset.ent));
+  const r = e.target.closest('[data-ent]'); if (r) openEnt(st.entradas.find((x) => x.id === r.dataset.ent) || st.aReceber.find((x) => x.id === r.dataset.ent));
 });
+
+/* ---------- a pagar / a receber ---------- */
+function pendRow(t, inc) {
+  const c = catById(t.category_id), k = cardById(t.card_id), m = memberById(t.user_id);
+  const hoje = hojeISO();
+  const quando = t.spent_on < hoje ? `<span class="late">${inc ? 'era para' : 'venceu'} ${ddmm(t.spent_on)}</span>` : t.spent_on === hoje ? `<span class="late">${inc ? 'hoje' : 'vence hoje'}</span>` : `<span>${inc ? 'previsto' : 'vence'} ${ddmm(t.spent_on)}</span>`;
+  const sub = [first(m?.name), k ? '💳 ' + k.name : t.payment && !inc ? t.payment : '', t.recurring_id ? '🔁 todo mês' : ''].filter(Boolean).join(' · ');
+  const ico = inc ? `<div class="emoji" style="background:#e3f5ef">${iconeEnt(t.payment)}</div>` : `<div class="emoji">${c ? c.emoji : '🧾'}</div>`;
+  return `<div class="pend">${ico}<div class="mid" data-pend="${t.id}"><b>${esc(t.description || (inc ? t.payment : c?.name) || (inc ? 'Entrada' : 'Conta'))}</b>${quando}${sub ? ` <span>· ${esc(sub)}</span>` : ''}</div><div class="rt"><div class="val num ${inc ? 'inc' : ''}">${inc ? '+ ' : ''}${brl(t.amount)}</div><button class="ok ${inc ? 'inc' : ''}" data-paid="${t.id}">${inc ? 'Recebi' : 'Paguei'} ✓</button></div></div>`;
+}
+async function marcaFeito(id) {
+  const t = [...st.aPagar, ...st.aReceber].find((x) => x.id === id); if (!t) return;
+  const inc = t.source === 'entrada';
+  const { error } = await sb.from('expenses').update({ pending: false, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error) { toast('Não consegui salvar.'); return; }
+  toast(inc ? `Entrada de ${brl(t.amount)} recebida ✓ 💰` : `${t.description || 'Conta'} paga ✓`, 3000);
+  if (!inc) sb.functions.invoke('avisar', { body: { acao: 'gasto', ids: [id] } }).catch(() => { });
+  await Promise.all([loadTx(), loadCardTx()]); render();
+}
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-paid]'); if (p) { e.preventDefault(); marcaFeito(p.dataset.paid); return; }
+  const r = e.target.closest('[data-pend]');
+  if (r) { const t = [...st.aPagar, ...st.aReceber].find((x) => x.id === r.dataset.pend); if (t) t.source === 'entrada' ? openEnt(t) : openTx(t); }
+});
+// informação de "repete todo mês" dentro das folhas de gasto e entrada
+function recInfoHTML(t) {
+  const r = recById(t?.recurring_id);
+  if (!r) return '';
+  return `<div class="recinfo"><span>🔁 Repete todo mês, dia ${r.day}${r.active ? '' : ' (parado)'}. Mudanças aqui valem também para os próximos meses.</span>${r.active ? `<button type="button" data-recstop="${r.id}">Parar</button>` : ''}</div>`;
+}
+async function pararRec(id, apagarMes) {
+  const r = recById(id); if (!r) return;
+  const { error } = await sb.from('recurring').update({ active: false, end_month: (apagarMes || st.month) + '-01' }).eq('id', id);
+  if (error) { toast('Não consegui parar.'); return false; }
+  // tira os "a pagar / a receber" que já foram criados para depois deste mês
+  await sb.from('expenses').delete().eq('recurring_id', id).eq('pending', true).gt('rec_month', (apagarMes || st.month) + '-01');
+  return true;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-recstop]'); if (!b) return;
+  e.preventDefault();
+  const r = recById(b.dataset.recstop);
+  if (!confirm(`Parar de repetir "${r?.description || 'este lançamento'}"? O que já foi lançado continua.`)) return;
+  if (await pararRec(b.dataset.recstop)) { toast('Não repete mais ✓'); closeSheets(); reloadAll(); }
+});
+// atualiza a regra quando um lançamento que repete é editado
+async function atualizaRec(t, row) {
+  if (!t?.recurring_id) return;
+  const r = recById(t.recurring_id); if (!r || !r.active) return;
+  const day = Number(row.spent_on.slice(8, 10));
+  await sb.from('recurring').update({ amount: row.amount, description: row.description, category_id: row.category_id ?? null, payment: row.payment ?? null, card_id: row.card_id ?? null, user_id: row.user_id, day }).eq('id', r.id);
+  await sb.from('expenses').update({ amount: row.amount, description: row.description, category_id: row.category_id ?? null, payment: row.payment ?? null, card_id: row.card_id ?? null, user_id: row.user_id })
+    .eq('recurring_id', r.id).eq('pending', true).gt('rec_month', t.rec_month);
+}
+async function criaRec(kind, row) {
+  const { data, error } = await sb.from('recurring').insert({
+    household_id: st.me.household_id, kind, user_id: row.user_id, created_by: st.user.id, description: row.description || '', amount: row.amount,
+    category_id: row.category_id ?? null, payment: row.payment ?? null, card_id: row.card_id ?? null,
+    day: Number(row.spent_on.slice(8, 10)), start_month: row.spent_on.slice(0, 7) + '-01',
+  }).select().single();
+  if (error) throw error;
+  st.recs.push(data); gerados.clear();
+  return data;
+}
+// apagar um lançamento que repete: só este mês (pula o mês) ou parar de vez
+async function apagaInstancia(t) {
+  const r = recById(t.recurring_id);
+  if (r) {
+    const sk = [...new Set([...(r.skip_months || []), t.rec_month])];
+    await sb.from('recurring').update({ skip_months: sk }).eq('id', r.id);
+  }
+  return sb.from('expenses').delete().eq('id', t.id);
+}
+
+/* ---------- repetem todo mês (Ajustes) ---------- */
+function renderRecs() {
+  const ativos = st.recs.filter((r) => r.active);
+  $('#recList').innerHTML = ativos.length ? ativos.map((r) => {
+    const c = catById(r.category_id), m = memberById(r.user_id), inc = r.kind === 'entrada';
+    return `<button class="mini" data-rec="${r.id}"><div class="emoji" style="${inc ? 'background:#e3f5ef' : ''}">${inc ? iconeEnt(r.payment) : c ? c.emoji : '🧾'}</div><div class="mid"><b>${esc(r.description || (inc ? 'Entrada' : c?.name || 'Conta'))}</b><span>Dia ${r.day} · ${esc(first(m?.name) || '')}${r.payment ? ' · ' + esc(r.payment) : ''}</span></div><div class="val"><b class="num ${inc ? 'inc' : ''}">${inc ? '+ ' : ''}${brl(r.amount)}</b>${inc ? 'a receber' : 'a pagar'}</div></button>`;
+  }).join('') : '<p class="muted small" style="margin:0">Nada ainda. Ao lançar um gasto ou entrada, marque <b>Repetir todo mês</b>.</p>';
+}
+let recEdit = null;
+function openRec(r) {
+  recEdit = r;
+  const inc = r.kind === 'entrada';
+  $('#rTitle').textContent = inc ? 'Entrada todo mês' : 'Conta fixa';
+  $('#rCur').textContent = inc ? '+ R$' : 'R$'; $('#rCur').classList.toggle('inc', inc);
+  $('#rAmount').value = fmtIn(r.amount); $('#rDesc').value = r.description || ''; $('#rDay').value = r.day; $('#rErr').textContent = '';
+  openSheet('#sheetRec');
+}
+$('#recList').onclick = (e) => { const b = e.target.closest('[data-rec]'); if (b) openRec(recById(b.dataset.rec)); };
+$('#rSave').onclick = async () => {
+  const amount = parseBRL($('#rAmount').value), day = Number($('#rDay').value);
+  if (!amount || amount <= 0) { $('#rErr').textContent = 'Digite o valor.'; return; }
+  if (!(day >= 1 && day <= 31)) { $('#rErr').textContent = 'Dia entre 1 e 31.'; return; }
+  const description = $('#rDesc').value.trim();
+  const { error } = await sb.from('recurring').update({ amount, description, day }).eq('id', recEdit.id);
+  if (error) { $('#rErr').textContent = 'Não consegui salvar.'; return; }
+  // ajusta os que ainda estão pendentes deste mês em diante
+  const { data: pend } = await sb.from('expenses').select('id,rec_month').eq('recurring_id', recEdit.id).eq('pending', true).gte('rec_month', hojeISO().slice(0, 7) + '-01');
+  for (const p of pend || []) {
+    const [y, m] = p.rec_month.split('-').map(Number);
+    await sb.from('expenses').update({ amount, description, spent_on: isoD(y, m - 1, day) }).eq('id', p.id);
+  }
+  toast('Salvo ✓'); closeSheets(); reloadAll();
+};
+$('#rStop').onclick = async () => {
+  if (!confirm(`Parar de repetir "${recEdit.description || 'este lançamento'}"? O que já foi pago ou recebido continua.`)) return;
+  if (await pararRec(recEdit.id, hojeISO().slice(0, 7))) { toast('Não repete mais ✓'); closeSheets(); reloadAll(); }
+};
+
+/* ---------- metas ---------- */
+const EMOJIS_META = ['🎯', '✈️', '🏖️', '🏠', '🚗', '🛟', '🎓', '💍', '👶', '🎁', '💻', '📱', '🏋️', '🎉', '🐶', '🌱'];
+function goalRow(g) {
+  const tot = guardadoMeta(g.id), alvo = Number(g.target || 0);
+  const pct = alvo ? Math.min(100, tot / alvo * 100) : 0;
+  let sub = alvo ? (tot >= alvo ? 'Meta alcançada! 🎉' : `Faltam ${brl(alvo - tot)} · ${Math.round(pct)}%`) : 'sem valor definido';
+  if (g.deadline && alvo && tot < alvo) {
+    const [y, m] = g.deadline.split('-').map(Number), [hy, hm] = hojeISO().split('-').map(Number);
+    const meses = (y - hy) * 12 + (m - hm);
+    sub += meses > 0 ? ` · ${brl((alvo - tot) / meses)}/mês até ${MESES[m - 1].slice(0, 3)}/${String(y).slice(2)}` : ' · prazo chegou';
+  }
+  return `<div class="goal"><div class="emoji">${g.emoji}</div><div class="mid" data-goal="${g.id}"><div class="t"><span>${esc(g.name)}</span><span class="num">${brl(tot)}${alvo ? ` <span class="muted">/ ${brl(alvo)}</span>` : ''}</span></div>${alvo ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}<div class="sub">${sub}</div></div><button class="add" data-gmove="${g.id}">Guardar</button></div>`;
+}
+let goalEdit = null, goalEmoji = '🎯';
+function drawGoalEmojis() { $('#gEmojis').innerHTML = EMOJIS_META.map((e) => `<button type="button" class="${e === goalEmoji ? 'on' : ''}" data-e="${e}">${e}</button>`).join(''); }
+function openGoal(g) {
+  goalEdit = g; goalEmoji = g?.emoji || '🎯';
+  $('#gTitle').textContent = g ? 'Editar meta' : 'Nova meta';
+  $('#gName').value = g?.name || ''; $('#gTarget').value = g?.target ? fmtIn(g.target) : ''; $('#gDeadline').value = g?.deadline || '';
+  $('#gErr').textContent = ''; $('#gDel').classList.toggle('hide', !g);
+  const mv = g ? st.moves.filter((m) => m.goal_id === g.id) : [];
+  $('#gHist').innerHTML = mv.length ? `<div class="card" style="padding:4px 14px;margin-top:14px">${mv.slice(0, 12).map((m) => `<div class="gmove"><span>${ddmm(m.moved_on)} · ${esc(first(memberById(m.user_id)?.name))}${m.note ? ' · ' + esc(m.note) : ''}</span><b class="num ${Number(m.amount) > 0 ? 'inc' : ''}" style="${Number(m.amount) < 0 ? 'color:var(--bad)' : ''}">${Number(m.amount) > 0 ? '+ ' : '− '}${brl(Math.abs(m.amount))}</b></div>`).join('')}</div>` : '';
+  drawGoalEmojis(); openSheet('#sheetGoal');
+}
+$('#gEmojis').onclick = (e) => { const b = e.target.closest('[data-e]'); if (b) { goalEmoji = b.dataset.e; drawGoalEmojis(); } };
+$('#gSave').onclick = async () => {
+  const name = $('#gName').value.trim(), tTxt = $('#gTarget').value.trim();
+  const target = tTxt ? parseBRL(tTxt) : null;
+  if (!name) { $('#gErr').textContent = 'Dê um nome à meta.'; return; }
+  if (tTxt && !(target > 0)) { $('#gErr').textContent = 'Valor inválido.'; return; }
+  const row = { name, emoji: goalEmoji, target, deadline: $('#gDeadline').value || null };
+  const { error } = goalEdit ? await sb.from('goals').update(row).eq('id', goalEdit.id)
+    : await sb.from('goals').insert({ ...row, household_id: st.me.household_id, created_by: st.user.id });
+  if (error) { $('#gErr').textContent = 'Não consegui salvar.'; return; }
+  toast('Meta salva ✓'); closeSheets(); reloadAll();
+};
+$('#gDel').onclick = async () => {
+  if (!confirm(`Arquivar a meta "${goalEdit.name}"? Ela some da lista.`)) return;
+  const { error } = await sb.from('goals').update({ archived: true }).eq('id', goalEdit.id);
+  if (error) { toast('Não consegui arquivar.'); return; }
+  toast('Meta arquivada'); closeSheets(); reloadAll();
+};
+const mv = { goal: null, sign: 1, who: null };
+function drawMove() {
+  $$('#mvKind button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === mv.sign));
+  $('#mvWho').innerHTML = st.members.map((m) => `<button type="button" class="${mv.who === m.user_id ? 'on' : ''}" data-w="${m.user_id}">${esc(first(m.name))}</button>`).join('');
+  $('#mvSave').textContent = mv.sign > 0 ? 'Guardar' : 'Retirar';
+  const g = st.goals.find((x) => x.id === mv.goal); const tot = guardadoMeta(mv.goal);
+  $('#mvTitle').textContent = `${g?.emoji || ''} ${g?.name || 'Meta'}`;
+  $('#mvHint').innerHTML = `<div class="hint">Guardado até agora: <b>${brl(tot)}</b>${g?.target ? ` de ${brl(g.target)}` : ''}. ${mv.sign > 0 ? 'O valor guardado sai da sobra livre do mês.' : 'O valor retirado volta para a sobra do mês.'}</div>`;
+}
+function openMove(gid) {
+  Object.assign(mv, { goal: gid, sign: 1, who: st.user.id });
+  $('#mvAmount').value = ''; $('#mvNote').value = ''; $('#mvErr').textContent = '';
+  $('#mvDate').value = st.month === hojeISO().slice(0, 7) ? hojeISO() : st.month + '-01';
+  drawMove(); openSheet('#sheetMove'); setTimeout(() => $('#mvAmount').focus(), 320);
+}
+$('#mvKind').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { mv.sign = Number(b.dataset.v); drawMove(); } };
+$('#mvWho').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) { mv.who = b.dataset.w; drawMove(); } };
+$('#mvAmount').addEventListener('blur', (e) => { const v = parseBRL(e.target.value); if (v) e.target.value = fmtIn(v); });
+$('#mvSave').onclick = async () => {
+  const v = parseBRL($('#mvAmount').value);
+  if (!v || v <= 0) { $('#mvErr').textContent = 'Digite o valor.'; return; }
+  if (mv.sign < 0 && v > guardadoMeta(mv.goal) + 0.001) { $('#mvErr').textContent = `Só há ${brl(guardadoMeta(mv.goal))} guardados nesta meta.`; return; }
+  const { error } = await sb.from('goal_moves').insert({ goal_id: mv.goal, household_id: st.me.household_id, user_id: mv.who, amount: mv.sign * v, moved_on: $('#mvDate').value || hojeISO(), note: $('#mvNote').value.trim() || null });
+  if (error) { $('#mvErr').textContent = 'Não consegui salvar.'; return; }
+  const g = st.goals.find((x) => x.id === mv.goal);
+  const tot = guardadoMeta(mv.goal) + mv.sign * v;
+  toast(mv.sign > 0 ? (g?.target && tot >= g.target ? `Meta ${g.name} alcançada! 🎉` : `${brl(v)} guardados ✓`) : `${brl(v)} retirados`, 3200);
+  closeSheets(); reloadAll();
+};
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-goalnew]') || e.target.closest('#addGoal')) { e.preventDefault(); openGoal(null); return; }
+  const m = e.target.closest('[data-gmove]'); if (m) { openMove(m.dataset.gmove); return; }
+  const g = e.target.closest('[data-goal]'); if (g) openGoal(st.goals.find((x) => x.id === g.dataset.goal));
+});
+
+/* ---------- resumo do mês ---------- */
+function deltaTxt(a, b, inc = false) {
+  if (!b) return a ? '<span class="muted small">sem dados do mês anterior</span>' : '';
+  const d = (a - b) / b * 100;
+  if (Math.abs(d) < 1) return '<span class="delta muted">igual ao mês anterior</span>';
+  return `<span class="delta ${inc ? 'inc ' : ''}${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))}% vs ${MESES[Number(shiftMonth(st.month, -1).slice(5)) - 1].slice(0, 3)}</span>`;
+}
+function renderReport(C) {
+  const pg = st.prev.filter((t) => t.source !== 'entrada'), pe = st.prev.filter((t) => t.source === 'entrada');
+  const prevGasto = pg.reduce((a, t) => a + Number(t.amount), 0), prevEnt = pe.reduce((a, t) => a + Number(t.amount), 0);
+  const prevCat = new Map(); for (const t of pg) prevCat.set(t.category_id, (prevCat.get(t.category_id) || 0) + Number(t.amount));
+  const linhas = [...C.porCat.entries()].map(([id, v]) => ({ c: catById(id), v, p: prevCat.get(id) || 0 })).sort((a, b) => b.v - a.v).slice(0, 7);
+  const max = Math.max(1, ...linhas.map((l) => Math.max(l.v, l.p)));
+  const maior = [...st.tx].sort((a, b) => b.amount - a.amount)[0];
+  const dias = Number(st.month === hojeISO().slice(0, 7) ? hojeISO().slice(8, 10) : dim(...st.month.split('-').map(Number).map((n, i) => i ? n - 1 : n)));
+  $('#monthReport').innerHTML = `<h3>Resumo de ${monthLabel(st.month).split(' ')[0]} <a href="#" id="csvBtn">exportar</a></h3>
+    <div class="rep"><div><small>Gastos</small><b class="num">${brl(C.total)}</b><br>${deltaTxt(C.total, prevGasto)}</div><div><small>Entradas avulsas</small><b class="num inc">${brl(C.entradas)}</b><br>${deltaTxt(C.entradas, prevEnt, true)}</div>
+    <div><small>Média por dia</small><b class="num">${brl(C.total / Math.max(1, dias))}</b></div><div><small>Maior gasto</small><b class="num">${maior ? brl(maior.amount) : '—'}</b><br><span class="muted small">${maior ? esc((maior.description || catById(maior.category_id)?.name || '').slice(0, 24)) : ''}</span></div></div>
+    ${linhas.length ? `<p class="muted small" style="margin:10px 0 2px">Por categoria <span style="opacity:.8">(o traço é o mês anterior)</span></p>${linhas.map((l) => `<div class="hbar"><span>${l.c ? l.c.emoji + ' ' + esc(l.c.name) : '🏷️ Sem categoria'}</span><div class="tr"><i style="width:${l.v / max * 100}%"></i>${l.p ? `<i class="prev" style="width:${l.p / max * 100}%"></i>` : ''}</div><b class="num">${brl(l.v)}</b></div>`).join('')}` : '<p class="muted small" style="margin:6px 0 0">Nenhum gasto neste mês ainda.</p>'}`;
+  $('#csvBtn').onclick = (e) => { e.preventDefault(); exportaCSV(); };
+}
+async function exportaCSV() {
+  const linhas = [['Data', 'Tipo', 'Situação', 'Descrição', 'Categoria', 'Quem', 'Pagamento', 'Cartão', 'Parcela', 'Valor']];
+  const todos = [...st.entradas.map((t) => ['Entrada', 'Recebido', t]), ...st.aReceber.map((t) => ['Entrada', 'A receber', t]), ...st.tx.map((t) => ['Gasto', 'Pago', t]), ...st.aPagar.map((t) => ['Gasto', 'A pagar', t])]
+    .sort((a, b) => a[2].spent_on.localeCompare(b[2].spent_on));
+  for (const [tipo, sit, t] of todos) linhas.push([t.spent_on.split('-').reverse().join('/'), tipo, sit, t.description || '', tipo === 'Gasto' ? catById(t.category_id)?.name || '' : t.payment || '', first(memberById(t.user_id)?.name), tipo === 'Gasto' ? t.payment || '' : '', cardById(t.card_id)?.name || '', t.installment_total > 1 ? `${t.installment_no}/${t.installment_total}` : '', (tipo === 'Gasto' ? -1 : 1) * Number(t.amount)]);
+  for (const m of st.moves.filter((x) => x.moved_on.slice(0, 7) === st.month)) { const g = st.goals.find((x) => x.id === m.goal_id); linhas.push([m.moved_on.split('-').reverse().join('/'), 'Meta', Number(m.amount) > 0 ? 'Guardado' : 'Retirado', m.note || '', g ? g.name : '', first(memberById(m.user_id)?.name), '', '', '', -Number(m.amount)]); }
+  const cel = (v) => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : /[;"\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const csv = '﻿' + linhas.map((l) => l.map(cel).join(';')).join('\r\n');
+  const nome = `conte-comigo-${st.month}.csv`;
+  const file = new File([csv], nome, { type: 'text/csv' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: nome }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  toast('Planilha baixada ✓');
+}
 
 /* ---------- lançamento por voz ---------- */
 // PARSER-INICIO
@@ -1348,7 +1770,7 @@ async function lancaVoz() {
   cancelaAuto();
   const p = voz.parse; if (!p || !(p.valor > 0)) return;
   if (p.entrada) {
-    Object.assign(ent, { id: null, kind: p.tipoEnt, who: st.user.id });
+    Object.assign(ent, { id: null, kind: p.tipoEnt, who: st.user.id, pend: false, rep: false, orig: null });
     $('#eAmount').value = fmtIn(p.valor); $('#eDesc').value = p.descricao || ''; $('#eDate').value = p.data;
     const ok = await saveEnt('voz');
     if (!ok) { const e = $('#eErr').textContent; closeSheets(); setTimeout(() => { openEnt(null, { valor: p.valor, descricao: p.descricao, data: p.data, kind: p.tipoEnt }); $('#eErr').textContent = e; }, 250); }
