@@ -186,3 +186,16 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .demo select { font: inherit; font-size: .82rem; border: 0; border-radius: 10px; padding: 6px 8px; background: #fff; color: var(--txt); }
 .dm-k { margin: 0; color: #fff; font-weight: 600; align-items: center; }
 .dm-sair { margin-left: auto; color: #F2B8CB; font-weight: 700; }
+
+/* v2: seletor de dia, atenção, catálogo */
+.chips-dia { display: flex; gap: 4px; margin: 10px 0 12px; }
+.chips-dia button { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 7px 0; font: inherit; font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; background: rgba(255,255,255,.12); color: rgba(255,255,255,.8); cursor: pointer; }
+.chips-dia button.hj { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+.chips-dia button.on { background: #fff; color: var(--ernity); }
+.atencao { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #FFF4E5; color: #6B4A1F; font-size: .84rem; line-height: 1.4; border-left: 3px solid #F4A261; }
+.atencao b { color: #A35A12; }
+.uso { margin: 2px 0 4px; font-size: .78rem; color: var(--sub); font-weight: 600; }
+.filtros { margin: 8px 0 6px; border-radius: 18px; }
+.filtros button { flex: 0 1 auto; padding: 7px 11px; font-size: .8rem; }
+.cat small { color: var(--sub); font-weight: 600; font-size: .8rem; }
+.sub-abas button { padding: 9px 8px; font-size: .82rem; }

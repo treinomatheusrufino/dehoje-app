@@ -31,25 +31,28 @@ export const FASES = [
 export const fase = s => FASES.findIndex(f => s >= f.de && s <= f.ate);
 
 // força: [segunda, quarta, sexta] por fase
+// Estrutura fixa de cada treino de força (segunda, quarta e sexta):
+// 1 membro inferior + 1 ABDUÇÃO DE QUADRIL (estabilidade da pelve que se abre) + 1 PUXADA/REMADA
+// + 1 ESTABILIZAÇÃO DA CINTURA ESCAPULAR (postura com o aumento das mamas) + empurrar/glúteo/posterior.
 const CASA = [
-  [['sentar_levantar', 'flexao_parede', 'ponte', 'panturrilha'], ['agach_parede', 'remada_apoiada', 'coice_4apoios', 'elev_frontal'], ['sentar_levantar', 'rosca', 'abd_lateral', 'panturrilha']],
-  [['agachamento', 'flexao_parede', 'ponte', 'remada_apoiada', 'panturrilha'], ['afundo_apoio', 'desenvolvimento', 'coice_4apoios', 'remada_elastico', 'abd_lateral'], ['agach_sumo', 'flexao_inclinada', 'stiff', 'rosca', 'panturrilha']],
-  [['agachamento', 'flexao_inclinada', 'ponte', 'remada_apoiada', 'triceps_frances'], ['afundo_apoio', 'desenvolvimento', 'stiff', 'remada_elastico', 'abd_lateral'], ['agach_sumo', 'subida_degrau', 'coice_4apoios', 'rosca', 'panturrilha']],
-  [['agachamento', 'flexao_inclinada', 'hip_thrust_sofa', 'remada_apoiada', 'triceps_frances'], ['afundo_apoio', 'desenvolvimento', 'stiff', 'remada_elastico', 'abd_lateral'], ['agach_sumo', 'subida_degrau', 'coice_4apoios', 'rosca', 'panturrilha']],
-  [['agach_sumo', 'flexao_inclinada', 'hip_thrust_sofa', 'remada_elastico', 'elev_frontal'], ['subida_degrau', 'desenvolvimento', 'stiff', 'remada_apoiada', 'abd_lateral'], ['afundo_apoio', 'flexao_parede', 'coice_4apoios', 'rosca', 'panturrilha']],
-  [['agach_parede', 'flexao_parede', 'hip_thrust_sofa', 'remada_elastico', 'panturrilha'], ['sentar_levantar', 'desenvolvimento', 'abd_lateral', 'remada_apoiada', 'triceps_frances'], ['agach_sumo', 'flexao_inclinada', 'coice_4apoios', 'rosca', 'panturrilha']],
-  [['sentar_levantar', 'flexao_parede', 'hip_thrust_sofa', 'remada_elastico', 'panturrilha'], ['agach_parede', 'desenvolvimento', 'abd_lateral', 'remada_apoiada'], ['agach_sumo', 'flexao_parede', 'coice_4apoios', 'rosca']],
-  [['sentar_levantar', 'flexao_parede', 'remada_elastico', 'panturrilha'], ['agach_sumo', 'abd_lateral', 'remada_apoiada', 'cocoras'], ['sentar_levantar', 'flexao_parede', 'coice_4apoios', 'panturrilha']],
+  [['sentar_levantar', 'abd_lateral', 'remada_apoiada', 'rot_externa', 'flexao_parede'], ['agach_parede', 'concha', 'remada_elastico', 'pull_apart', 'ponte'], ['sentar_levantar', 'abd_em_pe_miniband', 'remada_apoiada', 'elev_lateral', 'panturrilha']],
+  [['agachamento', 'abd_lateral', 'remada_apoiada', 'rot_externa', 'flexao_parede', 'ponte'], ['afundo_apoio', 'concha', 'remada_elastico', 'pull_apart', 'desenvolvimento', 'coice_4apoios'], ['agach_sumo', 'abd_em_pe_miniband', 'remada_apoiada', 'elev_lateral', 'stiff', 'panturrilha']],
+  [['agachamento', 'caminhada_lateral', 'remada_apoiada', 'rot_externa', 'flexao_inclinada', 'ponte'], ['afundo_apoio', 'abd_lateral', 'remada_elastico', 'pull_apart', 'desenvolvimento', 'stiff'], ['agach_sumo', 'concha', 'remada_apoiada', 'elev_lateral', 'subida_degrau', 'coice_4apoios']],
+  [['agachamento', 'caminhada_lateral', 'remada_apoiada', 'rot_externa', 'flexao_inclinada', 'hip_thrust_sofa'], ['afundo_apoio', 'abd_lateral', 'remada_elastico', 'pull_apart', 'desenvolvimento', 'stiff'], ['agach_sumo', 'concha', 'remada_apoiada', 'elev_lateral', 'subida_degrau', 'coice_4apoios']],
+  [['agach_sumo', 'abd_em_pe_miniband', 'remada_elastico', 'rot_externa', 'flexao_inclinada', 'hip_thrust_sofa'], ['subida_degrau', 'concha', 'remada_apoiada', 'pull_apart', 'desenvolvimento', 'stiff'], ['afundo_apoio', 'caminhada_lateral', 'remada_elastico', 'elev_lateral', 'flexao_parede', 'coice_4apoios']],
+  [['agach_parede', 'abd_lateral', 'remada_elastico', 'rot_externa', 'flexao_parede', 'hip_thrust_sofa'], ['sentar_levantar', 'caminhada_lateral', 'remada_apoiada', 'pull_apart', 'desenvolvimento', 'rosca'], ['agach_sumo', 'concha', 'remada_elastico', 'elev_lateral', 'coice_4apoios', 'triceps_frances']],
+  [['sentar_levantar', 'abd_lateral', 'remada_elastico', 'rot_externa', 'flexao_parede', 'hip_thrust_sofa'], ['agach_parede', 'concha', 'remada_apoiada', 'pull_apart', 'panturrilha'], ['agach_sumo', 'abd_em_pe_miniband', 'remada_elastico', 'elev_lateral', 'coice_4apoios']],
+  [['sentar_levantar', 'abd_lateral', 'remada_elastico', 'rot_externa', 'panturrilha'], ['agach_sumo', 'concha', 'remada_apoiada', 'pull_apart', 'cocoras'], ['sentar_levantar', 'caminhada_lateral', 'remada_elastico', 'flexao_parede', 'panturrilha']],
 ];
 const ACADEMIA = [
-  [['agach_goblet', 'supino_maquina', 'remada_sentada', 'panturrilha_maq'], ['leg_horizontal', 'puxada', 'extensora', 'face_pull'], ['hip_thrust', 'flexora', 'desenv_maquina', 'rosca_halter']],
-  [['agach_goblet', 'supino_maquina', 'remada_sentada', 'flexora', 'panturrilha_maq'], ['leg_horizontal', 'puxada', 'extensora', 'desenv_maquina', 'face_pull'], ['hip_thrust', 'remada_halter', 'supino_inclinado', 'triceps_polia', 'rosca_halter']],
-  [['agach_goblet', 'supino_inclinado', 'remada_sentada', 'flexora', 'triceps_polia'], ['leg_horizontal', 'puxada', 'stiff', 'desenv_maquina', 'face_pull'], ['hip_thrust', 'remada_halter', 'supino_maquina', 'extensora', 'panturrilha_maq']],
-  [['agach_goblet', 'supino_maquina', 'remada_sentada', 'flexora', 'rosca_halter'], ['leg_horizontal', 'puxada', 'stiff', 'desenv_maquina', 'triceps_polia'], ['hip_thrust', 'remada_halter', 'supino_inclinado', 'extensora', 'face_pull']],
-  [['leg_horizontal', 'supino_maquina', 'puxada', 'flexora', 'panturrilha_maq'], ['agach_goblet', 'remada_sentada', 'hip_thrust', 'desenv_maquina', 'triceps_polia'], ['subida_degrau', 'remada_halter', 'supino_inclinado', 'extensora', 'face_pull']],
-  [['agach_goblet', 'supino_maquina', 'remada_sentada', 'flexora', 'face_pull'], ['leg_horizontal', 'puxada', 'hip_thrust', 'rosca_halter', 'triceps_polia'], ['subida_degrau', 'remada_halter', 'desenv_maquina', 'extensora', 'panturrilha_maq']],
-  [['agach_goblet', 'supino_maquina', 'remada_sentada', 'face_pull'], ['hip_thrust', 'puxada', 'extensora', 'rosca_halter'], ['subida_degrau', 'remada_halter', 'flexora', 'triceps_polia']],
-  [['agach_goblet', 'supino_maquina', 'remada_sentada', 'panturrilha_maq'], ['hip_thrust', 'puxada', 'cocoras', 'face_pull'], ['extensora', 'flexora', 'puxada', 'cocoras']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_maquina'], ['leg_horizontal', 'abd_polia', 'puxada', 'rot_externa_polia', 'extensora'], ['hip_thrust', 'cadeira_abdutora', 'remada_halter', 'crucifixo_inverso', 'flexora']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_maquina', 'flexora'], ['leg_horizontal', 'abd_polia', 'puxada', 'rot_externa_polia', 'desenv_maquina', 'extensora'], ['hip_thrust', 'cadeira_abdutora', 'remada_halter', 'crucifixo_inverso', 'supino_inclinado', 'panturrilha_maq']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_inclinado', 'flexora'], ['leg_horizontal', 'caminhada_lateral', 'puxada', 'rot_externa_polia', 'desenv_maquina', 'stiff'], ['hip_thrust', 'abd_polia', 'remada_halter', 'crucifixo_inverso', 'supino_maquina', 'extensora']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_maquina', 'flexora'], ['leg_horizontal', 'caminhada_lateral', 'puxada', 'rot_externa_polia', 'desenv_maquina', 'stiff'], ['hip_thrust', 'abd_polia', 'remada_halter', 'crucifixo_inverso', 'supino_inclinado', 'extensora']],
+  [['leg_horizontal', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_maquina', 'flexora'], ['agach_goblet', 'abd_polia', 'puxada', 'rot_externa_polia', 'desenv_maquina', 'triceps_polia'], ['subida_degrau', 'caminhada_lateral', 'remada_halter', 'crucifixo_inverso', 'hip_thrust', 'extensora']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_maquina', 'rosca_halter'], ['leg_horizontal', 'abd_polia', 'puxada', 'rot_externa_polia', 'hip_thrust', 'triceps_polia'], ['subida_degrau', 'cadeira_abdutora', 'remada_halter', 'crucifixo_inverso', 'extensora', 'panturrilha_maq']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'supino_maquina'], ['hip_thrust', 'abd_polia', 'puxada', 'rot_externa_polia', 'extensora'], ['flexora', 'caminhada_lateral', 'remada_halter', 'crucifixo_inverso', 'panturrilha_maq']],
+  [['agach_goblet', 'cadeira_abdutora', 'remada_sentada', 'face_pull', 'panturrilha_maq'], ['hip_thrust', 'abd_polia', 'puxada', 'rot_externa_polia', 'cocoras'], ['extensora', 'cadeira_abdutora', 'crucifixo_inverso', 'flexora', 'cocoras']],
 ];
 // core: [terça, quinta] por fase (igual para todas as modalidades)
 const CORE = [
@@ -109,7 +112,7 @@ function dose(id, s, nivel, papel) {
   if (ultima) se = Math.max(nivel === 0 ? 1 : 2, se - 1);
   let r = Math.min(15, [8, 10, 10, 12][nivel] + Math.min(4, i));
   if (reta) r = Math.min(r, 12);
-  const lado = /afundo|remada_apoiada|remada_halter|coice|abd_lateral|subida_degrau/.test(id) ? ' (cada lado)' : '';
+  const lado = /afundo|remada_apoiada|remada_halter|coice|abd_lateral|subida_degrau|concha|abd_em_pe|abd_polia|rot_externa_polia/.test(id) ? ' (cada lado)' : id === 'caminhada_lateral' ? ' passos para cada lado' : '';
   const desc = [45, 60, 60, 75][nivel];
   return { series: se, reps: r, desc, txt: `${se} × ${r}${lado} · descanso ${desc} s` };
 }

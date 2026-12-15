@@ -14,6 +14,7 @@ const P = p => `${f1(p[0])} ${f1(p[1])}`;
 // tamanho da barriga (raio) pela semana de gestação
 export const barriga = s => s <= 11 ? 0 : Math.min(17, 17 * Math.pow((Math.min(s, 40) - 11) / 29, 0.85));
 
+const BASE_F = { cx: 100, aE: 8, bE: 8, aD: 8, bD: 8, fbE: 1, fbD: 1, faE: 1, faD: 1, tE: 3, tD: 3, sE: 2, sD: 2, fcE: 1, fcD: 1, fsE: 1, fsD: 1, ar: 0, pf: 0, inc: 0 };
 const BASE = { t: 0, hd: 0, aN: 4, eN: 8, aF: -4, eF: 8, tN: 0, kN: 0, tF: 0, kF: 0, curva: 0, ar: 0, pf: 0 };
 
 // calcula as articulações a partir da pose
@@ -34,6 +35,24 @@ export function esqueleto(pose) {
   for (const k of ['q', 'topo', 'omb', 'cab']) s[k] = mv(s[k]);
   for (const k of ['pN', 'pF']) for (const j of ['j', 't', 'ponta']) s[k][j] = mv(s[k][j]);
   for (const k of ['bN', 'bF']) for (const j of ['c', 'm']) s[k][j] = mv(s[k][j]);
+  // IK: mão/pé presos num ponto da cena (pedal, parede, banco, plataforma)
+  // ikMN/ikMF = mão (perto/longe), ikPN/ikPF = tornozelo; dobra 'baixo'|'cima'|'frente'|'tras'
+  const ik = (o, T, a, b, pref) => {
+    let dx2 = T[0] - o[0], dy2 = T[1] - o[1], d = Math.hypot(dx2, dy2) || 1;
+    const dd = Math.min(Math.max(d, Math.abs(a - b) + 0.5), a + b - 0.2);
+    const ux = dx2 / d, uy = dy2 / d, x = (a * a - b * b + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, a * a - x * x));
+    const m = [o[0] + ux * x, o[1] + uy * x];
+    const c1 = [m[0] - uy * h, m[1] + ux * h], c2 = [m[0] + uy * h, m[1] - ux * h];
+    const sc = c => pref === 'cima' ? -c[1] : pref === 'frente' ? c[0] : pref === 'tras' ? -c[0] : c[1];
+    const j = sc(c1) >= sc(c2) ? c1 : c2;
+    return { j, t: [o[0] + ux * dd, o[1] + uy * dd] };
+  };
+  for (const [kk, mem, base, a, b, dp] of [['ikMN', 'bN', 'omb', L.braco, L.antebraco, 'baixo'], ['ikMF', 'bF', 'omb', L.braco, L.antebraco, 'baixo'], ['ikPN', 'pN', 'q', L.coxa, L.perna, 'frente'], ['ikPF', 'pF', 'q', L.coxa, L.perna, 'frente']]) {
+    if (!p[kk]) continue;
+    const r = ik(s[base], p[kk], a, b, p['d' + kk.slice(2)] || dp);
+    if (mem[0] === 'b') { s[mem].c = r.j; s[mem].m = r.t; }
+    else { const ang = p['p' + mem[1]] ; s[mem].j = r.j; s[mem].t = r.t; const sh = Math.atan2(r.t[0] - r.j[0], r.t[1] - r.j[1]) / R; s[mem].ponta = add(r.t, dir(ang ?? sh + 90), L.pe); }
+  }
   return s;
 }
 
@@ -95,6 +114,10 @@ const PROPS = {
   bike: () => `<g stroke="#4B4766" stroke-width="5" stroke-linecap="round" fill="none"><path d="M62 ${CHAO}H150"/><path d="M88 ${CHAO}L92 112"/><path d="M80 110H104"/><path d="M92 140L140 120L146 92"/><path d="M138 92H154"/><circle cx="104" cy="148" r="14" stroke-width="3"/></g>`,
   maquina: o => `<g><rect x="${o.x ?? 40}" y="${o.y ?? 140}" width="${o.w ?? 50}" height="8" rx="3" fill="#5B5675"/><path d="M${(o.x ?? 40) + 25} ${(o.y ?? 140) + 8}V${CHAO}" stroke="#77728F" stroke-width="5"/>${o.encosto ? `<path d="M${o.encosto[0]} ${o.encosto[1]}L${o.encosto[2]} ${o.encosto[3]}" stroke="#5B5675" stroke-width="8" stroke-linecap="round"/>` : ''}</g>`,
   polia: o => `<g><rect x="${o.x ?? 170}" y="30" width="8" height="${CHAO - 30}" fill="#77728F"/><circle cx="${(o.x ?? 170) + 4}" cy="${o.y ?? 50}" r="4" fill="#4B4766"/></g>`,
+  eliptico: () => `<g stroke="#4B4766" stroke-linecap="round" fill="none"><path d="M44 ${CHAO - 3}H172" stroke-width="6"/><path d="M166 ${CHAO - 3}L152 84" stroke-width="6"/><rect x="142" y="74" width="22" height="11" rx="3" fill="#6A6590" stroke="none"/><path d="M150 96L136 88" stroke-width="4"/></g>`,
+  pedal: o => { const c = o.s.pN.t, f = o.s.pF.t; return `<g stroke="#4B4766" stroke-width="3" stroke-linecap="round"><path d="M${P(f)}L${P(o.c)}L${P(c)}"/></g><circle cx="${o.c[0]}" cy="${o.c[1]}" r="4" fill="#4B4766"/>`; },
+  placa: o => { const t = o.s.pN.t; return `<path d="M${f1(t[0] + 6)} ${f1(t[1] - 22)}V${f1(t[1] + 14)}" stroke="#5B5675" stroke-width="7" stroke-linecap="round"/><path d="M${f1(t[0] + 9)} ${f1(t[1] - 4)}H186" stroke="#77728F" stroke-width="4"/>`; },
+  ombreira: o => { const m = o.s.omb; return `<rect x="${f1(m[0] - 9)}" y="${f1(m[1] - 13)}" width="22" height="8" rx="4" fill="#5B5675"/><path d="M${f1(m[0] + 10)} ${f1(m[1] - 9)}H150V${CHAO}" stroke="#77728F" stroke-width="5" fill="none"/>`; },
   plataforma: o => `<rect x="${o.x ?? 160}" y="${o.y ?? 100}" width="8" height="${o.h ?? 50}" rx="2" fill="#5B5675" transform="rotate(${o.r ?? 0} ${(o.x ?? 160) + 4} ${(o.y ?? 100) + 25})"/>`,
 };
 
@@ -114,12 +137,13 @@ function elastico(s, alvo, ambas) {
 }
 
 export function desenhar(pose, cena = {}, semana = 20) {
+  if (pose.vista === 'frente') return desenharFrente(pose, cena, semana);
   const s = esqueleto(pose);
-  const props = (cena.props || []).map(([n, o]) => (PROPS[n] || (() => ''))(o || {})).join('');
-  const frente = (cena.frente || []).map(([n, o]) => (PROPS[n] || (() => ''))(o || {})).join('');
+  const props = (cena.props || []).map(([n, o]) => (PROPS[n] || (() => ''))({ ...(o || {}), s })).join('');
+  const frente = (cena.frente || []).map(([n, o]) => (PROPS[n] || (() => ''))({ ...(o || {}), s })).join('');
   const bF = membro(s.omb, s.bF.c, s.bF.m, 6.5, 3.4, COR.pele2);
-  const pF = membro(s.q, s.pF.j, s.pF.t, 10, 0, COR.leg2) + linha(s.pF.t, s.pF.ponta, 6, '#E8E4EE');
-  const pN = membro(s.q, s.pN.j, s.pN.t, 10.5, 0, COR.leg) + linha(s.pN.t, s.pN.ponta, 6.5, COR.tenis);
+  const pF = membro(s.q, s.pF.j, s.pF.t, 10, 0, COR.leg2) + (pose.semPe ? '' : linha(s.pF.t, s.pF.ponta, 6, '#E8E4EE'));
+  const pN = membro(s.q, s.pN.j, s.pN.t, 10.5, 0, COR.leg) + (pose.semPe ? '' : linha(s.pN.t, s.pN.ponta, 6.5, COR.tenis));
   const bN = membro(s.omb, s.bN.c, s.bN.m, 7, 3.6, COR.pele);
   const pesc = linha(s.topo, add(s.topo, [Math.sin((s.p.t + s.p.hd) * R), -Math.cos((s.p.t + s.p.hd) * R)], L.pescoco + 2), 6, COR.pele);
   return `${cena.semChao ? '' : PROPS.chao()}${props}${elastico(s, cena.elastico, cena.elastico2)}${bF}${pF}${pesc}${cabeca(s)}${tronco(s, semana)}${pN}${bN}${maos(s, cena.mao)}${frente}`;
@@ -169,3 +193,69 @@ export function animar(el, anim, semana) {
 
 // retrato (tela inicial): em pé, mão na barriga, respirando
 export const RETRATO = { poses: [{ em: [100, 106], aN: 25, eN: 95, aF: 30, eF: 85, ar: 0 }, { ar: 1, hd: -4 }], ms: 2200, pausa: 400, vb: '48 24 104 162', semChao: true };
+
+
+// ---------- personagem de FRENTE (para abdução, elevação lateral, rotação externa etc.) ----------
+// ângulos para fora do corpo: 0 = para baixo, 90 = horizontal para o lado, 180 = para cima.
+// fb/fa/fc = encurtamento (perspectiva) do braço, antebraço e coxa quando apontam para quem olha.
+export function esqueletoFrente(pose) {
+  const p = { ...BASE_F, ...pose };
+  const lado = (sg, t, s, fc, fs) => {
+    const h = [p.cx + sg * 8, 0];
+    const j = [h[0] + sg * Math.sin(t * R) * L.coxa * fc, h[1] + Math.cos(t * R) * L.coxa * fc];
+    const tz = [j[0] + sg * Math.sin(s * R) * L.perna * fs, j[1] + Math.cos(s * R) * L.perna * fs];
+    return { h, j, t: tz };
+  };
+  const E = lado(-1, p.tE, p.sE, p.fcE, p.fsE), D = lado(1, p.tD, p.sD, p.fcD, p.fsD);
+  // apoio: pés no chão (padrão), ou quadril numa altura fixa (sentada)
+  const yq = p.sentada != null ? p.sentada : CHAO - 3 - Math.max(E.t[1], D.t[1]);
+  const mv = v => [v[0], v[1] + yq];
+  for (const L2 of [E, D]) for (const k of ['h', 'j', 't']) L2[k] = mv(L2[k]);
+  const q = [p.cx, yq], topo = [p.cx + Math.sin(p.inc * R) * L.tronco, yq - Math.cos(p.inc * R) * L.tronco];
+  const omb = sg => [topo[0] + sg * 15, topo[1] + 6];
+  const braco = (sg, a, b, fb, fa) => { const o = omb(sg); const c = [o[0] + sg * Math.sin(a * R) * L.braco * fb, o[1] + Math.cos(a * R) * L.braco * fb]; const m = [c[0] + sg * Math.sin(b * R) * L.antebraco * fa, c[1] + Math.cos(b * R) * L.antebraco * fa]; return { o, c, m }; };
+  return { p, q, topo, E, D, bE: braco(-1, p.aE, p.bE, p.fbE, p.faE), bD: braco(1, p.aD, p.bD, p.fbD, p.faD) };
+}
+
+function cabecaFrente(x, y) {
+  const r = L.cabeca;
+  return `<circle cx="${f1(x)}" cy="${f1(y - r - 3)}" r="6" fill="${COR.cabelo}"/>
+    <ellipse cx="${f1(x)}" cy="${f1(y + 1)}" rx="${r + 2}" ry="${r + 1.5}" fill="${COR.cabelo}"/>
+    <circle cx="${f1(x)}" cy="${f1(y + 1)}" r="${r}" fill="${COR.pele}"/>
+    <path d="M${f1(x - r - 1)} ${f1(y)}C${f1(x - r)} ${f1(y - r - 4)} ${f1(x + r)} ${f1(y - r - 4)} ${f1(x + r + 1)} ${f1(y)}C${f1(x + 6)} ${f1(y - 6)} ${f1(x - 2)} ${f1(y - 7)} ${f1(x - r - 1)} ${f1(y)}Z" fill="${COR.cabelo}"/>
+    <path d="M${f1(x - 6)} ${f1(y + 1.5)}q2 -2 4 0M${f1(x + 2)} ${f1(y + 1.5)}q2 -2 4 0" stroke="${COR.cabelo}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <circle cx="${f1(x - 6.5)}" cy="${f1(y + 5)}" r="2" fill="${COR.bochecha}" opacity=".5"/><circle cx="${f1(x + 6.5)}" cy="${f1(y + 5)}" r="2" fill="${COR.bochecha}" opacity=".5"/>
+    <path d="M${f1(x - 3)} ${f1(y + 6)}q3 3 6 0" stroke="${COR.boca}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+}
+
+const PROPS_F = {
+  cadeira: o => { const y = o.y ?? 141; return `<g><rect x="${(o.cx ?? 100) - 24}" y="${y - 3}" width="48" height="7" rx="3" fill="#9C6B4A"/><path d="M${(o.cx ?? 100) - 21} ${y}V${CHAO}M${(o.cx ?? 100) + 21} ${y}V${CHAO}" stroke="#9C6B4A" stroke-width="3.5"/></g>`; },
+  abdutora: o => { const y = o.y ?? 141; return `<g><rect x="70" y="${y - 3}" width="60" height="9" rx="4" fill="#5B5675"/><path d="M100 ${y + 6}V${CHAO}" stroke="#77728F" stroke-width="6"/><rect x="${f1(o.e[0] - 9)}" y="${f1(o.e[1] - 8)}" width="6" height="16" rx="3" fill="#77728F"/><rect x="${f1(o.d[0] + 3)}" y="${f1(o.d[1] - 8)}" width="6" height="16" rx="3" fill="#77728F"/></g>`; },
+  coluna: o => `<g><rect x="${o.x ?? 176}" y="30" width="8" height="${CHAO - 30}" fill="#77728F"/><circle cx="${(o.x ?? 176) + 4}" cy="${o.y ?? 170}" r="4" fill="#4B4766"/></g>`,
+  parede: () => `<rect x="20" y="20" width="160" height="${CHAO - 20}" rx="6" fill="#F3ECEF"/>`,
+};
+
+export function desenharFrente(pose, cena = {}, semana = 20) {
+  const s = esqueletoFrente(pose), p = s.p, B = barriga(semana);
+  const x = p.cx, yq = s.q[1], [tx, ty] = s.topo;
+  const pre = (cena.props || []).map(([n, o]) => (PROPS_F[n] || PROPS[n] || (() => ''))({ ...(o || {}), e: s.E.j, d: s.D.j })).join('');
+  const perna = (L2, cor) => membro(L2.h, L2.j, L2.t, 10.5, 0, cor) + `<ellipse cx="${f1(L2.t[0])}" cy="${f1(L2.t[1] + 1)}" rx="6" ry="3.5" fill="${COR.tenis}" stroke="#E5DDE6" stroke-width="1"/>`;
+  const braco = (b, cor) => membro(b.o, b.c, b.m, 7, 3.6, cor);
+  const larg = 15 + p.ar * 1.5;
+  const tronco = `<path d="M${f1(x - 10)} ${f1(yq + 4)}L${f1(tx - larg)} ${f1(ty + 6)}Q${f1(tx)} ${f1(ty - 2)} ${f1(tx + larg)} ${f1(ty + 6)}L${f1(x + 10)} ${f1(yq + 4)}Z" fill="${COR.top}" stroke="${COR.top}" stroke-width="6" stroke-linejoin="round"/>`;
+  const quadril = `<path d="M${f1(x - 13)} ${f1(yq - 2)}H${f1(x + 13)}L${f1(x + 12)} ${f1(yq + 8)}H${f1(x - 12)}Z" fill="${COR.leg}" stroke="${COR.leg}" stroke-width="4" stroke-linejoin="round"/>`;
+  const seios = `<circle cx="${f1(tx - 6)}" cy="${f1(ty + 16)}" r="${f1(4.5 + p.ar)}" fill="${COR.top2}" opacity=".5"/><circle cx="${f1(tx + 6)}" cy="${f1(ty + 16)}" r="${f1(4.5 + p.ar)}" fill="${COR.top2}" opacity=".5"/>`;
+  const bx = (x + tx) / 2 + (tx - x) * 0.1, by = yq - 15;
+  const bar = B > 0 ? `<ellipse cx="${f1(bx)}" cy="${f1(by)}" rx="${f1(9 + B * 0.7)}" ry="${f1(10 + B * 0.75)}" fill="${COR.top}"/><ellipse cx="${f1(bx - 2)}" cy="${f1(by - 3)}" rx="${f1(3 + B * 0.3)}" ry="${f1(4 + B * 0.35)}" fill="#fff" opacity=".22"/>` : '';
+  const pf = p.pf ? `<circle cx="${f1(x)}" cy="${f1(yq + 5)}" r="${f1(4 + Math.abs(p.pf) * 6)}" fill="${p.pf > 0 ? '#FFD166' : '#7FD1C7'}" opacity="${f1(0.3 + Math.abs(p.pf) * 0.45)}"/>` : '';
+  const pesc = linha([tx, ty + 2], [tx, ty - 6], 7, COR.pele);
+  const mb = cena.miniband === 'joelhos' ? linha([s.E.j[0] + 4, s.E.j[1]], [s.D.j[0] - 4, s.D.j[1]], 3, '#F4A261') : cena.miniband === 'tornozelos' ? linha([s.E.t[0] + 4, s.E.t[1] - 4], [s.D.t[0] - 4, s.D.t[1] - 4], 3, '#F4A261') : '';
+  const elast = cena.elasticoMaos ? linha(s.bE.m, s.bD.m, 2.4, '#F4A261') : cena.cabo ? linha(cena.cabo.mao ? s.bE.m : s.E.t, cena.cabo.de, 2, '#F4A261') : '';
+  const pesos = cena.mao ? [s.bE.m, s.bD.m].map(m => cena.mao === 'halter' ? `<rect x="${f1(m[0] - 2.5)}" y="${f1(m[1] - 6)}" width="5" height="12" rx="2" fill="#4B4766"/>` : `<rect x="${f1(m[0] - 3)}" y="${f1(m[1] - 8)}" width="6" height="15" rx="2.5" fill="#8FD3F4" stroke="#5AA9CF" stroke-width="1"/>`).join('') : '';
+  const sentadaBraco = p.bracoAtras; // braços atrás do corpo (desenhados antes do tronco)
+  const bracos = braco(s.bE, COR.pele) + braco(s.bD, COR.pele);
+  const corpo0 = `${pre}${sentadaBraco ? bracos : ''}${perna(s.E, COR.leg2)}${perna(s.D, COR.leg)}${quadril}${mb}${tronco}${seios}${bar}${pf}${pesc}${cabecaFrente(tx, ty - 6 - L.cabeca)}${sentadaBraco ? '' : bracos}${pesos}${elast}`;
+  // deitada de lado, vista de frente (concha): gira o corpo 90°, cabeça à esquerda
+  if (p.deitadaLado) { const fora = (cena.fora || []).map(([n, o]) => (PROPS[n] || (() => ''))(o || {})).join(''); return `${PROPS.chao()}${fora}<g transform="translate(52 0) rotate(-90 100 162)">${corpo0}</g>`; }
+  return `${PROPS.chao()}${corpo0}`;
+}

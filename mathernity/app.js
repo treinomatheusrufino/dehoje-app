@@ -236,16 +236,18 @@ function cardBebe(s) {
     <div class="duo"><div><span>Bebê</span><p>${esc(bebe)}</p></div><div><span>Você</span><p>${esc(mae)}</p></div></div></section>`;
 }
 
+let diaVer = null; // dia escolhido nos botões (null = hoje)
 function telaHoje() {
   if (bloqueado()) return telaBloqueio();
-  const g = idadeGest(), s = g.atual, dia = new Date().getDay(), t = treinoDoDia(s, dia, P());
+  const g = idadeGest(), s = g.atual, hojeD = new Date().getDay(), dia = diaVer ?? hojeD, t = treinoDoDia(s, dia, P());
   const feito = DB.feitos[`${s}-${dia}`], faltam = Math.max(0, Math.ceil((dpp() - hoje0()) / DIA_MS));
   const pesoSem = DB.pesos[s], temFoto = DB.fotos[s];
   moldura('hoje', `<section class="ola"><div class="ola-txt"><p class="msg">${esc(mensagemDia())}</p>
       <p class="semana">${g.sem} semanas e ${g.d} dia${g.d === 1 ? '' : 's'} · ${trimestre(s)}º trimestre</p></div><div class="ret" data-anim="retrato" data-sem="${s}"></div>
       <div class="barra"><i style="width:${Math.min(100, g.dias / 280 * 100).toFixed(1)}%"></i></div>
       <p class="dpp">${faltam ? `Faltam <b>${faltam} dias</b> · data provável ${fmtData(dpp())}` : 'Chegou a data provável do parto! 💜'}</p></section>
-    <section class="card treino-hoje ${feito ? 'ok' : ''}"><p class="tag">Treino de hoje · ${DIAS[dia]}</p><h2>${esc(t.titulo)}</h2>
+    <section class="card treino-hoje ${feito ? 'ok' : ''}"><p class="tag">${dia === hojeD ? 'Treino de hoje · ' + DIAS[dia] : 'Treino de ' + DIAS[dia].toLowerCase()}</p><h2>${esc(t.titulo)}</h2>
+      <div class="chips-dia" role="group" aria-label="Ver o treino de outro dia">${DIAS.map((n, d) => `<button data-vd="${d}" class="${d === dia ? 'on' : ''} ${d === hojeD ? 'hj' : ''}" aria-label="${n}">${n.slice(0, 3)}</button>`).join('')}</div>
       <p class="meta">${t.tipo !== t.titulo ? esc(t.tipo) + ' · ' : ''}${t.minutos ? `cerca de ${t.minutos} min` : ''}</p>
       <button class="btn bloco" id="bt_treino">${feito ? 'Feito ✓ · ver de novo' : 'Começar'}</button></section>
     ${temFoto ? '' : `<section class="card foto-conv"><div class="ic-foto">${icone('diario')}</div><div><h3>Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s}. Uma foto por semana vira uma linda linha do tempo.</p><button class="lnk" id="bt_foto">Tirar a foto da semana ${s} →</button></div></section>`}
@@ -259,6 +261,7 @@ function telaHoje() {
       <button class="lnk" id="bt_pare">Quando parar o exercício →</button></section>`);
   animarVisiveis();
   $('#bt_treino').onclick = () => abrirTreino(s, dia);
+  $$('[data-vd]').forEach(b => b.onclick = () => { diaVer = +b.dataset.vd === hojeD ? null : +b.dataset.vd; telaHoje(); $('.treino-hoje').scrollIntoView({ block: 'center' }); });
   $('#bt_foto') && ($('#bt_foto').onclick = () => tirarFoto(s));
   $('#bt_peso') && ($('#bt_peso').onclick = () => anotarPeso(s));
   $('#bt_pare').onclick = mostrarPare;
@@ -283,7 +286,7 @@ function mostrarPare() {
 function itemHTML(it, s) {
   const e = EX[it.id];
   return `<article class="ex" data-id="${it.id}"><div class="ex-fig" data-anim="${it.id}" data-sem="${s}"></div>
-    <div class="ex-txt"><h4>${esc(e.nome)}</h4><p class="dose">${esc(it.txt)}</p>${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}
+    <div class="ex-txt"><h4>${esc(e.nome)}</h4><p class="dose">${esc(it.txt)}</p>${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}${e.atencao ? `<p class="atencao"><b>Atenção:</b> ${esc(e.atencao)}</p>` : ''}
     <details><summary>Como fazer</summary><ol>${e.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${e.cuidado ? `<p class="cuid">💡 ${esc(e.cuidado)}</p>` : ''}${e.material ? `<p class="mat">Material: ${esc(e.material)}</p>` : ''}</details>
     <div class="ex-ac">${it.min || it.seg ? `<button class="mini" data-timer="${it.min ? it.min * 60 : it.seg}">⏱ ${it.min ? it.min + ' min' : it.seg + ' s'}</button>` : ''}<label class="feito"><input type="checkbox"> Feito</label></div></div></article>`;
 }
@@ -404,13 +407,54 @@ function telaDuvidas(sub = 'faq') {
     seguranca: () => `<section class="card"><h3>⚠️ Pare o exercício e procure atendimento se tiver:</h3><ul class="pare">${PARE.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
       <section class="card"><h3>Regras de ouro</h3>${REGRAS_OURO.map(([i, t, d]) => `<p><b>${i} ${t}:</b> ${esc(d)}</p>`).join('')}</section>
       <section class="card"><h3>Quem não deve seguir este plano sem liberação médica</h3><ul>${TRIAGEM.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`,
+    exercicios: () => catalogo(),
     refs: () => `<p class="sub">O plano e as respostas foram construídos a partir destas diretrizes e estudos científicos. Você e sua equipe de pré-natal podem conferir cada um:</p><ol class="refs">${REFERENCIAS.map(([t, u]) => `<li>${esc(t)} <a href="${esc(u)}" target="_blank" rel="noopener">Abrir</a></li>`).join('')}</ol>`,
   };
-  moldura('duvidas', `<h2>Dúvidas e referências</h2><div class="seg sub-abas">${[['faq', 'Dúvidas'], ['semanas', 'Semana a semana'], ['seguranca', 'Segurança'], ['refs', 'Referências']].map(([k, t]) => `<button data-k="${k}" class="${k === sub ? 'on' : ''}">${t}</button>`).join('')}</div><div id="dc">${corpo[sub]()}</div>`);
+  moldura('duvidas', `<h2>Dúvidas e referências</h2><div class="seg sub-abas">${[['faq', 'Dúvidas'], ['exercicios', 'Exercícios'], ['semanas', 'Semana a semana'], ['seguranca', 'Segurança'], ['refs', 'Referências']].map(([k, t]) => `<button data-k="${k}" class="${k === sub ? 'on' : ''}">${t}</button>`).join('')}</div><div id="dc">${corpo[sub]()}</div>`);
   $$('.sub-abas button').forEach(b => b.onclick = () => telaDuvidas(b.dataset.k));
   const bq = $('#bq');
   if (bq) bq.oninput = () => { const t = bq.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); $$('.faq', $('#lq')).forEach(d => { const ok = !t || d.textContent.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(t); d.style.display = ok ? '' : 'none'; if (t && ok) d.open = true; }); $$('.cat', $('#lq')).forEach(h => { let n = h.nextElementSibling, vis = false; while (n && !n.classList.contains('cat')) { if (n.style.display !== 'none') vis = true; n = n.nextElementSibling; } h.style.display = vis ? '' : 'none'; }); };
   if (sub === 'semanas') $('details[open]')?.scrollIntoView({ block: 'center' });
+  if (sub === 'exercicios') { animarVisiveis($('#dc')); $$('[data-cf]').forEach(b => b.onclick = () => { filtroCat = b.dataset.cf; telaDuvidas('exercicios'); }); }
+}
+
+// catálogo: todos os exercícios do plano, com onde e quando cada um aparece
+let USO = null, filtroCat = 'todos';
+function usoExercicios() {
+  if (USO) return USO;
+  USO = {};
+  const perfis = [{ nivel: 1, corria: false }, { nivel: 3, corria: true }];
+  for (const m of ['casa', 'academia']) for (const pf of perfis) for (let s = 1; s <= 42; s++) for (let d = 0; d < 7; d++) {
+    const t = treinoDoDia(s, d, { ...pf, modalidade: m });
+    for (const b of t.blocos) for (const it of b.itens) {
+      const grupo = d === 0 || d === 6 ? (b.nome === 'Aeróbico' ? 'aerobico' : 'along') : d === 2 || d === 4 ? 'core' : b.nome === 'Exercícios' ? 'forca_' + m : 'aquec';
+      if (!USO[it.id]) USO[it.id] = { grupos: new Set(), dias: new Set(), de: 99, ate: 0 };
+      const u = USO[it.id];
+      u.grupos.add(grupo); u.dias.add(d); u.de = Math.min(u.de, s); u.ate = Math.max(u.ate, s);
+    }
+  }
+  return USO;
+}
+const GRUPOS = [['forca_casa', 'Força em casa (seg, qua, sex)'], ['forca_academia', 'Força na academia (seg, qua, sex)'], ['core', 'Core, respiração e assoalho pélvico (ter, qui)'], ['aerobico', 'Aeróbicos (dom, sáb)'], ['along', 'Alongamentos (sáb)'], ['aquec', 'Aquecimento e volta à calma']];
+function catalogo() {
+  const u = usoExercicios(), s = idadeGest().atual, visto = new Set();
+  const filtros = [['todos', 'Todos'], ['forca_casa', 'Casa'], ['forca_academia', 'Academia'], ['core', 'Core e assoalho'], ['aerobico', 'Aeróbicos'], ['along', 'Alongamento']];
+  const card = id => {
+    const e = EX[id], x = u[id];
+    return `<article class="ex cat-ex"><div class="ex-fig" data-anim="${id}" data-sem="${s}"></div><div class="ex-txt"><h4>${esc(e.nome)}</h4>
+      <p class="uso">${[...x.dias].sort().map(d => DIAS[d].slice(0, 3)).join(' · ')} · semanas ${x.de}${x.ate !== x.de ? '–' + x.ate : ''}</p>
+      ${e.atencao ? `<p class="atencao"><b>Atenção:</b> ${esc(e.atencao)}</p>` : ''}
+      <details><summary>Como fazer</summary><ol>${e.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${e.cuidado ? `<p class="cuid">💡 ${esc(e.cuidado)}</p>` : ''}${e.material ? `<p class="mat">Material: ${esc(e.material)}</p>` : ''}</details></div></article>`;
+  };
+  let html = `<p class="sub">Todos os ${Object.keys(u).length} exercícios do plano, com a animação, o ponto de atenção e os dias e semanas em que aparecem. Toda gestante com as mesmas escolhas recebe os mesmos treinos.</p>
+    <div class="seg filtros">${filtros.map(([k, t]) => `<button data-cf="${k}" class="${k === filtroCat ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  for (const [g, nome] of GRUPOS) {
+    if (filtroCat !== 'todos' && filtroCat !== g) continue;
+    const ids = Object.keys(EX).filter(id => u[id] && u[id].grupos.has(g) && (filtroCat !== 'todos' || !visto.has(id)));
+    ids.forEach(id => visto.add(id));
+    if (ids.length) html += `<h3 class="cat">${nome} <small>${ids.length}</small></h3>${ids.map(card).join('')}`;
+  }
+  return html + `<p class="nota"><a href="plano-completo.html" target="_blank" rel="noopener">Ver o plano completo, semana a semana, numa página só →</a></p>`;
 }
 
 function telaPerfil() {
