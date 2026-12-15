@@ -201,3 +201,20 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .sub-abas button { padding: 9px 8px; font-size: .82rem; }
 .treino-hoje .nv { margin-top: 2px; font-size: .84rem; opacity: .9; }
 .nota.nivel { background: #F3ECF6; padding: 8px 10px; border-radius: 10px; color: var(--ernity); }
+
+/* zonas de frequência cardíaca */
+.fc { margin: 4px 0; font-size: .8rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; display: inline-block; }
+.fc.z1 { background: #E6F5F1; color: #22715F; }
+.fc.z2 { background: #FDE8EF; color: #A8325D; }
+.fc.z0 { background: #F1EEF3; color: var(--sub); font-weight: 600; border-radius: 10px; }
+.zonas { background: #fff; border-radius: 14px; padding: 10px 12px; margin: 10px 0; box-shadow: var(--sombra); }
+.zonas.vazio p { margin: 4px 0; font-size: .88rem; }
+.zonas .zt { margin: 0 0 6px; font-weight: 800; color: var(--ernity); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.zonas .zt span { font-weight: 600; font-size: .76rem; color: var(--sub); }
+.zl { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 7px 9px; border-radius: 10px; margin-top: 4px; border-left: 4px solid #ccc; background: #FAF8FA; }
+.zl b { font-size: .86rem; } .zl em { font-style: normal; font-weight: 800; font-size: .9rem; }
+.zl span { grid-column: 1 / -1; font-size: .76rem; color: var(--sub); }
+.zl.z1 { border-color: #4DB6A0; } .zl.z2 { border-color: #D9577F; } .zl.z3 { border-color: #E8A33D; }
+.zl.on { background: #FFF3F7; box-shadow: inset 0 0 0 1.5px #F2C2D3; }
+.treino-hoje .nv a { color: #fff; }
+.fc-in { display: flex; align-items: flex-end; gap: 10px; } .fc-in label { flex: 1; margin: 0; } .fc-in .btn { flex: 0 0 auto; width: auto; height: 48px; padding: 0 16px; margin: 0; }

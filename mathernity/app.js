@@ -2,6 +2,7 @@
 import { EX } from './exercicios.js';
 import { animar, svgEstatico, RETRATO } from './figura.js';
 import { NIVEIS, MODALIDADES, DIAS, FASES, fase, treinoDoDia, semanaToda, podeCorrer } from './plano.js';
+import { ZONAS, calcularZonas, zonaTexto, precisaMedirDeNovo } from './fc.js';
 import { SEMANAS, semanaInfo, trimestre, IMC_CAT, catIMC, faixaGanho, TRIAGEM, PARE, REGRAS_OURO, AVISOS, FAQ, REFERENCIAS } from './conteudo.js';
 
 const VERSAO = '1.0.0';
@@ -31,8 +32,9 @@ function semanaDemo(sem, recarregar = true) {
   for (let k = 2; k <= sem; k += 2) DB.pesos[k] = Math.round((p.pesoPre + (k <= 13 ? k * 0.04 : 0.5 + (k - 13) * 0.36)) * 10) / 10;
   salvar(); if (recarregar) rota();
 }
+if (DEMO && DB.perfil && !DB.perfil.fcRep) { DB.perfil.fcRep = 76; DB.perfil.fcRepData = iso(hoje0()); salvar(); }
 if (DEMO && !DB.perfil) {
-  DB.perfil = { nome: 'Ana (fictícia)', nasc: '1995-03-12', modo: 'sem', altura: 165, pesoPre: 62, primeira: true, nivel: 1, corria: false, modalidade: 'casa', triagem: [], liberada: true, bebe: 'Maria', sexo: 'f', parceiro: 'João', parceiroTel: '', criado: '2026-01-01' };
+  DB.perfil = { nome: 'Ana (fictícia)', nasc: '1995-03-12', modo: 'sem', altura: 165, pesoPre: 62, primeira: true, nivel: 1, corria: false, modalidade: 'casa', triagem: [], liberada: true, bebe: 'Maria', sexo: 'f', parceiro: 'João', parceiroTel: '', criado: '2026-01-01', fcRep: 76, fcRepData: iso(hoje0()) };
   DB.avisos = { agua: false, levantar: false, saudacao: false };
   semanaDemo(20, false);
 }
@@ -142,6 +144,8 @@ function cadastro(editar = false) {
         <div id="f_modoC"></div></fieldset>
       <div class="lin"><label>Altura (cm)<input id="f_alt" type="number" inputmode="numeric" min="120" max="220" value="${esc(p.altura || '')}"></label>
       <label>Peso antes da gestação (kg)<input id="f_peso" type="number" inputmode="decimal" step="0.1" min="30" max="250" value="${esc(p.pesoPre || '')}"></label></div>
+      <label>Frequência cardíaca de repouso (batimentos por minuto)<input id="f_fc" type="number" inputmode="numeric" min="40" max="120" value="${esc(p.fcRep || '')}" placeholder="Ex.: 72"></label>
+      <p class="nota">${COMO_MEDIR_FC} Se não souber agora, pode preencher depois no Perfil.</p>
       <label class="chk"><input type="checkbox" id="f_primeira" ${p.primeira ? 'checked' : ''}> É minha primeira gestação</label>`,
     () => `<h2>Anamnese: seu nível de atividade</h2><p class="sub">Antes de engravidar, como você era?</p>
       <div class="opcoes" id="f_nivel">${NIVEIS.map(n => `<button type="button" data-v="${n.id}" class="op ${p.nivel === n.id ? 'on' : ''}"><b>${n.nome}</b><span>${n.desc}</span></button>`).join('')}</div>
@@ -169,7 +173,7 @@ function cadastro(editar = false) {
   const corriaC = () => { const c = $('#f_corriaC'); if (!c) return; c.innerHTML = p.nivel >= 2 ? `<label class="chk forte"><input type="checkbox" id="f_corria" ${p.corria ? 'checked' : ''}> Eu corria regularmente antes de engravidar</label>` : (p.nivel != null ? `<p class="nota">Para o seu nível, o aeróbico será caminhada ou bicicleta: a gestação não é o momento de começar a correr.</p>` : ''); const k = $('#f_corria'); if (k) k.onchange = () => p.corria = k.checked; };
   const ler = () => {
     if (passo === 1) {
-      p.nome = $('#f_nome').value.trim(); p.nasc = $('#f_nasc').value; p.altura = +$('#f_alt').value || ''; p.pesoPre = +$('#f_peso').value || ''; p.primeira = $('#f_primeira').checked;
+      p.nome = $('#f_nome').value.trim(); p.nasc = $('#f_nasc').value; p.altura = +$('#f_alt').value || ''; p.pesoPre = +$('#f_peso').value || ''; p.primeira = $('#f_primeira').checked; { const fc = +$('#f_fc').value; if (fc >= 40 && fc <= 120 && fc !== p.fcRep) { p.fcRep = fc; p.fcRepData = iso(hoje0()); } }
       const m = p.modo || 'dum';
       if (m === 'dum') { p.dumInf = $('#f_dum').value; p.dum = p.dumInf; }
       if (m === 'dpp') { p.dppInf = $('#f_dpp').value; if (p.dppInf) p.dum = iso(new Date(deIso(p.dppInf).getTime() - 280 * DIA_MS)); }
@@ -250,6 +254,7 @@ function telaHoje() {
       <div class="chips-dia" role="group" aria-label="Ver o treino de outro dia">${DIAS.map((n, d) => `<button data-vd="${d}" class="${d === dia ? 'on' : ''} ${d === hojeD ? 'hj' : ''}" aria-label="${n}">${n.slice(0, 3)}</button>`).join('')}</div>
       <p class="meta">${t.tipo !== t.titulo ? esc(t.tipo) + ' · ' : ''}${t.minutos ? `cerca de ${t.minutos} min` : ''}</p>
       ${t.nivelTxt ? `<p class="meta nv">🎚️ ${esc(t.nivelTxt)}</p>` : ''}
+      ${(() => { const c = calcularZonas(P()); if (!c) return `<p class="meta nv">❤️ <a href="#perfil">Informe sua FC de repouso</a> para ver sua zona de treino.</p>`; const z = c.zonas[dia === 2 || dia === 4 ? 0 : 1]; return `<p class="meta nv">❤️ Zona do dia: <b>${z.nome.split(' · ')[1]}, ${z.id === 1 ? 'até ' + z.max : z.min + '–' + z.max} bpm</b></p>`; })()}
       <button class="btn bloco" id="bt_treino">${feito ? 'Feito ✓ · ver de novo' : 'Começar'}</button></section>
     ${temFoto ? '' : `<section class="card foto-conv"><div class="ic-foto">${icone('diario')}</div><div><h3>Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s}. Uma foto por semana vira uma linda linha do tempo.</p><button class="lnk" id="bt_foto">Tirar a foto da semana ${s} →</button></div></section>`}
     ${cardBebe(s)}
@@ -284,21 +289,33 @@ function mostrarPare() {
     <h3>Regras de ouro</h3>${REGRAS_OURO.map(([i, t, d]) => `<p><b>${i} ${t}:</b> ${esc(d)}</p>`).join('')}`);
 }
 
-function itemHTML(it, s) {
+const COMO_MEDIR_FC = 'Como medir: ao acordar, ainda deitada, conte os batimentos no pulso ou no pescoço por 60 segundos (ou use o relógio). Faça em 3 manhãs e use a média.';
+function zonaChip(id, papel) {
+  const z = zonaTexto(id, papel, P());
+  return z ? `<p class="fc z${z.n}">❤️ ${esc(z.t)}</p>` : `<p class="fc z0">❤️ Informe sua FC de repouso no Perfil para ver a sua zona.</p>`;
+}
+function quadroZonas(destaque) {
+  const c = calcularZonas(P());
+  if (!c) return `<div class="zonas vazio"><p><b>❤️ Zonas de frequência cardíaca</b></p><p>Preencha sua FC de repouso no Perfil para calcular suas zonas.</p></div>`;
+  return `<div class="zonas"><p class="zt">❤️ Suas zonas de FC <span>FC repouso ${c.rep} · FC máx. estimada ${c.fcMax} bpm</span></p>${c.zonas.map(z => `<div class="zl z${z.id} ${destaque === z.id ? 'on' : ''}"><b>${z.nome}</b><em>${z.id === 1 ? 'até ' + z.max : z.min + '–' + z.max} bpm</em><span>${esc(z.uso)}</span></div>`).join('')}</div>`;
+}
+function itemHTML(it, s, papel = 'forca') {
   const e = EX[it.id];
   return `<article class="ex" data-id="${it.id}"><div class="ex-fig" data-anim="${it.id}" data-sem="${s}"></div>
-    <div class="ex-txt"><h4>${esc(e.nome)}</h4><p class="dose">${esc(it.txt)}</p>${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}${e.atencao ? `<p class="atencao"><b>Atenção:</b> ${esc(e.atencao)}</p>` : ''}
+    <div class="ex-txt"><h4>${esc(e.nome)}</h4><p class="dose">${esc(it.txt)}</p>${zonaChip(it.id, papel)}${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}${e.atencao ? `<p class="atencao"><b>Atenção:</b> ${esc(e.atencao)}</p>` : ''}
     <details><summary>Como fazer</summary><ol>${e.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${e.cuidado ? `<p class="cuid">💡 ${esc(e.cuidado)}</p>` : ''}${e.material ? `<p class="mat">Material: ${esc(e.material)}</p>` : ''}</details>
     <div class="ex-ac">${it.min || it.seg ? `<button class="mini" data-timer="${it.min ? it.min * 60 : it.seg}">⏱ ${it.min ? it.min + ' min' : it.seg + ' s'}</button>` : ''}<label class="feito"><input type="checkbox"> Feito</label></div></div></article>`;
 }
 
+const papelBloco = (t, b) => t.dia === 2 || t.dia === 4 || !['Exercícios', 'Aeróbico'].includes(b.nome) ? 'core' : 'forca';
 function abrirTreino(s, dia) {
   const t = treinoDoDia(s, dia, P()), chave = `${s}-${dia}`;
   modal(`<div class="treino"><p class="tag">Semana ${s} · ${DIAS[dia]} · ${esc(t.tipo)}</p><h2>${esc(t.titulo)}</h2>
     <p class="fase"><b>${esc(t.fase.nome)}:</b> ${esc(t.fase.foco)}</p>
     ${t.nivelTxt ? `<p class="nota nivel">🎚️ <b>Seu nível</b> · ${esc(t.nivelTxt)}</p>` : ''}
     ${t.carga ? `<p class="nota">🏋️ ${esc(t.carga)}</p>` : ''}${t.intensidade ? `<p class="nota">🗣️ ${esc(t.intensidade)}</p>` : ''}
-    ${t.blocos.map(b => `<h3>${esc(b.nome)}</h3>${b.itens.map(it => itemHTML(it, s)).join('')}`).join('')}
+    ${quadroZonas(t.dia === 2 || t.dia === 4 ? 1 : 2)}
+    ${t.blocos.map(b => `<h3>${esc(b.nome)}</h3>${b.itens.map(it => itemHTML(it, s, papelBloco(t, b))).join('')}`).join('')}
     <button class="lnk" data-pare>⚠️ Quando parar o exercício</button>
     <button class="btn" data-fim>${DB.feitos[chave] ? '✅ Treino concluído' : 'Concluir treino'}</button></div>`, (c, fechar, fundo) => {
     fundo._parar = animarVisiveis(c);
@@ -445,6 +462,7 @@ function catalogo() {
     const e = EX[id], x = u[id];
     return `<article class="ex cat-ex"><div class="ex-fig" data-anim="${id}" data-sem="${s}"></div><div class="ex-txt"><h4>${esc(e.nome)}</h4>
       <p class="uso">${[...x.dias].sort().map(d => DIAS[d].slice(0, 3)).join(' · ')} · semanas ${x.de}${x.ate !== x.de ? '–' + x.ate : ''}</p>
+      ${zonaChip(id, x.grupos.has('forca_casa') || x.grupos.has('forca_academia') || x.grupos.has('aerobico') ? 'forca' : 'core')}
       ${e.atencao ? `<p class="atencao"><b>Atenção:</b> ${esc(e.atencao)}</p>` : ''}
       <details><summary>Como fazer</summary><ol>${e.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${e.cuidado ? `<p class="cuid">💡 ${esc(e.cuidado)}</p>` : ''}${e.material ? `<p class="mat">Material: ${esc(e.material)}</p>` : ''}</details></div></article>`;
   };
@@ -469,6 +487,13 @@ function telaPerfil() {
       <p>Bebê: ${p.bebe ? esc(p.bebe) : 'nome ainda não escolhido'}${p.sexo ? ` (${p.sexo === 'f' ? 'menina' : 'menino'})` : ''}</p>
       <p>Nível: ${esc(NIVEIS[p.nivel].nome)}${podeCorrer(p) ? ' · corrida liberada (já corria antes)' : ''}</p>
       <button class="btn sec" id="pe">Editar meus dados e a anamnese</button></section>
+    <section class="card" id="cfc"><h3>Frequência cardíaca</h3>
+      <div class="fc-in"><label>FC de repouso (bpm)<input id="pfc" type="number" inputmode="numeric" min="40" max="120" value="${esc(p.fcRep || '')}" placeholder="Ex.: 72"></label><button class="btn sec" id="pfs">Calcular zonas</button></div>
+      ${p.fcRep && precisaMedirDeNovo(p) ? '<p class="atencao"><b>Meça de novo:</b> a FC de repouso sobe ao longo da gestação (cerca de 10 a 20 batimentos). Atualize a cada 4 semanas.</p>' : ''}
+      ${p.nasc ? '' : '<p class="atencao">Preencha sua data de nascimento em "Editar meus dados" para calcular as zonas.</p>'}
+      <p class="nota">${COMO_MEDIR_FC}</p>
+      ${quadroZonas(2)}
+      <p class="nota">Cálculo pelo método de Karvonen (FC de reserva), como na Diretriz Canadense de 2019: intensidade moderada = 40 a 59% da FC de reserva; FC máxima estimada = 220 − idade. Na gestação a FC varia mais que o normal: use as zonas junto com o teste da fala. Se você toma remédio que altera os batimentos (por exemplo, betabloqueador), siga só o teste da fala e a orientação médica.</p></section>
     <section class="card"><h3>Modalidade do treino</h3><div class="opcoes">${MODALIDADES.map(m => `<button class="op ${p.modalidade === m.id ? 'on' : ''}" data-m="${m.id}"><b>${m.nome}</b><span>${m.desc}</span></button>`).join('')}</div></section>
     ${p.triagem?.length ? `<section class="card alerta"><h3>Liberação médica</h3><p>Você marcou ${p.triagem.length} condição(ões) na triagem.</p><label class="chk forte"><input type="checkbox" id="plib" ${p.liberada ? 'checked' : ''}> Meu médico ou obstetra avaliou e liberou os exercícios</label></section>` : ''}
     <section class="card"><h3>Notificações e lembretes</h3><p>Notificações: <b>${notif}</b></p>
@@ -481,6 +506,7 @@ function telaPerfil() {
       <button class="btn sec" id="px">Baixar cópia dos meus dados</button> <button class="btn sec perigo" id="pa">Apagar tudo</button></section>
     <p class="nota centro">MATHERNITY ${VERSAO} · não substitui o acompanhamento pré-natal.</p>`);
   $('#pe').onclick = () => cadastro(true);
+  $('#pfs').onclick = () => { const v = +$('#pfc').value; if (!(v >= 40 && v <= 120)) return toast('Digite um valor entre 40 e 120 batimentos por minuto.'); p.fcRep = v; p.fcRepData = iso(hoje0()); salvar(); toast('Zonas de frequência cardíaca atualizadas em todos os exercícios.'); telaPerfil(); $('#cfc').scrollIntoView(); };
   $$('[data-m]').forEach(b => b.onclick = () => { p.modalidade = b.dataset.m; salvar(); toast('Modalidade alterada. Os treinos já foram atualizados.'); telaPerfil(); });
   $('#plib') && ($('#plib').onchange = e => { p.liberada = e.target.checked; salvar(); toast(p.liberada ? 'Plano liberado.' : 'Plano bloqueado até a liberação.'); });
   $('#pn') && ($('#pn').onclick = async () => { await pedirNotificacao(); telaPerfil(); });
