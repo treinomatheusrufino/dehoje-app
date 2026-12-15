@@ -16,7 +16,7 @@ Supino reto alternado com halteres | Supino reto com halteres | Empurre um halte
 Supino reto sentado na polia | Supino unilateral em pé na polia | Sentado no banco entre duas polias, empurre os puxadores à frente na altura do peito e volte devagar. | supino sentado na polia; supino na polia sentado
 Supino reto deitado na polia | Crucifixo na polia (banco reto) | Deitado no banco entre as polias baixas, empurre os puxadores para cima como no supino com halteres. | supino na polia deitado
 Supino reto com anilha (Svend press) | Elevação frontal com anilha | Em pé, aperte uma anilha entre as palmas na frente do peito e estenda os braços à frente sem deixar de apertar. | svend press; supino com anilha
-Supino com barra e elástico | Supino reto com barra | Elásticos presos na barra e no banco aumentam a resistência no fim da subida; desça controlando. | supino com elastico; supino com banda
+Supino com barra e elástico | Supino reto com barra | Elásticos presos na barra e no banco aumentam a resistência no fim da subida; desça controlando. | supino com banda
 Supino reto com correntes | Supino reto com barra | Correntes penduradas na barra deixam o fim da subida mais pesado; controle a descida. | supino com corrente
 Supino guilhotina | Supino reto com barra | Barra desce em direção ao pescoço com cotovelos abertos; use carga leve e amplitude controlada. | supino pescoço
 Supino reto no banco com bola suíça | Supino reto com halteres | Apoie as costas altas na bola, quadril elevado, e empurre os halteres para cima mantendo o glúteo contraído. | supino na bola
@@ -80,7 +80,7 @@ Puxada frontal com pegada neutra aberta | Puxada frontal pegada aberta | Barra c
 Puxada atrás da nuca | Puxada frontal pegada aberta | Puxe a barra até a nuca só se tiver boa mobilidade de ombro; use carga leve. | puxada nuca
 Puxada unilateral na polia alta | Puxada unilateral meio ajoelhado na polia | Sentado ou ajoelhado, puxe um puxador até o lado do peito, cotovelo junto ao corpo. | puxada unilateral
 Puxada com corda na polia alta | Puxada com braços estendidos na polia | Puxe a corda até o peito abrindo as pontas, cotovelos para baixo. | puxada com corda
-Puxada com elástico | Puxada alta ajoelhado com elástico | Elástico preso no alto; puxe até o peito apertando as escápulas. | puxada elastico
+Puxada em pé com elástico | Puxada alta ajoelhado com elástico | Em pé, elástico preso no alto; puxe até o peito apertando as escápulas. | puxada elastico em pe
 Pulldown com braços estendidos com corda | Puxada com braços estendidos na polia | Com a corda, braços quase estendidos, traga de cima até as coxas. | pulldown corda
 Pulldown com braços estendidos unilateral | Puxada com braços estendidos na polia | Um braço por vez, traga o puxador em arco até a coxa. | pulldown unilateral
 Barra fixa com pegada neutra | Barra fixa pronada | Mãos viradas uma para a outra; suba até o queixo passar da barra. | barra neutra
@@ -198,7 +198,7 @@ Rotação interna com elástico a 90° | Rotação interna com elástico | Braç
 Rotação externa a 90° com elástico | Rotação externa com elástico | Braço na altura do ombro, cotovelo a 90°; gire o antebraço para cima. | rotacao externa 90 elastico
 Elevação em W com halteres (deitado de bruços) | Y-T-W com elástico | Deitado de bruços no banco inclinado, puxe os cotovelos para trás formando um W. | w raise
 Elevação em T deitado de bruços | Y-T-W com elástico | De bruços, abra os braços estendidos em T, polegares para cima. | t raise
-Elevação em Y deitado de bruços | Y-T-W com elástico | De bruços, eleve os braços em diagonal formando um Y. | y raise
+Elevação em Y deitado de bruços | Y-T-W com elástico | De bruços, eleve os braços em diagonal formando um Y. | y raise deitado
 Cuban press | Rotação externa com halter | Remada alta até cotovelos a 90°, gire os antebraços para cima e empurre acima da cabeça. | cuban press
 
 @ Ombros — Deltoides
@@ -343,7 +343,7 @@ Extensão de joelho com elástico sentado | Cadeira extensora unilateral | Elás
 Agachamento com bola suíça na parede unilateral | Agachamento na parede com bola suíça | Bola entre as costas e a parede; agache em uma perna. | agachamento bola unilateral
 
 @ Quadríceps — Quadríceps
-Extensão de joelho reversa (reverse nordic) | Agachamento sissy | Ajoelhado, incline o tronco reto para trás e volte. | reverse nordic; nordico reverso
+Extensão de joelho reversa (reverse nordic) | Agachamento livre (peso do corpo) | Ajoelhado, incline o tronco reto para trás e volte. | reverse nordic; nordico reverso
 Patinete em pé (petersen step-up) | Subida no banco (step-up) com peso do corpo | Em pé num step baixo, flexione o joelho da perna de apoio com o calcanhar elevado e suba. | petersen step up
 Isometria de quadríceps sentado | Cadeira extensora | Joelho estendido, contraia a coxa por 10 segundos. | isometria quadriceps
 Arrasto de trenó para trás | Arrasto de trenó de costas | Puxe o trenó andando de costas com passos curtos. | sled drag para tras
@@ -394,7 +394,7 @@ Coice de glúteo na máquina | Chute de glúteo na polia | Na máquina de glúte
 Coice de glúteo no Smith | Chute de glúteo (donkey kick) | Em quatro apoios sob a barra guiada, empurre com o pé para cima. | gluteo smith
 Coice de glúteo com perna estendida (quatro apoios) | Chute de glúteo com caneleira | Perna estendida para trás e para cima, sem arquear a lombar. | gluteo perna estendida
 Coice de glúteo em pé na polia com perna estendida | Chute de glúteo na polia | Em pé, leve a perna estendida para trás. | gluteo polia em pe
-Extensão de quadril no banco (reverse hyper com halter) | Extensão reversa no banco (reverse hyper) | Tronco no banco, halter entre os pés; eleve as pernas. | reverse hyper halter
+Extensão de quadril no banco (reverse hyper com halter) | Hiperextensão no GHD | Tronco no banco, halter entre os pés; eleve as pernas. | reverse hyper halter
 Elevação pélvica na bola suíça (costas na bola) | Ponte com pés na bola suíça | Costas altas na bola, pés no chão; eleve o quadril. | hip thrust bola
 Glute bridge march com mini band | Ponte com marcha | Ponte com mini band nos joelhos; tire um pé de cada vez do chão. | marcha ponte band
 Subida no step alto focada em glúteo | Subida no banco (step-up) com halteres | Step alto, tronco levemente inclinado; empurre pelo calcanhar. | step up gluteo
@@ -416,7 +416,7 @@ Abdução deitada de lado com perna estendida para trás | Abdução deitada de 
 
 @ Adução de quadril (adutores) — Adutores
 Adução com bola na cadeira (apertar) | Compressão de bola entre os joelhos (sentada) | Sentado, aperte a bola entre os joelhos por 5 segundos e solte. | aperto bola adutor
-Prancha Copenhagen com perna estendida | Prancha Copenhagen com pé apoiado | Pé de cima no banco com perna estendida; eleve o quadril e segure. | copenhagen
+Prancha Copenhagen com perna estendida | Prancha Copenhagen com pé apoiado | Pé de cima no banco com perna estendida; eleve o quadril e segure. | copenhagen perna estendida
 Adução na polia sentado | Adução em pé na polia | Sentado de lado para a polia baixa, puxe a perna para dentro. | aducao polia sentado
 Adução deitado com mini band nas pernas | Adução deitada de lado com elástico | Deitado de lado com elástico na perna de baixo; eleve-a. | aducao deitado band
 Agachamento sumô no Smith | Agachamento sumô | Pés afastados e virados para fora sob a barra guiada; agache. | sumo smith
@@ -449,14 +449,14 @@ Abdominal supra no banco declinado | Abdominal supra (crunch) | Pés presos no b
 Abdominal supra na bola com peso | Abdominal na bola suíça | Na bola, segure uma anilha no peito; faça o crunch. | abdominal bola peso
 Abdominal supra com pernas elevadas | Abdominal supra (crunch) | Pernas a 90° no ar; suba o tronco em direção aos joelhos. | crunch pernas elevadas
 Abdominal supra na polia em pé | Abdominal na polia (ajoelhado) | Em pé de costas para a polia alta, enrole o tronco para baixo. | abdominal polia em pe
-Abdominal canivete (V-up com pernas dobradas) | V-up | Sentado, traga joelhos e tronco juntos e estenda. | canivete; tuck up
+Abdominal grupado (tuck-up) | V-up | Sentado, traga joelhos e tronco juntos e estenda. | tuck up
 Abdominal infra no banco | Abdominal infra (elevação de pernas) | Deitado no banco segurando atrás da cabeça, eleve as pernas e tire o quadril. | infra no banco
 Abdominal infra no banco declinado | Abdominal infra (elevação de pernas) | No banco declinado, cabeça no alto; eleve as pernas. | infra declinado
 Abdominal infra na paralela (cadeira do capitão) | Elevação de pernas pendurado na barra | Antebraços apoiados na paralela; eleve os joelhos até o peito. | cadeira do capitao; infra na paralela
 Elevação de joelhos pendurado na barra | Elevação de pernas pendurado na barra | Pendurado, eleve os joelhos até o peito sem balançar. | joelho ao peito na barra
 Abdominal infra com bola entre os pés | Abdominal infra (elevação de pernas) | Bola presa entre os pés; eleve as pernas e desça devagar. | infra com bola
 Abdominal reverso | Abdominal infra (elevação de pernas) | Joelhos dobrados; tire o quadril do chão levando os joelhos ao peito. | reverse crunch
-Abdominal tesoura | Tesoura (single straight leg stretch) | Pernas estendidas pouco acima do chão; cruze uma sobre a outra alternando. | tesourinha; tesoura
+Abdominal tesoura | Tesoura (single straight leg stretch) | Pernas estendidas pouco acima do chão; cruze uma sobre a outra alternando. | tesourinha
 Abdominal flutter (batida de pernas) | Tesoura (single straight leg stretch) | Pernas estendidas pouco acima do chão; faça batidas curtas para cima e para baixo. | flutter kick
 Abdominal na máquina com peso extra (crunch sentado) | Abdominal na máquina | Na máquina, enrole o tronco à frente e volte devagar. | crunch maquina
 Abdominal com rolo de pé (ab wheel em pé) | Roda abdominal (ab wheel) | De pé, role a roda à frente o mais longe que conseguir e volte. | ab wheel em pe
@@ -504,7 +504,7 @@ Dead bug com halter | Dead bug | Segure um halter com os braços estendidos para
 Dead bug com perna estendida | Dead bug | Estenda braço e perna opostos até perto do chão, lombar colada. | dead bug estendido
 Bird dog com caneleira | Bird dog (quatro apoios) | Caneleiras nos tornozelos; estenda braço e perna opostos. | bird dog peso
 Bird dog com toque de cotovelo no joelho | Bird dog (quatro apoios) | Estenda braço e perna opostos e depois junte cotovelo e joelho embaixo do corpo. | bird dog dinamico
-Prancha com remada (renegade) | Prancha com remada na polia | Em prancha alta nos halteres, puxe um de cada vez sem girar o quadril. | prancha remada halteres
+Prancha com remada nos halteres (renegade) | Prancha com remada na polia | Em prancha alta nos halteres, puxe um de cada vez sem girar o quadril. | prancha remada halteres
 Prancha de urso (bear hold) | Bear crawl | Em quatro apoios, tire os joelhos do chão 2 cm e segure. | bear plank
 Caminhada com peso de um lado só (suitcase carry) | Caminhada do fazendeiro | Um halter ou kettlebell só; caminhe sem inclinar o tronco. | suitcase carry; mala
 Caminhada com kettlebell de cabeça para baixo | Front rack carry com kettlebell | Kettlebell de cabeça para baixo na altura do ombro; caminhe com controle. | bottoms up carry
@@ -539,11 +539,9 @@ Burpee sem salto | Burpee | Agache, leve os pés para trás, volte e fique em p�
 Burpee lateral sobre o step | Burpee sobre a barra (bar facing burpee) | Faça o burpee e salte lateralmente por cima do step. | burpee lateral
 Agachamento com soco (squat punch) | Air squat | Agache e, ao subir, dê socos alternados à frente. | agachamento com soco
 Salto no step alternado | Box jump | Alterne os pés em cima do step em ritmo rápido. | troca de pes no step
-Corrida com joelho alto no lugar | Skipping alto | Corra no lugar elevando os joelhos até a altura do quadril. | skipping
 Corrida com calcanhar no glúteo | Corrida estacionária | Corra no lugar levando os calcanhares ao glúteo. | anfersen; calcanhar no gluteo
 Polichinelo com agachamento | Polichinelo | Faça o polichinelo e, ao abrir as pernas, agache. | polichinelo agachado
 Polichinelo sem salto (baixo impacto) | Polichinelo | Leve uma perna para o lado por vez enquanto sobe os braços. | polichinelo sem pulo
-Prancha com polichinelo de pernas | Prancha com salto de pernas (plank jack) | Em prancha, abra e feche as pernas saltando. | plank jack
 Salto estrela | Polichinelo | Agache e salte abrindo braços e pernas como uma estrela. | star jump
 Sprint no lugar | Corrida estacionária | Corra no lugar o mais rápido possível por poucos segundos. | sprint estacionario
 Escada de agilidade (pés rápidos) | Skipping alto | Pise em cada quadrado da escada o mais rápido possível. | escada de agilidade
@@ -665,7 +663,7 @@ Alongamento de lombar sentado (tronco à frente) | Alongamento de posteriores se
 
 @ Alongamento — Ombros, braços e pescoço
 Alongamento de pescoço lateral | Pescoço: queixo ao peito | Incline a cabeça para o lado, levando a orelha ao ombro. | pescoco lateral
-Alongamento de trapézio com a mão | Pescoço: queixo ao peito | Mão na cabeça, incline para o lado e um pouco para a frente. | trapezio
+Alongamento de trapézio com a mão | Pescoço: queixo ao peito | Mão na cabeça, incline para o lado e um pouco para a frente. | alongamento trapezio
 Alongamento de deltoide posterior no batente | Ombro cruzado à frente do peito | Segure no batente com o braço cruzado e gire o corpo para o lado oposto. | ombro posterior
 
 @ Alongamento — Pernas
