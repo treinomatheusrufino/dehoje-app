@@ -1,4 +1,4 @@
-// Gestar — personagem animada: uma gestante magrinha, de cabelo preto e sorriso,
+// MATHERNITY — personagem animada: uma gestante magrinha, de cabelo preto e sorriso,
 // desenhada em SVG de perfil (virada para a direita). A barriga cresce com a semana.
 // Cada exercício tem 2+ poses (ângulos das articulações); a animação interpola entre elas.
 
@@ -122,7 +122,7 @@ export function desenhar(pose, cena = {}, semana = 20) {
   const pN = membro(s.q, s.pN.j, s.pN.t, 10.5, 0, COR.leg) + linha(s.pN.t, s.pN.ponta, 6.5, COR.tenis);
   const bN = membro(s.omb, s.bN.c, s.bN.m, 7, 3.6, COR.pele);
   const pesc = linha(s.topo, add(s.topo, [Math.sin((s.p.t + s.p.hd) * R), -Math.cos((s.p.t + s.p.hd) * R)], L.pescoco + 2), 6, COR.pele);
-  return `${PROPS.chao()}${props}${elastico(s, cena.elastico, cena.elastico2)}${bF}${pF}${pesc}${cabeca(s)}${tronco(s, semana)}${pN}${bN}${maos(s, cena.mao)}${frente}`;
+  return `${cena.semChao ? '' : PROPS.chao()}${props}${elastico(s, cena.elastico, cena.elastico2)}${bF}${pF}${pesc}${cabeca(s)}${tronco(s, semana)}${pN}${bN}${maos(s, cena.mao)}${frente}`;
 }
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -168,4 +168,4 @@ export function animar(el, anim, semana) {
 }
 
 // retrato (tela inicial): em pé, mão na barriga, respirando
-export const RETRATO = { poses: [{ em: [100, 106], aN: 25, eN: 95, aF: 30, eF: 85, ar: 0 }, { ar: 1, hd: -4 }], ms: 2200, pausa: 400, vb: '48 24 104 162' };
+export const RETRATO = { poses: [{ em: [100, 106], aN: 25, eN: 95, aF: 30, eF: 85, ar: 0 }, { ar: 1, hd: -4 }], ms: 2200, pausa: 400, vb: '48 24 104 162', semChao: true };

@@ -1,4 +1,4 @@
-// Gestar — conteúdo: semanas, avisos, triagem, ganho de peso, dúvidas e referências.
+// MATHERNITY — conteúdo: semanas, avisos, triagem, ganho de peso, dúvidas e referências.
 
 // Tamanho e peso médios aproximados do bebê (comprimento cabeça-nádega até a semana 19; cabeça-pés a partir da 20).
 // Fontes: tabelas de biometria fetal usadas em ultrassonografia (Hadlock) e curvas de crescimento fetal da OMS (Kiserud et al., 2017).
@@ -139,7 +139,7 @@ export const FAQ = [
   ['3º trimestre', 'Inchaço nas pernas é normal?', 'Inchaço leve no fim do dia é comum. Inchaço súbito no rosto e nas mãos, com dor de cabeça ou visão embaçada, pode ser pré-eclâmpsia: procure atendimento.'],
   ['3º trimestre', 'O exercício ajuda no parto?', 'Gestantes ativas têm menos chance de cesárea e de parto instrumental, além de recuperação mais rápida no pós-parto, segundo o ACOG.'],
   ['Pós-parto', 'Quando posso voltar a treinar depois do parto?', 'Caminhadas leves, respiração e assoalho pélvico podem começar nos primeiros dias, se o parto foi sem complicações. Para treinos mais intensos e corrida, espere a liberação da equipe; a corrida costuma ser reintroduzida depois de 12 semanas, com avaliação do assoalho pélvico.'],
-  ['Segurança', 'O app substitui o pré-natal?', 'Não. O Gestar é um plano de exercícios para gestantes saudáveis e um diário da gestação. Faça todas as consultas do pré-natal e mostre este plano à sua equipe.'],
+  ['Segurança', 'O app substitui o pré-natal?', 'Não. O MATHERNITY é um plano de exercícios para gestantes saudáveis e um diário da gestação. Faça todas as consultas do pré-natal e mostre este plano à sua equipe.'],
   ['Segurança', 'Tenho uma das condições da triagem. Posso usar?', 'Você precisa da liberação do seu médico ou obstetra antes. Algumas condições permitem exercícios adaptados; outras pedem só atividades leves do dia a dia.'],
 ];
 

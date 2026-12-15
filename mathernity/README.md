@@ -1,4 +1,4 @@
-# Gestar — treinos para gestantes saudáveis
+# MATHERNITY — treinos para gestantes saudáveis
 
 App (PWA) com um plano **fechado** de exercícios da 1ª à 42ª semana de gestação. Não usa inteligência artificial nem sorteio: a mesma semana, a mesma modalidade e o mesmo nível de atividade geram exatamente os mesmos treinos para todas as gestantes.
 

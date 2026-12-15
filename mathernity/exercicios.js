@@ -1,4 +1,4 @@
-// Gestar — biblioteca fechada de exercícios. Cada um: nome, como fazer, cuidados e animação.
+// MATHERNITY — biblioteca fechada de exercícios. Cada um: nome, como fazer, cuidados e animação.
 // 'deitada: true' = de barriga para cima; o plano só usa esses até a semana 15.
 
 const C = (o = {}) => ['cadeira', o];

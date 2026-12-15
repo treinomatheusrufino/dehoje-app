@@ -4,9 +4,9 @@ import { treinoDoDia, MODALIDADES, NIVEIS, FASES, DIAS } from '../plano.js';
 import { REFERENCIAS } from '../conteudo.js';
 import fs from 'fs';
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-let h = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestar — plano completo de 42 semanas</title>
+let h = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MATHERNITY — plano completo de 42 semanas</title>
 <style>body{font:14px/1.4 system-ui,sans-serif;max-width:1000px;margin:0 auto;padding:16px;color:#3A2E39}h1{color:#C2577F}h2{border-bottom:2px solid #F1DCE5;padding-top:12px}table{border-collapse:collapse;width:100%;margin:6px 0 14px}td,th{border:1px solid #eee;padding:5px 7px;vertical-align:top;text-align:left}th{background:#FDE7EF}.f{background:#F4F0FB;padding:6px 10px;border-radius:8px}nav a{margin-right:8px}@media print{h2{page-break-before:always}}</style></head><body>
-<h1>Gestar — plano completo de 42 semanas</h1>
+<h1>MATHERNITY — plano completo de 42 semanas</h1>
 <p>Plano fechado: a mesma semana, a mesma modalidade e o mesmo nível geram exatamente os mesmos treinos para todas as gestantes. Não há inteligência artificial nem sorteio. Doses mostradas para o nível <b>${NIVEIS[1].nome}</b>; abaixo, como o volume muda nos outros níveis.</p>
 <ul><li><b>Nunca fez atividade:</b> 1 série nas semanas 1–3 e depois 2 séries de 8–12; aeróbico começa com 10 min e sobe 2 min por semana até 30.</li><li><b>Pouco ativa:</b> 2 séries de 10–14; aeróbico de 15 a 35 min.</li><li><b>Ativa:</b> 3 séries de 10–14; aeróbico de 30 a 45 min.</li><li><b>Muito ativa:</b> 3 séries de 12–15; aeróbico de 35 a 50 min. Corrida só se já corria antes (até a semana 27 contínua, 28–34 intercalada, depois caminhada).</li><li>Reta final (37+): volume e minutos reduzidos.</li></ul>
 <p>Semana de treinos: domingo aeróbico; segunda, quarta e sexta força; terça e quinta core, respiração e assoalho pélvico; sábado aeróbico leve e alongamento.</p>

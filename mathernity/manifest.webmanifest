@@ -1,11 +1,11 @@
 {
-  "name": "Gestar — treinos para gestantes",
-  "short_name": "Gestar",
+  "name": "MATHERNITY — treinos para gestantes",
+  "short_name": "Mathernity",
   "start_url": "./#hoje",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FFF7FA",
-  "theme_color": "#C2577F",
+  "background_color": "#FBF7F5",
+  "theme_color": "#FBF7F5",
   "lang": "pt-BR",
   "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

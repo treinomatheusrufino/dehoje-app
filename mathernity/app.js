@@ -1,4 +1,4 @@
-// Gestar — app de treinos para gestantes saudáveis. Tudo fica salvo só no aparelho.
+// MATHERNITY — app de treinos para gestantes saudáveis. Tudo fica salvo só no aparelho.
 import { EX } from './exercicios.js';
 import { animar, svgEstatico, RETRATO } from './figura.js';
 import { NIVEIS, MODALIDADES, DIAS, FASES, fase, treinoDoDia, semanaToda, podeCorrer } from './plano.js';
@@ -45,6 +45,15 @@ const mensagemDia = () => `${saudacao()}, ${primeiroNome()}! Como estão ${bebeF
 const bloqueado = () => P().triagem?.length && !P().liberada;
 
 // ---------- interface base ----------
+export const logo = (cls = '') => `<span class="logo ${cls}" aria-label="MATHERNITY"><b>MATH</b><span>ERNITY</span></span>`;
+const ICO = {
+  hoje: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>',
+  semana: '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  diario: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><circle cx="12" cy="13" r="3.5"/>',
+  duvidas: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M10 10a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M12 15.5v.01"/>',
+  perfil: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/>',
+};
+const icone = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 const app = $('#app');
 let pararAnims = [];
 const limparAnims = () => { pararAnims.forEach(f => f()); pararAnims = []; };
@@ -55,10 +64,11 @@ function modal(html, aoMontar) {
   d.querySelector('.x').onclick = fechar; d.onclick = e => { if (e.target === d) fechar(); };
   aoMontar && aoMontar(d.firstChild, fechar, d); return fechar;
 }
-const ABAS = [['hoje', '🏠', 'Hoje'], ['semana', '📅', 'Semana'], ['diario', '📸', 'Diário'], ['duvidas', '💬', 'Dúvidas'], ['perfil', '👤', 'Perfil']];
+const ABAS = [['hoje', 'Hoje'], ['semana', 'Semana'], ['diario', 'Diário'], ['duvidas', 'Dúvidas'], ['perfil', 'Perfil']];
 function moldura(aba, corpo) {
   limparAnims(); window.scrollTo(0, 0);
-  app.innerHTML = `<main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, i, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}"><span>${i}</span>${n}</a>`).join('')}</nav>`;
+  const sem = P() ? idadeGest().atual : null;
+  app.innerHTML = `<header class="topo">${logo()}${sem ? `<span class="pill">Semana ${sem}</span>` : ''}</header><main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}">${icone(k)}${n}</a>`).join('')}</nav>`;
 }
 function animarVisiveis(raiz = app) {
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -86,7 +96,7 @@ function cadastro(editar = false) {
   const p = editar ? { ...P() } : { nivel: null, modalidade: 'casa', triagem: [], sexo: '' };
   let passo = 0;
   const passos = [
-    () => `<div class="boas"><div class="ret" data-anim="retrato" data-sem="24"></div><h1>Gestar</h1><p class="sub">Treinos para uma gestação ativa, semana a semana, da 1ª à 42ª semana.</p>
+    () => `<div class="boas"><div class="boas-fig"><div class="ret" data-anim="retrato" data-sem="24"></div></div><h1>${logo('grande')}</h1><p class="lema">Treinos para uma gestação ativa,<br>semana a semana.</p>
       <div class="card info"><b>Antes de começar</b><p>Este plano é para gestantes saudáveis, sem contraindicações. Ele não substitui o pré-natal: mostre-o ao seu médico ou obstetra.</p><p>Seus dados e fotos ficam salvos só neste aparelho.</p></div></div>`,
     () => `<h2>Seus dados</h2>
       <label>Seu nome<input id="f_nome" autocomplete="given-name" value="${esc(p.nome || '')}" placeholder="Ex.: Gabriela"></label>
@@ -186,9 +196,8 @@ function telaBloqueio() {
 
 function cardBebe(s) {
   const [, , , comp, emo, bebe, mae] = semanaInfo(s);
-  return `<section class="card bebe"><div class="bebe-top"><div class="fruta" aria-hidden="true">${emo}</div>${feto(s)}</div>
-    <h3>Semana ${s}: do tamanho de ${esc(comp)}</h3><p class="medida">${tamanhoTxt(s)} <small>(média aproximada)</small></p>
-    <p><b>Bebê:</b> ${esc(bebe)}</p><p><b>Você:</b> ${esc(mae)}</p></section>`;
+  return `<section class="card bebe"><p class="tag">Seu bebê nesta semana</p><div class="bebe-top"><div class="fruta" aria-hidden="true">${emo}</div><div><h3>Do tamanho de ${esc(comp)}</h3><p class="medida">${tamanhoTxt(s)}</p><p class="nota">média aproximada</p></div></div>
+    <div class="duo"><div><span>Bebê</span><p>${esc(bebe)}</p></div><div><span>Você</span><p>${esc(mae)}</p></div></div></section>`;
 }
 
 function telaHoje() {
@@ -196,21 +205,22 @@ function telaHoje() {
   const g = idadeGest(), s = g.atual, dia = new Date().getDay(), t = treinoDoDia(s, dia, P());
   const feito = DB.feitos[`${s}-${dia}`], faltam = Math.max(0, Math.ceil((dpp() - hoje0()) / DIA_MS));
   const pesoSem = DB.pesos[s], temFoto = DB.fotos[s];
-  moldura('hoje', `<section class="ola"><div class="ret" data-anim="retrato" data-sem="${s}"></div>
-      <div><p class="msg">${esc(mensagemDia())}</p><p class="semana"><b>Semana ${s}</b> · ${g.sem} semanas e ${g.d} dia${g.d === 1 ? '' : 's'} · ${trimestre(s)}º trimestre</p>
-      <p class="dpp">${faltam ? `Faltam ${faltam} dias para a data provável (${fmtData(dpp())})` : 'Chegou a data provável do parto! 💜'}</p></div></section>
-    <section class="card treino-hoje ${feito ? 'ok' : ''}"><p class="tag">${DIAS[dia]} · ${esc(t.tipo)}</p><h2>${esc(t.titulo)}</h2>
-      <p>${t.minutos ? `Cerca de ${t.minutos} minutos` : ''}${t.intensidade ? ' · ' + esc(t.intensidade) : ''}</p>
-      <button class="btn" id="bt_treino">${feito ? '✅ Feito! Ver de novo' : 'Começar o treino de hoje'}</button></section>
-    ${temFoto ? '' : `<section class="card foto-conv"><h3>📸 Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s} da sua gestação. Uma foto por semana vira uma linda linha do tempo.</p><button class="btn sec" id="bt_foto">Tirar a foto da semana ${s}</button></section>`}
+  moldura('hoje', `<section class="ola"><div class="ola-txt"><p class="msg">${esc(mensagemDia())}</p>
+      <p class="semana">${g.sem} semanas e ${g.d} dia${g.d === 1 ? '' : 's'} · ${trimestre(s)}º trimestre</p></div><div class="ret" data-anim="retrato" data-sem="${s}"></div>
+      <div class="barra"><i style="width:${Math.min(100, g.dias / 280 * 100).toFixed(1)}%"></i></div>
+      <p class="dpp">${faltam ? `Faltam <b>${faltam} dias</b> · data provável ${fmtData(dpp())}` : 'Chegou a data provável do parto! 💜'}</p></section>
+    <section class="card treino-hoje ${feito ? 'ok' : ''}"><p class="tag">Treino de hoje · ${DIAS[dia]}</p><h2>${esc(t.titulo)}</h2>
+      <p class="meta">${t.tipo !== t.titulo ? esc(t.tipo) + ' · ' : ''}${t.minutos ? `cerca de ${t.minutos} min` : ''}</p>
+      <button class="btn bloco" id="bt_treino">${feito ? 'Feito ✓ · ver de novo' : 'Começar'}</button></section>
+    ${temFoto ? '' : `<section class="card foto-conv"><div class="ic-foto">${icone('diario')}</div><div><h3>Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s}. Uma foto por semana vira uma linda linha do tempo.</p><button class="lnk" id="bt_foto">Tirar a foto da semana ${s} →</button></div></section>`}
     ${cardBebe(s)}
-    ${s >= 14 && pesoSem == null ? `<section class="card"><h3>⚖️ Peso da semana</h3><p>Anote seu peso desta semana para acompanhar o ganho recomendado.</p><button class="btn sec" id="bt_peso">Anotar peso</button></section>` : ''}
+    ${s >= 14 && pesoSem == null ? `<section class="card"><p class="tag">Peso da semana</p><p>Anote seu peso desta semana para acompanhar o ganho recomendado.</p><button class="lnk" id="bt_peso">Anotar peso →</button></section>` : ''}
     ${avisoPeso(s)}
-    <section class="card dicas"><h3>Lembretes do dia</h3>
-      <p>💧 Beba água ao longo do dia: a necessidade aumenta na gestação (cerca de 300 mL a mais por dia).</p>
-      <p>🚶‍♀️ A cada hora sentada, levante e caminhe 2–3 minutos.</p>
-      <p>🍌 Faça um lanche leve 1 a 2 horas antes do treino.</p>
-      <button class="lnk" id="bt_pare">⚠️ Quando parar o exercício</button></section>`);
+    <section class="card dicas"><p class="tag">Lembretes do dia</p>
+      <ul class="lembretes"><li><span>💧</span>Beba água ao longo do dia: a necessidade aumenta cerca de 300 mL por dia na gestação.</li>
+      <li><span>🚶‍♀️</span>A cada hora sentada, levante e caminhe 2 a 3 minutos.</li>
+      <li><span>🍌</span>Faça um lanche leve 1 a 2 horas antes do treino.</li></ul>
+      <button class="lnk" id="bt_pare">Quando parar o exercício →</button></section>`);
   animarVisiveis();
   $('#bt_treino').onclick = () => abrirTreino(s, dia);
   $('#bt_foto') && ($('#bt_foto').onclick = () => tirarFoto(s));
@@ -224,9 +234,9 @@ function avisoPeso(s) {
   const ult = Object.keys(DB.pesos).map(Number).filter(k => k <= s).sort((a, b) => b - a)[0];
   if (ult == null) return '';
   const imc = p.pesoPre / Math.pow(p.altura / 100, 2), cat = catIMC(imc), ganho = DB.pesos[ult] - p.pesoPre, fx = faixaGanho(cat, ult);
-  if (!fx) return `<section class="card"><h3>⚖️ Seu peso</h3><p>Semana ${ult}: ${ganho >= 0 ? 'ganho' : 'perda'} de ${kg(Math.abs(ganho))} kg. No 1º trimestre o ganho costuma ser pequeno, e pode haver uma pequena perda pelo enjoo.</p></section>`;
+  if (!fx) return `<section class="card"><p class="tag">Seu peso</p><p>Semana ${ult}: ${ganho >= 0 ? 'ganho' : 'perda'} de ${kg(Math.abs(ganho))} kg. No 1º trimestre o ganho costuma ser pequeno, e pode haver uma pequena perda pelo enjoo.</p></section>`;
   const st = ganho < fx[0] - 0.3 ? ['abaixo', 'Seu ganho está abaixo do esperado para esta semana. Converse com o pré-natal sobre a alimentação.'] : ganho > fx[1] + 0.3 ? ['acima', 'Seu ganho está acima do esperado. Não faça dieta por conta própria: converse com o pré-natal e mantenha os treinos.'] : ['ok', 'Seu ganho está dentro do esperado. 👏'];
-  return `<section class="card peso-${st[0]}"><h3>⚖️ Cuidado com o peso</h3><p>Semana ${ult}: você ganhou <b>${kg(ganho)} kg</b>. Pelo seu IMC antes da gestação (${cat.nome}), o esperado até esta semana é de <b>${kg(fx[0])} a ${kg(fx[1])} kg</b>, e até o fim da gestação de ${kg(cat.total[0])} a ${kg(cat.total[1])} kg.</p><p>${st[1]}</p></section>`;
+  return `<section class="card peso-${st[0]}"><p class="tag">Cuidado com o peso</p><p>Semana ${ult}: você ganhou <b>${kg(ganho)} kg</b>. Pelo seu IMC antes da gestação (${cat.nome}), o esperado até esta semana é de <b>${kg(fx[0])} a ${kg(fx[1])} kg</b>, e até o fim da gestação de ${kg(cat.total[0])} a ${kg(cat.total[1])} kg.</p><p>${st[1]}</p></section>`;
 }
 
 function mostrarPare() {
@@ -268,7 +278,7 @@ function telaSemana(sel) {
   const g = idadeGest(), s = Math.max(1, Math.min(42, sel || g.atual)), sem = semanaToda(s, P()), f = FASES[fase(s)], hojeD = new Date().getDay();
   moldura('semana', `<div class="sem-nav"><button class="mini" id="sv" ${s <= 1 ? 'disabled' : ''} aria-label="Semana anterior">‹</button><h2>Semana ${s}${s === g.atual ? ' <small>(atual)</small>' : ''}</h2><button class="mini" id="sp" ${s >= 42 ? 'disabled' : ''} aria-label="Próxima semana">›</button></div>
     <p class="fase"><b>${esc(f.nome)}:</b> ${esc(f.foco)}</p>
-    <div class="dias">${sem.map((t, d) => `<button class="dia ${DB.feitos[`${s}-${d}`] ? 'ok' : ''} ${s === g.atual && d === hojeD ? 'hoje' : ''}" data-d="${d}"><span class="dn">${DIAS[d]}</span><b>${esc(t.titulo)}</b><span>${esc(t.tipo)}${t.minutos ? ' · ~' + t.minutos + ' min' : ''}</span>${DB.feitos[`${s}-${d}`] ? '<i>✅</i>' : ''}</button>`).join('')}</div>
+    <div class="dias">${sem.map((t, d) => `<button class="dia ${DB.feitos[`${s}-${d}`] ? 'ok' : ''} ${s === g.atual && d === hojeD ? 'hoje' : ''}" data-d="${d}"><span class="dn">${DIAS[d].slice(0, 3)}</span><b>${esc(t.titulo)}</b><span>${t.tipo !== t.titulo ? esc(t.tipo) + ' · ' : ''}${t.minutos ? 'cerca de ' + t.minutos + ' min' : ''}</span>${DB.feitos[`${s}-${d}`] ? '<i>✅</i>' : ''}</button>`).join('')}</div>
     <p class="nota">Plano ${esc(MODALIDADES.find(m => m.id === P().modalidade).nome.toLowerCase())}, nível "${esc(NIVEIS[P().nivel].nome.toLowerCase())}". Toda gestante com as mesmas escolhas recebe exatamente estes treinos nesta semana.</p>
     ${cardBebe(s)}`);
   animarVisiveis();
@@ -387,13 +397,13 @@ function telaPerfil() {
       <p class="nota">Os lembretes aparecem enquanto o app está aberto ou em segundo plano. Para recebê-los melhor, instale o app na tela inicial.</p></section>
     <section class="card"><h3>Seus dados</h3><p class="nota">Tudo fica salvo só neste aparelho: nada é enviado para servidores.</p>
       <button class="btn sec" id="px">Baixar cópia dos meus dados</button> <button class="btn sec perigo" id="pa">Apagar tudo</button></section>
-    <p class="nota centro">Gestar ${VERSAO} · não substitui o acompanhamento pré-natal.</p>`);
+    <p class="nota centro">MATHERNITY ${VERSAO} · não substitui o acompanhamento pré-natal.</p>`);
   $('#pe').onclick = () => cadastro(true);
   $$('[data-m]').forEach(b => b.onclick = () => { p.modalidade = b.dataset.m; salvar(); toast('Modalidade alterada. Os treinos já foram atualizados.'); telaPerfil(); });
   $('#plib') && ($('#plib').onchange = e => { p.liberada = e.target.checked; salvar(); toast(p.liberada ? 'Plano liberado.' : 'Plano bloqueado até a liberação.'); });
   $('#pn') && ($('#pn').onclick = async () => { await pedirNotificacao(); telaPerfil(); });
   $$('[data-av]').forEach(i => i.onchange = () => { DB.avisos[i.dataset.av] = i.checked; salvar(); });
-  $('#px').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...DB, versao: VERSAO }, null, 2)], { type: 'application/json' })); a.download = 'gestar-meus-dados.json'; a.click(); };
+  $('#px').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...DB, versao: VERSAO }, null, 2)], { type: 'application/json' })); a.download = 'mathernity-meus-dados.json'; a.click(); };
   $('#pa').onclick = async () => { if (!confirm('Apagar todos os dados e fotos deste aparelho? Isso não pode ser desfeito.')) return; localStorage.removeItem(CHAVE); try { indexedDB.deleteDatabase('gestar'); } catch { } location.hash = ''; location.reload(); };
 }
 
@@ -402,7 +412,7 @@ function saudarNotificacao() {
   const d = iso(hoje0());
   if (!DB.avisos.saudacao || DB.ult.saudacao === d) return;
   DB.ult.saudacao = d; salvar();
-  notificar('Gestar 💜', mensagemDia(), 'saudacao');
+  notificar('MATHERNITY', mensagemDia(), 'saudacao');
 }
 function verificarLembretes() {
   if (!P() || bloqueado()) return;

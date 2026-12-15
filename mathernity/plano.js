@@ -1,4 +1,4 @@
-// Gestar — plano fechado de 42 semanas. SEM inteligência artificial e sem sorteio:
+// MATHERNITY — plano fechado de 42 semanas. SEM inteligência artificial e sem sorteio:
 // a mesma semana + a mesma modalidade + o mesmo nível = exatamente o mesmo treino para todas.
 // O nível de atividade muda só o volume (séries, repetições, minutos) e o tipo de aeróbico.
 import { EX } from './exercicios.js';
