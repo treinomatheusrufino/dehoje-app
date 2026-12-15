@@ -364,3 +364,4 @@ button.rzl{cursor:pointer}.rzb{display:flex;gap:4px}.rzb .sm{margin:0;padding:3p
 .ag-card.ag-ok,.ag-card.ag-wait,.ag-card.ag-no,.ag-card.ag-done,.ag-card.ag-cx{background:#fff;color:var(--n)}
 .ag-card .ag-c{min-width:0}.ag-b,.ag-conf{white-space:nowrap;padding:8px 6px;font-size:14px}
 .ag-card .ag-ac{flex-wrap:nowrap}.ag-card .ag-b,.ag-card .ag-conf{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ag-prox{display:flex;flex-direction:column;gap:6px;border:2px solid var(--o)}.ag-prox>b{font-size:18px}.ag-prox .ag-ac{display:flex;gap:8px;margin-top:4px}

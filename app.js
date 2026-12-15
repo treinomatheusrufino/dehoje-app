@@ -133,6 +133,11 @@ const hhmm = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-di
 const segunda = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const diaKey = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 let agSemana = null, agDia = null;
+// abre o WhatsApp já com a mensagem (chamado direto no toque, para o celular não bloquear)
+const abreZap = (fone, txt) => { const n = String(fone || '').replace(/\D/g, ''); if (!n) return false; window.open(`https://wa.me/${n.length === 10 || n.length === 11 ? '55' + n : n}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener'); return true; };
+const quandoAula = t => `${DIAS[t.getDay()].toLowerCase()}, ${t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, às ${hhmm(t)}`;
+const msgTreinador = (st, nome, t) => { const p = (nome || '').split(' ')[0];
+  return st === 'confirmada' ? `Oi, ${p}! Sua aula de ${quandoAula(t)} está confirmada ✅ Te espero!` : `Oi, ${p}! Precisei desmarcar sua aula de ${quandoAula(t)}. Vamos combinar outro horário?`; };
 // situação da mensalidade do aluno no mês (para o selo no cartão da aula)
 const agFin = (s, pagos) => { if (!s || !s.fee_cents || !s.fee_due_day) return null; if (pagos[s.id]) return ['💰 Pago', 'ag-ok'];
   const h = new Date(), v = new Date(h.getFullYear(), h.getMonth(), Math.min(s.fee_due_day, new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate()));
@@ -163,13 +168,13 @@ async function agenda() {
   h += '</div>';
   const it = doDia(agDia), ativas = it.filter(a => a.status !== 'cancelada'), cnt = k => it.filter(a => a.status === k).length;
   h += `<div class=ag-dh2><b>${DIAS[agDia.getDay()]}, ${f(agDia)}${diaKey(agDia) === diaKey(new Date()) ? ' · hoje' : ''}</b>${ativas.length ? `<div class=ag-res><span>${pl(ativas.length, 'aula', 'aulas')}</span><span class=ag-ok>${pl(cnt('confirmada'), 'confirmada', 'confirmadas')}</span>${cnt('desmarcada') ? `<span class=ag-no>${pl(cnt('desmarcada'), 'desmarcou', 'desmarcaram')}</span>` : ''}</div>` : ''}</div>`;
-  if (!count) h += `<div class="box2 ag-exemplo"><b>Como funciona</b><p class=muted>Toque em <b>＋ Novo horário</b> e coloque o aluno no dia e hora. A aula já entra confirmada; se o aluno não puder ir, ele avisa pelo app e você vê aqui. Tocando no nome do aluno, você abre treino, pagamentos e tudo dele.</p></div>`;
+  if (!count) h += `<div class="box2 ag-exemplo"><b>Como funciona</b><p class=muted>Toque em <b>＋ Novo horário</b> e coloque o aluno no dia e hora. A aula já entra confirmada; se o aluno não puder ir, ele avisa pelo app e você vê aqui. Confirmar e Desmarcar abrem o WhatsApp do aluno com a mensagem pronta. Tocando no nome do aluno, você abre treino, pagamentos e tudo dele.</p></div>`;
   else if (!it.length) h += '<p class="muted ag-vazio">Nenhuma aula neste dia.</p>';
   h += '<div class=ag-lista>' + it.map(a => { const t = new Date(a.starts_at), t2 = new Date(t.getTime() + a.duration_min * 6e4), s = porId[a.student_id], [lab, cls] = ST_AG[a.status] || [a.status, ''], fut = t2 > new Date(), fin = agFin(s, pagos);
     let acts;
-    if (a.status === 'cancelada') acts = `<button class="ag-b" data-st=${a.id} data-v=confirmada>↩ Remarcar</button>`;
+    if (a.status === 'cancelada') acts = fut ? `<button class="ag-b" data-z data-st=${a.id} data-v=confirmada>↩ Remarcar</button>` : `<button class="ag-b" data-st=${a.id} data-v=confirmada>↩ Remarcar</button>`;
     else if (a.status === 'realizada') acts = `<button class="ag-b" data-st=${a.id} data-v=confirmada>Desfazer</button>`;
-    else if (fut) acts = (a.status !== 'confirmada' ? `<button class="ag-b ok" data-st=${a.id} data-v=confirmada>✓ Confirmar</button>` : '') + (a.status !== 'desmarcada' ? `<button class="ag-b no" data-st=${a.id} data-v=cancelada>✕ Desmarcar</button>` : '');
+    else if (fut) acts = (a.status !== 'confirmada' ? `<button class="ag-b ok" data-z data-st=${a.id} data-v=confirmada>✓ Confirmar</button>` : '') + (a.status !== 'desmarcada' ? `<button class="ag-b no" data-z data-st=${a.id} data-v=cancelada>✕ Desmarcar</button>` : '');
     else acts = `<button class="ag-b ok" data-st=${a.id} data-v=realizada>✓ Realizada</button><button class="ag-b no" data-st=${a.id} data-v=cancelada>✕ Não veio</button>`;
     return `<div class="ag-card ${cls}${a.status === 'cancelada' ? ' cx' : ''}"><div class=ag-h>${hhmm(t)}<small>${hhmm(t2)}</small></div><div class=ag-c>
       <button class=ag-al data-al="${s ? s.id : ''}"><span class=av>${esc(iniciais(s ? s.name : '?'))}</span><span class=ag-nm><b>${esc(s ? s.name : 'Aluno arquivado')}</b><small>${a.place ? esc(a.place) + ' · ' : ''}${a.duration_min < 60 ? a.duration_min + ' min' : a.duration_min === 60 ? '1h' : '1h30'}</small></span>${s ? '<span class=alr-g aria-hidden=true>›</span>' : ''}</button>
@@ -183,8 +188,9 @@ async function agenda() {
   app.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { agDia = new Date(ini); agDia.setDate(ini.getDate() + +b.dataset.dd); agenda(); });
   // tocar no aluno abre a página completa dele (treino, financeiro, histórico, saúde, dados)
   app.querySelectorAll('[data-al]').forEach(b => b.onclick = () => { if (!b.dataset.al) return; alunoUI.from = 'agd'; aluno(b.dataset.al); window.scrollTo(0, 0); });
-  const upd = async (id, st, btn) => { if (btn) btn.disabled = true; const r = await sb.from('appointments').update({ status: st }).eq('id', id); if (r.error) { if (btn) btn.disabled = false; return alert(ptErr(r.error.message)); } toast(st === 'confirmada' ? 'Aula confirmada ✓' : st === 'cancelada' ? 'Aula desmarcada' : 'Aula registrada ✓'); agenda(); };
-  app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => upd(b.dataset.st, b.dataset.v, b));
+  const upd = async (id, st, btn, zap) => { if (zap && (st === 'confirmada' || st === 'cancelada')) { const a = lista.find(x => x.id === id), s = a && porId[a.student_id]; if (a && new Date(a.starts_at) > new Date() && !(s && abreZap(s.phone, msgTreinador(st, s.name, new Date(a.starts_at))))) toast('Aluno sem WhatsApp cadastrado'); }
+    if (btn) btn.disabled = true; const r = await sb.from('appointments').update({ status: st }).eq('id', id); if (r.error) { if (btn) btn.disabled = false; return alert(ptErr(r.error.message)); } toast(st === 'confirmada' ? 'Aula confirmada ✓' : st === 'cancelada' ? 'Aula desmarcada' : 'Aula registrada ✓'); agenda(); };
+  app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => upd(b.dataset.st, b.dataset.v, b, b.dataset.z != null));
   // ⋯ mais opções: WhatsApp, abrir aluno, excluir
   app.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => { const a = lista.find(x => x.id === b.dataset.mx), s = porId[a.student_id] || {}, t = new Date(a.starts_at);
     const msg = `Oi, ${(s.name || '').split(' ')[0]}! Lembrete da sua aula de ${DIAS[t.getDay()].toLowerCase()}, ${f(t)}, às ${hhmm(t)}. Confirme ou desmarque no app: ${s.token ? linkOf(s.token) : ''}`;
@@ -212,7 +218,7 @@ async function agenda() {
       <label>Local (opcional)<input id=agL placeholder="Academia, online, casa do aluno…"></label></div>
       <label class=chk><input type=checkbox id=agR checked> Repetir toda semana neste dia e horário</label>
       <label id=agRw>Por quantas semanas?<select id=agW><option>4</option><option>8</option><option selected>12</option><option>26</option><option>52</option></select></label>
-      <p class=muted><small>A aula já entra confirmada. Se o aluno não for treinar, ele avisa pelo app.</small></p><button class=p id=agS>Salvar na agenda</button> <p id=agM class=err></p></div>`;
+      <p class=muted><small>A aula já entra confirmada. Se o aluno não for treinar, ele avisa pelo app. Ao tocar em Confirmar ou Desmarcar, o WhatsApp do aluno abre com a mensagem pronta.</small></p><button class=p id=agS>Salvar na agenda</button> <p id=agM class=err></p></div>`;
     box.querySelector('#agR').onchange = e => box.querySelector('#agRw').hidden = !e.target.checked;
     box.querySelector('#agS').onclick = async () => { const d = box.querySelector('#agD').value, t = box.querySelector('#agH').value; if (!d || !t) return box.querySelector('#agM').textContent = 'Escolha o dia e o horário.';
       const dt = new Date(`${d}T${t}:00`), semanas = box.querySelector('#agR').checked ? +box.querySelector('#agW').value : 1;
@@ -226,13 +232,14 @@ async function agenda() {
 // próximas aulas dentro da página do aluno (Resumo)
 async function aulasDoAluno(id, box) {
   if (!box) return; const agora = new Date(); agora.setHours(0, 0, 0, 0);
-  const { data, error } = await sb.from('appointments').select('id,starts_at,duration_min,status,place,student_note').eq('student_id', id).gte('starts_at', agora.toISOString()).order('starts_at').limit(6);
+  const [{ data, error }, { data: sa }] = await Promise.all([sb.from('appointments').select('id,starts_at,duration_min,status,place,student_note').eq('student_id', id).gte('starts_at', agora.toISOString()).order('starts_at').limit(6), sb.from('students').select('name,phone').eq('id', id).maybeSingle()]);
   if (error || !box.isConnected) return;
   const f = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   box.innerHTML = `<div class=box2><div class=whd><b>📅 Próximas aulas</b><button class="sm lk" id=agGo>Abrir agenda ›</button></div>${(data || []).length ? data.map(a => { const t = new Date(a.starts_at), [lab, cls] = ST_AG[a.status] || [a.status, ''];
     return `<div class=ag-mini><span><b>${DIAS[t.getDay()].slice(0, 3)} ${f(t)}</b> ${hhmm(t)}${a.place ? ` <small class=muted>· ${esc(a.place)}</small>` : ''}</span><span class="ag-st ${cls}">${lab}</span>${a.status === 'cancelada' || a.status === 'desmarcada' ? `<button class=sm data-ac=${a.id} data-v=confirmada>Confirmar</button>` : a.status !== 'realizada' ? `<button class=sm data-ac=${a.id} data-v=cancelada>Desmarcar</button>` : ''}${a.student_note ? `<small class=ag-mot>Motivo: ${esc(a.student_note)}</small>` : ''}</div>`; }).join('') : '<p class=muted>Nenhuma aula marcada. Marque pela Agenda.</p>'}</div>`;
   box.querySelector('#agGo').onclick = () => { const d = data && data[0] ? new Date(data[0].starts_at) : new Date(); agSemana = segunda(d); agDia = new Date(d.getFullYear(), d.getMonth(), d.getDate()); show('agd'); };
-  box.querySelectorAll('[data-ac]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await sb.from('appointments').update({ status: b.dataset.v }).eq('id', b.dataset.ac); if (r.error) { b.disabled = false; return alert(ptErr(r.error.message)); } toast(b.dataset.v === 'confirmada' ? 'Aula confirmada ✓' : 'Aula desmarcada'); aulasDoAluno(id, box); });
+  box.querySelectorAll('[data-ac]').forEach(b => b.onclick = async () => { const a = data.find(x => x.id === b.dataset.ac), t = new Date(a.starts_at);
+    if (t > new Date() && !(sa && abreZap(sa.phone, msgTreinador(b.dataset.v, sa.name, t)))) toast('Aluno sem WhatsApp cadastrado'); b.disabled = true; const r = await sb.from('appointments').update({ status: b.dataset.v }).eq('id', b.dataset.ac); if (r.error) { b.disabled = false; return alert(ptErr(r.error.message)); } toast(b.dataset.v === 'confirmada' ? 'Aula confirmada ✓' : 'Aula desmarcada'); aulasDoAluno(id, box); });
 }
 
 // ---------- atlas de músculos (aba didática)
@@ -1128,12 +1135,12 @@ async function studentView(token, preview = false) {
   // --- início: escolher o treino do dia
   const home = () => { stopRest(); wk = null; document.title = 'DE HOJE'; unwake();
     let h = `${offline ? '<div class=msg id=offb><b>📴 Modo offline</b><p>Pode treinar normalmente. Seus resultados ficam guardados no celular e vão para o treinador quando a internet voltar.</p></div>' : ''}<h2>Olá, ${esc(P.student.name.split(' ')[0])}</h2>`;
-    if (!P.workouts.length) { app.innerHTML = h + atalhos() + '<div id=xtA></div><div id=agBox></div><p class=muted>Seu treino ainda não foi cadastrado.</p>'; minhasAulas(); if (AX) try { AX.cartoesAluno({ P, token, sb, mdl, box: $('#xtA'), preview }); } catch (e) { oops(e); } ligaAtalhos(); return; }
+    if (!P.workouts.length) { app.innerHTML = h + '<div id=agProx></div>' + atalhos() + '<div id=xtA></div><div id=agBox></div><p class=muted>Seu treino ainda não foi cadastrado.</p>'; minhasAulas(); if (AX) try { AX.cartoesAluno({ P, token, sb, mdl, box: $('#xtA'), preview }); } catch (e) { oops(e); } ligaAtalhos(); return; }
     const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dow = (d0.getDay() + 6) % 7, mon = new Date(d0); mon.setDate(d0.getDate() - dow);
     const ss = (P.sessions || []).map(x => new Date(x)), wkc = ss.filter(x => x >= mon).length, m30 = ss.filter(x => now - x < 30 * 864e5).length;
     const days = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((l, n) => { const a = new Date(mon); a.setDate(mon.getDate() + n); const b = new Date(a); b.setDate(a.getDate() + 1); const did = ss.some(x => x >= a && x < b); return `<span class="dot${did ? ' on' : ''}${n === dow ? ' today' : ''}">${l}</span>`; }).join('');
     h += `<div class=week><div class=dots>${days}</div><small class=muted><b>${wkc}</b> treino${wkc === 1 ? '' : 's'} esta semana · <b>${m30}</b> nos últimos 30 dias</small></div>`;
-    h += atalhos();
+    h += '<div id=agProx></div>' + atalhos();
     if (P.student.message) h += `<div class=msg><b>Recado do treinador</b><p class=pre>${esc(P.student.message)}</p></div>`;
     (P.replies || []).slice(0, 2).forEach(r => { h += `<div class=msg><small class=muted>Resposta do treinador · ${new Date(r.at).toLocaleDateString('pt-BR')}</small><p class=pre>${esc(r.text)}</p></div>`; });
     const pl = P.plan_end ? Math.ceil((new Date(P.plan_end + 'T23:59:59') - Date.now()) / 864e5) : null;
@@ -1210,24 +1217,27 @@ async function studentView(token, preview = false) {
       } catch (er) { e.target.disabled = false; m(' Não foi possível ativar: ' + esc(ptErr(er.message || er))); } });
   };
   // --- minhas aulas (agenda): o aluno confirma ou desmarca
-  const minhasAulas = async () => { const box = document.getElementById('agBox'); if (!box || preview) return;
+  const minhasAulas = async () => { const box = document.getElementById('agBox'), px = document.getElementById('agProx'); if (!box || preview) return;
     let lista; try { const r = await sb.rpc('student_agenda', { p_token: token }); if (r.error) throw r.error; lista = r.data || []; } catch { return; }
     const agora = Date.now(), prox = lista.filter(a => new Date(a.inicio).getTime() + a.duracao * 6e4 > agora).slice(0, 6);
-    if (!prox.length) return box.innerHTML = '';
-    const DS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-    box.innerHTML = `<div class="wcard ag-aluno"><b>📅 Minhas aulas</b>${prox.map(a => { const t = new Date(a.inicio), fut = t.getTime() > agora;
-      const tag = a.status === 'confirmada' ? '<span class="ag-st ag-ok">Confirmada ✓</span>' : a.status === 'desmarcada' ? '<span class="ag-st ag-no">Você avisou que não vai</span>' : a.status === 'realizada' ? '<span class="ag-st ag-done">Realizada</span>' : '<span class="ag-st ag-wait">Confirme sua presença</span>';
-      return `<div class=ag-al data-id=${a.id}><div><b>${DS[t.getDay()]}, ${t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>${a.local ? `<small class=muted> · ${esc(a.local)}</small>` : ''}<br>${tag}</div>
-        ${fut && a.status !== 'realizada' ? `<div class=ag-ac>${a.status !== 'confirmada' ? `<button class="sm p" data-cf=${a.id}>${a.status === 'desmarcada' ? 'Vou treinar sim' : 'Confirmar'}</button>` : ''}${a.status !== 'desmarcada' ? `<button class=sm data-ds=${a.id}>Não vou treinar</button>` : ''}</div>` : ''}</div>`; }).join('')}<div class=ag-push id=agPush></div></div>`;
+    if (!prox.length) { if (px) px.innerHTML = ''; return box.innerHTML = '<div class="wcard ag-aluno"><b>📅 Minhas aulas</b><p class=muted>Nenhuma aula marcada no momento.</p><div class=ag-push id=agPush></div></div>', lembretes(); }
+    const DS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], quando = t => `${DS[t.getDay()]}, ${t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    const tagDe = a => a.status === 'confirmada' ? '<span class="ag-st ag-ok">Confirmada ✓</span>' : a.status === 'desmarcada' ? '<span class="ag-st ag-no">Você avisou que não vai</span>' : a.status === 'realizada' ? '<span class="ag-st ag-done">Realizada</span>' : a.status === 'cancelada' ? '<span class="ag-st ag-cx">Desmarcada pelo treinador</span>' : '<span class="ag-st ag-wait">Confirme sua presença</span>';
+    const botoes = (a, grande) => { const fut = new Date(a.inicio).getTime() > agora; if (!fut || a.status === 'realizada' || a.status === 'cancelada') return '';
+      return `<div class=ag-ac>${a.status !== 'confirmada' ? `<button class="${grande ? 'ag-b ok' : 'sm p'}" data-cf=${a.id}>${a.status === 'desmarcada' ? '✓ Vou treinar sim' : '✓ Confirmar'}</button>` : ''}${a.status !== 'desmarcada' ? `<button class="${grande ? 'ag-b no' : 'sm'}" data-ds=${a.id}>✕ Desmarcar</button>` : ''}</div>`; };
+    // próxima aula em destaque no topo da tela inicial
+    const p0 = prox[0];
+    if (px) px.innerHTML = `<div class="wcard ag-prox"><small class=muted>📅 Sua próxima aula</small><b>${quando(new Date(p0.inicio))}</b>${p0.local ? `<small class=muted>${esc(p0.local)}</small>` : ''}<div>${tagDe(p0)}</div>${botoes(p0, true)}${BR.phone ? '<small class=muted>Ao tocar, o WhatsApp do seu treinador abre com a mensagem pronta.</small>' : ''}</div>`;
+    box.innerHTML = `<div class="wcard ag-aluno"><b>📅 Minhas aulas</b>${prox.map(a => `<div class=ag-al data-id=${a.id}><div><b>${quando(new Date(a.inicio))}</b>${a.local ? `<small class=muted> · ${esc(a.local)}</small>` : ''}<br>${tagDe(a)}</div>${botoes(a, false)}</div>`).join('')}<div class=ag-push id=agPush></div></div>`;
     lembretes();
-    const acao = async (id, act, nota, btn) => { if (btn) btn.disabled = true; const r = await sb.rpc('student_agenda_set', { p_token: token, p_id: id, p_action: act, p_note: nota || null });
+    // um toque: abre o WhatsApp do treinador com a mensagem e já registra no app
+    const acao = async (id, act, btn) => { const a = prox.find(x => x.id === id), nome = P.student.name.split(' ')[0], q = quando(new Date(a.inicio));
+      if (BR.phone) abreZap(BR.phone, act === 'confirmar' ? `Olá! Aqui é ${nome}. Confirmo minha aula de ${q} ✅` : `Olá! Aqui é ${nome}. Não vou conseguir ir na aula de ${q}. `);
+      [box, px].forEach(el => el && el.querySelectorAll(`[data-cf="${id}"],[data-ds="${id}"]`).forEach(b => b.disabled = true));
+      const r = await sb.rpc('student_agenda_set', { p_token: token, p_id: id, p_action: act, p_note: null });
       if (r.error) { if (btn) btn.disabled = false; return alert(ptErr(r.error.message)); }
-      sb.functions.invoke('agenda-aviso', { body: { token, id } }).catch(() => {}); minhasAulas(); };
-    box.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => acao(b.dataset.cf, 'confirmar', null, b));
-    box.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const row = b.closest('.ag-al'); if (row.querySelector('.ag-mt')) return;
-      row.insertAdjacentHTML('beforeend', '<div class=ag-mt><input placeholder="Motivo (opcional)" maxlength=300><button class="sm danger">Avisar que não vou</button> <button class=sm data-vt>Voltar</button></div>');
-      const mt = row.querySelector('.ag-mt'); mt.querySelector('[data-vt]').onclick = () => mt.remove();
-      mt.querySelector('.danger').onclick = e => acao(b.dataset.ds, 'desmarcar', mt.querySelector('input').value.trim(), e.target); });
+      toast(act === 'confirmar' ? 'Aula confirmada ✓' : 'Aula desmarcada'); sb.functions.invoke('agenda-aviso', { body: { token, id } }).catch(() => {}); minhasAulas(); };
+    [box, px].forEach(el => { if (!el) return; el.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => acao(b.dataset.cf, 'confirmar', b)); el.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => acao(b.dataset.ds, 'desmarcar', b)); });
   };
 
   // --- meus arquivos (o aluno escolhe se o treinador vê)
