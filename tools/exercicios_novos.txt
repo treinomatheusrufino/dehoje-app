@@ -9,7 +9,6 @@ Supino reto convergente | Supino na máquina | Na máquina convergente, empurre 
 Supino reto unilateral na máquina articulada | Supino na máquina | Empurre uma alavanca por vez, mantendo o tronco firme no encosto e sem girar o quadril. | supino articulado unilateral
 Supino reto no Smith | Supino reto com barra | Deitado no banco sob a barra guiada, desça até o meio do peito e empurre de volta, escápulas encaixadas. | supino smith; supino no smith
 Supino reto com pegada aberta | Supino reto com barra | Mãos mais afastadas que a largura dos ombros; desça a barra até o peito com controle e empurre. | supino pegada aberta
-Supino reto com pausa no peito | Supino reto com barra | Desça a barra até encostar no peito, segure 1 a 2 segundos sem relaxar e empurre com força. | supino com pausa
 Supino reto com halteres pegada neutra | Supino reto com halteres | Palmas viradas uma para a outra; desça os halteres ao lado do peito e empurre, cotovelos próximos ao corpo. | supino neutro com halteres; supino martelo
 Supino reto unilateral com halter | Supino reto com halteres | Um halter só; desça e empurre mantendo o tronco reto, sem deixar o quadril girar para o lado do peso. | supino unilateral
 Supino reto alternado com halteres | Supino reto com halteres | Empurre um halter por vez, mantendo o outro braço estendido em cima esperando. | supino alternado
@@ -22,14 +21,12 @@ Supino guilhotina | Supino reto com barra | Barra desce em direção ao pescoço
 Supino reto no banco com bola suíça | Supino reto com halteres | Apoie as costas altas na bola, quadril elevado, e empurre os halteres para cima mantendo o glúteo contraído. | supino na bola
 Supino no chão com halteres (floor press) | Supino reto com halteres | Deitado no chão, desça até os braços tocarem o solo e empurre; protege o ombro. | floor press; supino no chao
 Supino no chão com barra | Supino reto com barra | Deitado no chão, desça a barra até os cotovelos tocarem o solo, pause e empurre. | floor press com barra
-Crucifixo reto na máquina | Peck deck (voador) | Na máquina de crucifixo, abra os braços quase estendidos e feche à frente do peito apertando. | crucifixo maquina
 Crucifixo reto com halteres e rotação | Crucifixo reto com halteres | Desça com palmas para cima e feche girando para palmas viradas uma para a outra, contraindo o peito. | crucifixo com rotacao
 Crucifixo no chão com halteres | Crucifixo reto com halteres | Deitado no chão, abra até os cotovelos tocarem o solo e feche à frente do peito. | crucifixo no chao
 Crucifixo unilateral na polia | Crossover polia média | De lado para a polia, puxe com um braço em arco até a frente do peito. | crucifixo unilateral
 Peck deck unilateral | Peck deck (voador) | Na máquina, feche um braço de cada vez com o tronco bem apoiado. | voador unilateral
 Crossover com elástico | Crossover polia média | Elástico preso atrás na altura do peito; feche os braços em arco à frente e volte devagar. | crucifixo com elastico
 Flexão de braço com pegada aberta | Flexão de braço | Mãos bem afastadas; desça o peito até perto do chão com o corpo reto e empurre. | flexao aberta
-Flexão de braço com pausa | Flexão de braço | Desça até quase tocar o chão, segure 2 segundos e suba. | flexao com pausa
 Flexão de braço com palmas (pliométrica) | Flexão de braço | Empurre forte para tirar as mãos do chão, bata palmas e aterrisse com os cotovelos levemente flexionados. | flexao com palma; flexao explosiva
 Flexão de braço archer | Flexão de braço | Desça levando o peso para um braço enquanto o outro fica estendido de lado. | archer push-up; flexao arqueiro
 Flexão de braço com halteres (renegade) | Flexão de braço | Mãos nos halteres; faça a flexão e, em cima, reme um halter de cada vez sem girar o quadril. | renegade row; flexao com remada
@@ -106,7 +103,6 @@ Remada landmine unilateral (Meadows) | Remada unilateral com halter (serrote) | 
 Remada Yates | Remada curvada com barra supinada | Tronco mais em pé (cerca de 30°), pegada supinada; puxe a barra até o umbigo. | yates row
 Remada Kroc | Remada unilateral com halter (serrote) | Remada unilateral pesada com um pouco de embalo e muitas repetições, mantendo a coluna reta. | kroc row
 Remada com kettlebell | Remada unilateral com halter (serrote) | Apoiado no banco, puxe o kettlebell até o quadril. | remada kettlebell
-Remada no anel (argola) | Remada no TRX | Corpo inclinado sob as argolas; puxe o peito até as mãos. | remada argola
 Remada sentada na máquina com pegada pronada | Remada na máquina pegada aberta | Na máquina sentada, palmas para baixo; puxe até o peito abrindo os cotovelos. | remada maquina pronada
 Remada baixa sentado no chão com elástico unilateral | Remada sentada com elástico | Elástico preso nos pés; puxe um lado por vez até o quadril. | remada elastico unilateral
 
@@ -131,7 +127,6 @@ Remada alta com kettlebell | Remada alta com halteres | Segure o kettlebell com 
 @ Costas, dorsais e lombares — Lombar e glúteos
 Extensão lombar na máquina | Extensão lombar no banco romano | Sentado na máquina, empurre o encosto para trás estendendo o tronco devagar. | lombar maquina
 Extensão lombar no banco romano com peso | Extensão lombar no banco romano | Segure uma anilha no peito; desça o tronco e suba até alinhar com as pernas. | hiperextensao com peso
-Extensão lombar no banco 45° | Extensão lombar no banco romano | No banco inclinado a 45°, desça o tronco e suba até alinhar com as pernas. | banco 45; extensao 45 graus
 Superman alternado | Superman no solo | De bruços, eleve braço direito e perna esquerda juntos; alterne. | superman alternado
 Extensão reversa no banco (reverse hyper) | Hiperextensão no GHD | Tronco apoiado no banco, pernas para fora; eleve as pernas até alinhar com o tronco. | reverse hyper; hiperextensao reversa
 Good morning sentado | Good morning (bom dia) | Sentado com barra nas costas, incline o tronco à frente com coluna reta e volte. | bom dia sentado
@@ -141,7 +136,6 @@ Levantamento terra no Smith | Levantamento terra | Barra guiada; desça com colu
 Levantamento terra com déficit | Levantamento terra | Em cima de uma anilha ou plataforma baixa para aumentar a amplitude; mesma técnica do terra. | terra deficit
 Levantamento terra parcial (rack pull) | Levantamento terra | Barra apoiada no rack na altura do joelho; puxe até ficar em pé. | rack pull; terra parcial
 Levantamento terra com kettlebell | Levantamento terra | Kettlebell entre os pés; desça com quadril para trás e suba. | terra kettlebell
-Levantamento terra com pausa | Levantamento terra | Pare 2 segundos logo abaixo do joelho na subida, depois termine. | terra com pausa
 Levantamento terra com pegada snatch | Levantamento terra | Pegada bem larga, como no arranco; mantenha a coluna reta. | terra pegada larga
 Levantamento terra unilateral com kettlebell | Terra romeno unilateral com halter | Em uma perna, desça o kettlebell com a outra perna indo para trás. | terra unilateral kettlebell
 
@@ -170,8 +164,6 @@ Elevação lateral na polia com as duas mãos | Elevação lateral unilateral na
 Elevação lateral sentado com halteres | Elevação lateral com halteres | Sentado no banco, eleve os halteres pela lateral sem embalo. | elevacao lateral sentado
 Elevação lateral inclinado (deitado de lado) | Elevação lateral unilateral com halter | Deitado de lado no banco inclinado, eleve o halter de cima até a vertical. | elevacao lateral deitado
 Elevação lateral com halter apoiado (inclinado na barra) | Elevação lateral unilateral com halter | Segure em um apoio e incline o corpo; eleve o halter do lado livre. | elevacao lateral inclinada apoiada
-Elevação lateral parcial (meia amplitude) | Elevação lateral com halteres | Movimento curto na parte de cima, sem descer até o fim, mantendo tensão. | parciais de elevacao lateral
-Elevação lateral com pausa em cima | Elevação lateral com halteres | Eleve até a altura dos ombros e segure 2 segundos. | elevacao lateral isometrica
 Elevação lateral com anilha | Elevação lateral com halteres | Anilhas nas mãos, como se fossem halteres; eleve até a altura dos ombros. | elevacao lateral anilha
 Elevação lateral no cabo por trás do corpo | Elevação lateral unilateral na polia | Cabo passa por trás do corpo; eleve pela lateral. | elevacao lateral cabo atras
 Elevação lateral com elástico unilateral | Elevação lateral com elástico | Pise no elástico e eleve um braço pela lateral. | elevacao lateral elastico unilateral
@@ -184,9 +176,7 @@ Elevação lateral em Y na polia (cross) | Elevação em Y na polia | Cabos cruz
 Crucifixo inverso na polia (cruzado) | Face pull na polia com corda | Cabos cruzados na altura dos ombros; abra os braços para trás. | crucifixo inverso polia; cross inverso
 Crucifixo inverso unilateral na polia | Face pull na polia com corda | Puxe um cabo em arco para trás na altura do ombro. | crucifixo inverso unilateral
 Crucifixo inverso sentado com halteres | Crucifixo inverso com halteres (inclinado) | Sentado, tronco inclinado sobre as coxas; abra os braços para os lados. | crucifixo inverso sentado
-Crucifixo inverso em pé inclinado com halteres | Crucifixo inverso com halteres (inclinado) | Em pé, tronco inclinado à frente, abra os braços até a altura dos ombros. | crucifixo inverso em pe
 Crucifixo inverso no TRX | Elevação em Y no TRX | Inclinado para trás segurando as alças, abra os braços puxando o corpo. | crucifixo inverso trx
-Face pull com elástico em pé | Face pull com elástico | Elástico na altura do rosto; puxe abrindo as mãos ao lado das orelhas. | face pull elastico em pe
 Face pull sentado na polia | Face pull na polia com corda | Sentado, puxe a corda em direção ao rosto com cotovelos altos. | face pull sentado
 Remada alta para deltoide posterior com halteres | Crucifixo inverso com halteres (inclinado) | Inclinado, puxe os halteres com cotovelos abertos na altura dos ombros. | remada deltoide posterior
 Voador invertido unilateral | Voador invertido na máquina | Na máquina, abra um braço por vez para trás. | voador invertido unilateral
@@ -205,7 +195,6 @@ Cuban press | Rotação externa com halter | Remada alta até cotovelos a 90°, 
 Desenvolvimento landmine unilateral ajoelhado | Landmine press | Ajoelhado, empurre a ponta da barra para cima e à frente com um braço. | landmine ajoelhado
 Arnold press em pé | Desenvolvimento Arnold | Em pé, comece com palmas para você e gire enquanto empurra para cima. | arnold em pe
 Circuito de elevações com halteres (frontal, lateral e posterior) | Elevação lateral com halteres | Faça em sequência elevação frontal, lateral e crucifixo inverso, sem descanso. | 3 vias de ombro
-Desenvolvimento com barra em pé (push press estrito) | Desenvolvimento militar em pé com barra | Barra no peito; empurre acima da cabeça sem usar as pernas. | desenvolvimento militar estrito
 Bottoms-up press com kettlebell | Desenvolvimento unilateral com halter | Kettlebell de cabeça para baixo; empurre para cima mantendo-o equilibrado. | bottoms up press
 Caminhada com peso acima da cabeça (waiter walk) | Caminhada do fazendeiro | Braço estendido acima da cabeça com halter ou kettlebell; caminhe sem arquear a lombar. | waiter walk; overhead carry
 
@@ -226,7 +215,6 @@ Tríceps na máquina sentado (extensão) | Tríceps press na máquina | Cotovelo
 Tríceps no Smith (supino fechado) | Supino fechado com barra | Barra guiada, mãos na largura dos ombros; desça até o peito e empurre. | supino fechado smith
 Supino fechado com halteres | Supino fechado com barra | Halteres encostados um no outro sobre o peito; desça e empurre. | supino fechado halteres; squeeze press
 Mergulho no banco com peso no colo | Tríceps no banco (mergulho) | Mãos no banco atrás, anilha no colo; desça até 90° e empurre. | mergulho banco com peso
-Mergulho nas argolas para tríceps | Ring dip | Nas argolas, tronco ereto; desça até 90° e empurre. | dip argola
 Tríceps pulley com elástico unilateral | Tríceps pulley com elástico | Elástico preso no alto; estenda um braço por vez. | triceps elastico unilateral
 Tríceps pulley inclinado à frente (corda) | Tríceps pulley com corda | De costas para a polia alta, tronco inclinado; estenda a corda à frente. | triceps corda inclinado
 Flexão de braço fechada no banco | Flexão fechada (diamante) | Mãos juntas no banco; desça com cotovelos perto do corpo. | flexao fechada inclinada
@@ -244,7 +232,6 @@ Tríceps francês deitado com halteres (até atrás da cabeça) | Tríceps testa
 Rosca direta no Smith | Rosca direta com barra reta | Barra guiada; flexione os cotovelos sem mexer os braços. | rosca smith
 Rosca direta com pegada aberta | Rosca direta com barra reta | Mãos mais afastadas; flexione até perto dos ombros. | rosca aberta
 Rosca direta com pegada fechada | Rosca direta com barra W | Mãos próximas; flexione sem mover os cotovelos. | rosca fechada
-Rosca direta 21 | Rosca direta com barra W | 7 repetições da metade de baixo, 7 da metade de cima e 7 completas, sem descanso. | rosca 21; 21
 Rosca direta com elástico em pé | Rosca com elástico | Pise no elástico e flexione os cotovelos com os braços colados ao corpo. | rosca elastico
 Rosca direta na máquina articulada | Rosca bíceps na máquina | Na máquina articulada, flexione os cotovelos com braços apoiados. | rosca articulada
 Rosca alternada sentado com halteres | Rosca alternada com halteres | Sentado, flexione um braço de cada vez girando a palma para cima. | rosca alternada sentado
@@ -287,9 +274,7 @@ Hand grip (apertar o hand grip) | Extensão de punho | Aperte o hand grip até f
 Desvio radial e ulnar com halter | Pronação e supinação com halter | Segurando o halter pela ponta, incline o punho para cima e para baixo. | desvio radial
 
 @ Quadríceps — Quadríceps e glúteos
-Agachamento livre com barra (barra alta) | Agachamento com barra nas costas | Barra no trapézio, tronco mais ereto; desça até coxas paralelas ou abaixo e suba. | agachamento barra alta
 Agachamento livre com barra (barra baixa) | Agachamento com barra nas costas | Barra mais baixa nas costas, tronco um pouco mais inclinado; desça e suba empurrando o chão. | agachamento barra baixa
-Agachamento com pausa | Agachamento com barra nas costas | Desça até embaixo, segure 2 segundos e suba. | agachamento com pausa
 Agachamento com barra de segurança (safety bar) | Agachamento com barra nas costas | Barra com apoio nos ombros e pegadores à frente; mantenha o tronco ereto. | safety bar squat
 Agachamento zercher | Agachamento frontal com barra | Barra apoiada na dobra dos cotovelos à frente; agache com o tronco ereto. | zercher
 Agachamento frontal com halteres | Agachamento goblet com halter | Halteres apoiados nos ombros à frente; agache com o tronco ereto. | agachamento frontal halteres
@@ -335,7 +320,6 @@ Subida no banco lateral | Subida no banco (step-up) com halteres | De lado para 
 Subida no banco com joelho alto | Subida no banco (step-up) com peso do corpo | Suba no banco e eleve o joelho da outra perna até a altura do quadril. | step up com joelho
 Descida do banco (step-down) | Subida no banco (step-up) com peso do corpo | Em cima do banco, desça devagar tocando o calcanhar no chão e suba. | step down
 Agachamento Spanish com elástico | Extensão terminal de joelho (TKE) com elástico | Elástico atrás dos joelhos preso à frente; agache com tronco ereto. | spanish squat
-Cadeira extensora com pausa | Cadeira extensora | Estenda os joelhos e segure 2 segundos em cima. | extensora com pausa
 Cadeira extensora com pontas dos pés para fora | Cadeira extensora | Pés levemente girados para fora; estenda os joelhos. | extensora pe para fora
 Cadeira extensora com pontas dos pés para dentro | Cadeira extensora | Pés levemente girados para dentro; estenda os joelhos. | extensora pe para dentro
 Extensão de joelho com caneleira sentado | Cadeira extensora unilateral | Sentado com caneleira, estenda o joelho até reto e desça devagar. | extensora caneleira
@@ -349,14 +333,12 @@ Isometria de quadríceps sentado | Cadeira extensora | Joelho estendido, contrai
 Arrasto de trenó para trás | Arrasto de trenó de costas | Puxe o trenó andando de costas com passos curtos. | sled drag para tras
 
 @ Posteriores de coxa — Posteriores de coxa
-Cadeira flexora com pausa | Cadeira flexora | Flexione os joelhos e segure 2 segundos no fim. | flexora com pausa
 Mesa flexora com pés em ponta | Mesa flexora | Na mesa flexora, pés em ponta; flexione os joelhos. | flexora ponta de pe
 Mesa flexora com pés em dorsiflexão | Mesa flexora | Pés puxados para você; flexione os joelhos. | flexora dorsiflexao
 Flexora deitada com halter entre os pés | Mesa flexora | De bruços no banco, halter preso entre os pés; flexione os joelhos. | flexora halter
 Flexora em pé na polia com caneleira | Flexora em pé | Caneleira presa na polia baixa; flexione o joelho para trás. | flexora polia
 Flexora com elástico deitado | Flexão de joelho deitado com caneleira | De bruços, elástico preso no tornozelo; flexione o joelho. | flexora elastico
 Flexão nórdica assistida com elástico | Flexão nórdica | Elástico preso no alto e no peito ajuda a descer devagar. | nordica assistida
-Flexão nórdica invertida no banco | Flexão nórdica | Ajoelhado com os pés presos, desça o tronco à frente o mais devagar que conseguir. | nordico
 Leg curl com bola suíça unilateral | Leg curl com bola suíça | Quadril elevado, um calcanhar na bola; puxe a bola em direção ao glúteo. | leg curl bola unilateral
 Leg curl no TRX | Leg curl com bola suíça | Calcanhares nas alças do TRX, quadril elevado; dobre os joelhos. | leg curl trx
 Stiff com kettlebell | Stiff com halteres | Kettlebell à frente; desça com joelhos quase estendidos e coluna reta. | stiff kettlebell
@@ -374,7 +356,6 @@ Good morning com elástico ajoelhado | Good morning com elástico | Ajoelhado, e
 Kettlebell swing unilateral | Kettlebell swing | Balance o kettlebell com uma mão só, empurrando o quadril. | swing unilateral
 Kettlebell swing com halter | Kettlebell swing | Segure o halter por uma ponta e balance até a altura do peito. | swing halter
 Pull-through com elástico | Pull-through na polia | Elástico preso atrás, entre as pernas; estenda o quadril à frente. | pull through elastico
-Terra romeno com barra e pausa | Terra romeno com barra | Desça até abaixo dos joelhos, segure 2 segundos e suba. | romeno com pausa
 Terra romeno com halteres no banco (deficit) | Terra romeno com halteres | Em cima de um step, desça além dos pés. | romeno deficit
 Hiperextensão no banco 45° com foco em glúteo | Extensão lombar no banco romano | Pés virados para fora, arredonde levemente a coluna e suba contraindo o glúteo. | 45 graus gluteo
 
@@ -382,7 +363,6 @@ Hiperextensão no banco 45° com foco em glúteo | Extensão lombar no banco rom
 Elevação pélvica no Smith | Elevação pélvica com barra (hip thrust) | Costas no banco, barra guiada no quadril; eleve até alinhar o tronco. | hip thrust smith
 Elevação pélvica com halter | Elevação pélvica com barra (hip thrust) | Halter apoiado no quadril; eleve o quadril com as costas no banco. | hip thrust halter
 Elevação pélvica com elástico | Elevação pélvica com barra (hip thrust) | Elástico preso sobre o quadril; eleve e segure 1 segundo. | hip thrust elastico
-Elevação pélvica com pausa | Elevação pélvica com barra (hip thrust) | Segure 3 segundos em cima contraindo o glúteo. | hip thrust pausa
 Elevação pélvica com pés elevados | Ponte com pés elevados | Costas no banco e pés em outro banco; eleve o quadril. | hip thrust pes elevados
 Elevação pélvica no chão com barra (ponte com barra) | Ponte de glúteos | Deitado no chão, barra no quadril; eleve. | ponte com barra
 Elevação pélvica unilateral com halter | Elevação pélvica unilateral (hip thrust) | Uma perna, halter no quadril; eleve. | hip thrust unilateral halter
@@ -406,7 +386,6 @@ Cadeira abdutora com tronco inclinado à frente | Abdução na máquina (abdutor
 Abdução sentada com mini band | Abdução na máquina (abdutora sentada) | Sentado, mini band nos joelhos; abra os joelhos. | abducao sentada band
 Abdução em quatro apoios com mini band | Fire hydrant com elástico | Em quatro apoios, abra a perna para o lado contra o elástico. | abducao quatro apoios
 Concha com perna elevada (clamshell elevado) | Concha (clamshell) com elástico | Deitado de lado, pés elevados; abra o joelho de cima. | concha elevada
-Prancha lateral com abdução | Prancha lateral com elevação de perna | Em prancha lateral, eleve a perna de cima. | prancha lateral abducao
 Caminhada monstro para frente com mini band | Monster walk com mini band | Mini band nos joelhos ou tornozelos; ande à frente em diagonal mantendo a tensão. | monster walk frente
 Agachamento lateral com mini band (passo lateral agachado) | Caminhada lateral com mini band | Semi-agachado, dê passos para o lado sem soltar a tensão. | caminhada lateral agachada
 Abdução em pé com halter (no apoio) | Abdução de quadril em pé com caneleira | Apoiado em algo, halter encostado na lateral da coxa; eleve a perna. | abducao halter
@@ -430,7 +409,6 @@ Agachamento cossaco com halter | Agachamento cossaco | Halter à frente do peito
 Panturrilha no hack | Panturrilha em pé na máquina | Na máquina de hack, só a ponta dos pés na plataforma; suba e desça. | panturrilha hack
 Panturrilha no leg press horizontal | Panturrilha no leg press | Ponta dos pés na plataforma; empurre estendendo o tornozelo. | panturrilha leg horizontal
 Panturrilha unilateral no leg press | Panturrilha no leg press | Uma perna por vez na plataforma. | panturrilha leg unilateral
-Panturrilha em pé com pausa embaixo | Panturrilha em pé no degrau | No degrau, segure 2 segundos alongado embaixo e suba. | panturrilha pausa
 Panturrilha com pés para dentro | Panturrilha em pé na máquina | Pontas dos pés viradas para dentro; suba e desça. | panturrilha pe para dentro
 Panturrilha com pés para fora | Panturrilha em pé na máquina | Pontas dos pés viradas para fora; suba e desça. | panturrilha pe para fora
 Panturrilha em pé com kettlebell | Panturrilha unilateral em pé com halter | Kettlebell na mão, no degrau; suba na ponta do pé. | panturrilha kettlebell
@@ -493,8 +471,6 @@ Limpador de para-brisa pendurado | Toes to bar | Pendurado, pernas para cima, gi
 Limpador de para-brisa deitado | Rotação de quadril sentado (limpador de para-brisa) | Deitado, pernas para cima; desça para um lado e para o outro. | limpador deitado
 Woodchop com halter | Woodchop com elástico | Gire levando o halter de cima de um ombro até o quadril oposto. | lenhador halter
 Woodchop baixo para cima com medicine ball | Lift baixo para cima na polia | Leve a bola de perto do pé até acima do ombro oposto. | lenhador bola
-Mountain climber cruzado lento | Escalador cruzado (cross mountain climber) | Em prancha, leve o joelho ao cotovelo oposto devagar. | escalador cruzado lento
-Abdominal bicicleta com pausa | Abdominal bicicleta | Segure 2 segundos em cada lado com o cotovelo perto do joelho. | bicicleta lenta
 Landmine rotacional (rainbow) | Landmine press | Segure a ponta da barra acima da cabeça e leve de um lado do quadril para o outro. | landmine rotacao; arco iris
 
 @ Abdômen — Core
@@ -515,7 +491,6 @@ Body saw (serrote na prancha) | Prancha frontal | Em prancha com pés em discos,
 
 @ Cardio
 Cardio: bicicleta reclinada intervalada | Cardio: bicicleta horizontal | Alterne períodos fortes e leves na bicicleta horizontal. | bike horizontal hiit
-Cardio: remo contínuo | Remo ergômetro | Reme em ritmo constante e moderado; empurre com as pernas, depois puxe com os braços. | remo continuo
 Cardio: escada rolante (stairmaster) intervalado | Cardio: escada (simulador) | Alterne ritmos rápidos e lentos no simulador de escada. | stairmaster hiit
 Cardio: caminhada com caneleiras | Cardio: caminhada ao ar livre | Caminhada em ritmo moderado com caneleiras leves. | caminhada com caneleira
 Cardio: caminhada com colete de peso | Cardio: caminhada na esteira | Caminhada inclinada ou plana com colete de peso. | rucking; caminhada com colete
@@ -529,8 +504,6 @@ Cardio: ciclismo de rua | Cardio: bicicleta ergométrica | Pedal ao ar livre em 
 Cardio: elíptico sem braços | Cardio: elíptico (transport) | No elíptico, sem segurar nas alças, mantendo o tronco firme. | eliptico sem maos
 Cardio: esteira de costas (caminhada para trás) | Cardio: caminhada na esteira | Caminhe de costas na esteira em velocidade baixa, segurando nas laterais se precisar. | esteira de costas
 Cardio: jump intervalado (cama elástica) | Cardio: cama elástica (jump) | Alterne saltos fortes e leves na cama elástica. | jump hiit
-Cardio: tiros no remo | Cardio: remo intervalado | Tiros curtos e fortes no remo com pausas. | tiros remo
-Cardio: tiros na AirBike | Cardio: AirBike intervalada | Tiros máximos de 10 a 20 segundos com descanso. | tiros airbike
 Cardio: corrida em subida (tiros de ladeira) | Cardio: corrida intervalada (tiros na rua/pista) | Corra forte subindo uma ladeira e volte andando. | tiros de subida
 
 @ Funcional — Condicionamento
@@ -560,8 +533,6 @@ Salto vertical (contramovimento) | Agachamento com salto | Agache rápido e salt
 Arrancada com elástico (corrida resistida) | Sled push (empurrar trenó) | Elástico na cintura preso por um parceiro; corra à frente. | corrida resistida
 
 @ CrossFit — Kettlebell e halteres
-Kettlebell swing russo | Kettlebell swing | Balance o kettlebell até a altura do peito, empurrando o quadril. | swing russo
-Kettlebell goblet squat com pausa | Agachamento goblet com kettlebell | Desça, segure 2 segundos embaixo e suba. | goblet pausa
 Kettlebell windmill (moinho) | Levantamento turco (turkish get-up) | Kettlebell acima da cabeça, incline o tronco para o lado até a mão oposta tocar o pé. | windmill; moinho
 Kettlebell halo | Círculos de braço | Gire o kettlebell em volta da cabeça segurando pelas laterais. | halo
 Kettlebell push press | Push press | Pequeno agachamento e empurre o kettlebell acima da cabeça com ajuda das pernas. | push press kettlebell
@@ -575,9 +546,7 @@ Halter push jerk | Push jerk | Halteres nos ombros; empurre acima da cabeça com
 Devil press unilateral | Devil press | Com um halter, faça o burpee e leve o halter do chão até acima da cabeça. | devil press unilateral
 
 @ CrossFit — Ginástica
-Strict pull-up | Barra fixa pronada | Barra sem balanço, do braço estendido até o queixo acima da barra. | pull up estrito; barra estrita
 Strict toes to bar | Toes to bar | Pendurado e sem balanço, leve os pés até a barra. | toes to bar estrito
-Strict handstand push-up | Handstand push-up | Na parada de mão na parede, desça a cabeça ao chão e suba sem impulso. | hspu estrito
 Kipping handstand push-up | Handstand push-up | Use o impulso das pernas para subir na flexão em parada de mão. | hspu kipping
 Muscle-up na barra estrito | Bar muscle-up | Sem impulso, puxe e passe o peito por cima da barra. | muscle up estrito
 Pistol squat com kettlebell | Pistol squat | Agachamento em uma perna segurando o kettlebell à frente. | pistol com peso
@@ -597,7 +566,6 @@ Snatch balance | Overhead squat | Barra nas costas; empurre e entre embaixo dela
 Push press com barra atrás da nuca | Push press | Barra atrás da cabeça; dobre os joelhos e empurre acima da cabeça. | push press atras
 Split jerk atrás da nuca | Split jerk | Barra nas costas; empurre e caia com pernas afastadas à frente e atrás. | jerk atras
 Clean high pull | Clean pull | Puxe a barra do chão até o peito com cotovelos altos. | high pull
-Front squat com pausa | Agachamento frontal com barra | Agachamento frontal com 2 segundos de pausa embaixo. | front squat pausa
 Overhead squat com halter unilateral | Overhead squat | Um halter acima da cabeça; agache sem deixar o braço cair. | overhead squat halter
 
 @ Hyrox — Força e carregamento
@@ -609,7 +577,6 @@ Arremesso de saco de areia por cima do ombro | Sandbag clean | Levante o saco do
 Equilíbrio unipodal com olhos fechados | Equilíbrio unipodal | Em uma perna, feche os olhos e mantenha o equilíbrio. | equilibrio olhos fechados
 Equilíbrio unipodal na almofada | Equilíbrio unipodal | Em uma perna sobre a almofada instável. | equilibrio almofada
 Equilíbrio unipodal com passagem de bola | Equilíbrio unipodal | Em uma perna, passe uma bola de uma mão para a outra em volta do corpo. | equilibrio com bola
-Terra romeno unilateral sem peso (equilíbrio) | Terra romeno unilateral | Em uma perna, incline o tronco à frente com a outra perna indo para trás; volte. | avião; aviaozinho
 Agachamento unilateral no bosu | Agachamento no bosu | Em uma perna sobre o bosu; agache pouco e suba. | agachamento unilateral bosu
 Prancha com mãos no bosu | Prancha no bosu | Mãos no bosu virado; segure a prancha. | prancha bosu invertido
 
@@ -658,7 +625,6 @@ Mobilidade de ombro na parede (deslizar para cima) | Deslizamento na parede (wal
 
 @ Alongamento — Tronco e costas
 Alongamento lateral em pé | Espreguiçar em pé (braços acima) | Braços acima, incline o tronco para um lado e depois para o outro. | lateral em pe
-Alongamento de dorsal na barra | Dead hang (pendurado na barra) | Pendure-se relaxando os ombros e as costas. | dorsal pendurado
 Alongamento de lombar sentado (tronco à frente) | Alongamento de posteriores sentado | Sentado com pernas afastadas, incline o tronco à frente relaxando. | lombar sentado
 
 @ Alongamento — Ombros, braços e pescoço

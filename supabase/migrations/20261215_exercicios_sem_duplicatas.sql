@@ -1,0 +1,16 @@
+-- Fusão de exercícios 100% iguais (aplicada em 15/12/2026). Base geral: 1.202 -> 1.143.
+-- Regra: só junta o que é o MESMO exercício. Variações de aparelho, posição, pegada ou lado ficam
+-- (ex.: Leg press 45°, 45° unilateral, horizontal, articulado e vertical são exercícios diferentes).
+-- Para cada par (duplicado -> fica): block_items, set_logs, exercise_efforts e trainer_exercise_notes passam
+-- para o que fica; os apelidos também (o texto das fichas continua sendo reconhecido); o duplicado é apagado.
+--  • 22 genéricos antigos (ids 1–24) que repetiam um específico com o mesmo desenho:
+--    Supino reto -> Supino reto com barra; Leg press 45 -> Leg press 45°; Prancha -> Prancha frontal;
+--    Tríceps na polia com corda -> Tríceps pulley com corda; Cadeira abdutora -> Abdução na máquina (abdutora sentada);
+--    Agachamento livre -> Agachamento com barra nas costas; Panturrilha em pé -> Panturrilha em pé na máquina; etc.
+--    "Supino inclinado com halteres" existia duas vezes com o mesmo nome.
+--  • Air squat = Agachamento livre (peso do corpo); Wall ball (Hyrox) = Wall ball;
+--    Cardio: subida em rampa na esteira = Cardio: esteira (caminhada inclinada).
+--  • 34 dos novos que repetiam exercícios existentes ou só mudavam o jeito de executar
+--    (com pausa, lento, 21, parcial) — retirados também de tools/exercicios_novos.txt.
+-- Cadeira extensora e Mesa flexora ganharam o grupo detalhado. Apelidos antigos errados removidos
+-- ("voador" e "peck deck" apontavam para o crucifixo com halteres).
