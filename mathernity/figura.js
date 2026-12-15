@@ -153,7 +153,9 @@ const lerp = (a, b, k) => a + (b - a) * k;
 function mistura(A, B, k) {
   const o = { ...A };
   for (const key of new Set([...Object.keys(A), ...Object.keys(B)])) {
-    const a = A[key] ?? BASE[key], b = B[key] ?? BASE[key];
+    const base = (A.vista === 'frente' || B.vista === 'frente') ? BASE_F : BASE;
+    let a = A[key] ?? base[key], b = B[key] ?? base[key];
+    if (a === undefined) a = b; if (b === undefined) b = a; // chave só numa das poses: mantém o valor
     if (typeof a === 'number' && typeof b === 'number') o[key] = lerp(a, b, k);
     else if (Array.isArray(a) && Array.isArray(b)) o[key] = a.map((v, i) => lerp(v, b[i], k));
     else o[key] = k < 0.5 ? a : b;

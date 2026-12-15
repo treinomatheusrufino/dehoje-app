@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MATHERNITY — treinos seguros para cada semana da gestação</title>
+<meta name="description" content="Plano de exercícios da 1ª à 42ª semana para gestantes saudáveis: em casa, na academia ou misto, com zonas de frequência cardíaca, assoalho pélvico e relatório para o pré-natal.">
+<meta name="theme-color" content="#FBF7F5">
+<meta property="og:title" content="MATHERNITY — treinos seguros para cada semana da gestação">
+<meta property="og:description" content="Plano fechado, baseado nas diretrizes científicas mais recentes. Veja a demonstração.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  .lp { max-width: 980px; margin: 0 auto; padding: 0 20px 60px; }
+  .lp-top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+  .lp-top a.btn { width: auto; margin: 0; padding: 10px 16px; font-size: .9rem; }
+  .hero { display: grid; grid-template-columns: 1.2fr .8fr; gap: 24px; align-items: center; padding: 20px 0 30px; }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.9rem); color: var(--ernity); letter-spacing: -.02em; }
+  .hero h1 em { font-style: normal; color: var(--math); }
+  .hero p.lead { font-size: 1.1rem; color: var(--sub); max-width: 34em; }
+  .hero .ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .hero .ctas .btn { width: auto; margin: 0; }
+  .hero-fig { background: linear-gradient(160deg, #F7E8EC, #F1EDF8); border-radius: 28px; aspect-ratio: 1; display: grid; place-items: center; }
+  .hero-fig .ret { width: 78%; height: 78%; }
+  .hero-fig svg { width: 100%; height: 100%; }
+  .selos { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+  .selos li { background: #fff; border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 600; color: var(--ernity); box-shadow: var(--sombra); }
+  .blc { padding: 34px 0 6px; }
+  .blc > h2 { font-size: clamp(1.4rem, 3.5vw, 1.9rem); color: var(--ernity); text-align: center; margin-bottom: 18px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .item { background: #fff; border-radius: 20px; padding: 18px; box-shadow: var(--sombra); }
+  .item b.i { font-size: 1.6rem; display: block; margin-bottom: 4px; }
+  .item h3 { color: var(--ernity); }
+  .item p { color: var(--sub); font-size: .92rem; }
+  .passos { counter-reset: p; }
+  .passos .item h3::before { counter-increment: p; content: counter(p); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--math); color: #fff; font-size: .9rem; margin-right: 8px; }
+  .anims { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .anims { grid-template-columns: repeat(3, 1fr); } }
+  .anims figure { margin: 0; background: #fff; border-radius: 18px; padding: 8px; box-shadow: var(--sombra); text-align: center; }
+  .anims .ex-fig { width: 100%; aspect-ratio: 1; background: var(--blush2); border-radius: 14px; }
+  .anims figcaption { font-size: .8rem; font-weight: 600; color: var(--ernity); padding: 6px 2px 2px; }
+  .precos { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; align-items: stretch; }
+  .plano { background: #fff; border-radius: 22px; padding: 22px; box-shadow: var(--sombra); display: flex; flex-direction: column; }
+  .plano.dest { background: var(--ernity); color: #fff; }
+  .plano.dest .sub, .plano.dest li { color: #E9DDEB; }
+  .plano .selo { align-self: flex-start; background: var(--math); color: #fff; border-radius: 999px; padding: 3px 10px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .plano h3 { font-size: 1.15rem; margin-top: 8px; }
+  .valor { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 0; }
+  .valor small { font-size: .95rem; font-weight: 600; }
+  .plano ul { padding-left: 18px; margin: 10px 0 16px; font-size: .9rem; color: var(--sub); flex: 1; }
+  .plano .btn { margin: 0; text-align: center; text-decoration: none; }
+  .plano.dest .btn { background: var(--math); }
+  .ciencia { background: #fff; border-radius: 22px; padding: 20px; box-shadow: var(--sombra); }
+  .ciencia li { margin: 6px 0; font-size: .92rem; }
+  .lp-faq details { background: #fff; border-radius: 16px; padding: 14px 16px; margin: 8px 0; box-shadow: var(--sombra); }
+  .lp-faq summary { font-weight: 650; cursor: pointer; color: var(--ernity); }
+  .lp-faq p { color: var(--sub); font-size: .93rem; }
+  .final { text-align: center; background: linear-gradient(160deg, #F7E8EC, #F1EDF8); border-radius: 28px; padding: 30px 20px; margin-top: 34px; }
+  .final .btn { width: auto; display: inline-block; text-decoration: none; }
+  footer.lp-rod { text-align: center; font-size: .8rem; color: var(--sub); padding: 30px 0 10px; }
+  a.btn { text-decoration: none; display: inline-block; text-align: center; }
+  @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .hero-fig { max-width: 300px; margin: 0 auto; order: -1; } }
+</style>
+</head>
+<body>
+<div class="lp">
+  <header class="lp-top"><span class="logo" aria-label="MATHERNITY"><b>MATH</b><span>ERNITY</span></span><a class="btn sec" href="./?demo=1#hoje">Ver demonstração</a></header>
+
+  <section class="hero">
+    <div>
+      <h1>Treinos seguros para <em>cada semana</em> da sua gestação</h1>
+      <p class="lead">Um plano de exercícios da 1ª à 42ª semana, em casa, na academia ou misto, feito a partir das diretrizes científicas mais respeitadas do mundo. Você abre o app e o treino do dia já está pronto.</p>
+      <div class="ctas"><a class="btn" href="#precos">Quero o MATHERNITY</a><a class="btn sec" href="./?demo=1#hoje">Ver como funciona</a></div>
+      <ul class="selos"><li>ACOG 2020</li><li>OMS 2020</li><li>Diretriz Canadense 2019</li><li>Guia Brasileiro 2021</li></ul>
+    </div>
+    <div class="hero-fig"><div class="ret" id="heroFig"></div></div>
+  </section>
+
+  <section class="blc"><h2>Como funciona</h2>
+    <div class="grade passos">
+      <div class="item"><h3>Conte sobre você</h3><p>Semana da gestação, como você treinava antes e onde prefere treinar. Uma triagem de segurança confere se o plano é para você.</p></div>
+      <div class="item"><h3>Receba o plano da semana</h3><p>Domingo e sábado aeróbico, segunda, quarta e sexta força, terça e quinta core, respiração e assoalho pélvico.</p></div>
+      <div class="item"><h3>Treine e acompanhe</h3><p>Cada exercício com animação, ponto de atenção e sua zona de frequência cardíaca. Leve o relatório ao pré-natal.</p></div>
+    </div>
+  </section>
+
+  <section class="blc"><h2>Exercícios que você entende só de olhar</h2>
+    <div class="anims" id="anims"></div>
+  </section>
+
+  <section class="blc"><h2>O que vem no app</h2>
+    <div class="grade">
+      <div class="item"><b class="i">🗓️</b><h3>Plano fechado de 42 semanas</h3><p>Os mesmos treinos para todas com as mesmas escolhas. Nada de treino sorteado: tudo foi pensado para cada fase.</p></div>
+      <div class="item"><b class="i">🎚️</b><h3>Ajustado ao seu nível</h3><p>Quem nunca treinou começa leve. Quem já era ativa recebe mais volume. Corrida só para quem já corria.</p></div>
+      <div class="item"><b class="i">❤️</b><h3>Zonas de frequência cardíaca</h3><p>Calculadas com a sua idade e FC de repouso, junto com a escala de esforço e o teste da fala.</p></div>
+      <div class="item"><b class="i">🌸</b><h3>Assoalho pélvico em todos os treinos</h3><p>Ponto de atenção em cada exercício: respiração, ativação do assoalho e do abdômen, postura e escápulas.</p></div>
+      <div class="item"><b class="i">👶</b><h3>Seu bebê semana a semana</h3><p>Tamanho, peso e o que está acontecendo com vocês duas. Foto da barriga toda semana para guardar e enviar.</p></div>
+      <div class="item"><b class="i">⚖️</b><h3>Ganho de peso no ponto certo</h3><p>Curvas brasileiras da Caderneta da Gestante, com aviso quando o ganho sai do esperado.</p></div>
+      <div class="item"><b class="i">📋</b><h3>Relatório para o pré-natal</h3><p>Treinos feitos, minutos por semana, zonas de FC e peso em uma página para a obstetra ou a fisio.</p></div>
+      <div class="item"><b class="i">🔒</b><h3>Seus dados ficam com você</h3><p>Tudo salvo só no seu celular. Funciona sem internet depois de aberto a primeira vez.</p></div>
+    </div>
+  </section>
+
+  <section class="blc"><h2>Baseado em ciência</h2>
+    <div class="ciencia"><ul>
+      <li><b>ACOG (EUA), 2020:</b> exercício recomendado para gestantes sem contraindicações, combinando aeróbico e força.</li>
+      <li><b>OMS, 2020:</b> pelo menos 150 minutos por semana de atividade moderada.</li>
+      <li><b>Diretriz Canadense, 2019:</b> a única com faixas de frequência cardíaca para gestantes; base do cálculo das zonas.</li>
+      <li><b>Guia de Atividade Física para a População Brasileira, 2021</b> e curvas de ganho de peso da Caderneta da Gestante.</li>
+      <li>Revisões de 2023 a 2025 sobre treino de força e assoalho pélvico na gestação.</li>
+    </ul><p class="nota">O MATHERNITY é para gestantes saudáveis e não substitui o pré-natal. Mostre o plano à sua obstetra.</p></div>
+  </section>
+
+  <section class="blc" id="precos"><h2>Um preço justo para a gestação inteira</h2>
+    <div class="precos">
+      <div class="plano dest"><span class="selo">Mais escolhido</span><h3>Gestação completa</h3><p class="valor" id="vUnico"></p><p class="sub">pagamento único, até a 42ª semana</p>
+        <ul><li>Todas as semanas, do dia em que você entrar até o parto</li><li>Casa, academia ou misto, e pode trocar quando quiser</li><li>Zonas de FC, relatório para o pré-natal e fotos semanais</li></ul>
+        <a class="btn" id="bUnico" target="_blank" rel="noopener">Quero a gestação completa</a></div>
+      <div class="plano"><h3>Mensal</h3><p class="valor" id="vMensal"></p><p class="sub">cancele quando quiser</p>
+        <ul><li>Tudo o que o app tem</li><li>Bom para experimentar primeiro</li></ul>
+        <a class="btn sec" id="bMensal" target="_blank" rel="noopener">Quero o mensal</a></div>
+      <div class="plano"><h3>Para profissionais</h3><p class="sub">Personal, fisioterapeuta, obstetra ou clínica</p>
+        <ul><li>Indique para suas pacientes e alunas gestantes</li><li>Condição especial para grupos e parcerias</li><li>Treinadores do DE HOJE: fale conosco sobre o acesso das suas alunas</li></ul>
+        <a class="btn sec" id="bPro" target="_blank" rel="noopener">Quero ser parceiro</a></div>
+    </div>
+    <p class="nota centro">Pagamento por Pix ou cartão. Não gostou nos primeiros 7 dias? Devolvemos o valor.</p>
+  </section>
+
+  <section class="blc lp-faq"><h2>Perguntas frequentes</h2>
+    <details><summary>Posso começar em qualquer semana?</summary><p>Pode. O app calcula a sua semana e começa dali. Quem nunca treinou começa com volume leve, como recomendam as diretrizes.</p></details>
+    <details><summary>Preciso de academia?</summary><p>Não. O plano em casa usa cadeira, garrafas de água, tapete, elástico e miniband. Se treinar na academia, escolha "Academia" ou "Misto".</p></details>
+    <details><summary>O app substitui a orientação médica?</summary><p>Não. Ele é para gestantes saudáveis, liberadas para se exercitar. A triagem do cadastro mostra quando é preciso falar com o médico antes, e o relatório ajuda a levar as informações para a consulta.</p></details>
+    <details><summary>Funciona no iPhone e no Android?</summary><p>Sim. É só abrir o link no navegador e colocar o ícone na tela de início. Não precisa baixar nada da loja.</p></details>
+    <details><summary>Meus dados e fotos ficam onde?</summary><p>Só no seu celular. Nada é enviado para servidores.</p></details>
+    <details><summary>E depois do parto?</summary><p>O plano vai até a 42ª semana. O pós-parto está nos nossos próximos passos.</p></details>
+  </section>
+
+  <section class="final"><h2>Comece hoje, no seu ritmo</h2><p class="sub">Veja a demonstração com uma gestante fictícia e mude a semana de 1 a 42.</p>
+    <a class="btn" href="./?demo=1#hoje">Abrir a demonstração</a></section>
+
+  <footer class="lp-rod">MATHERNITY, de Matheus Rufino Treinamento · Presidente Prudente/SP · Não substitui o acompanhamento pré-natal.</footer>
+</div>
+
+<script type="module">
+import { animar, RETRATO } from './figura.js';
+import { EX } from './exercicios.js';
+
+// ---- preços e contato: mude aqui ----
+const WA = '5518997577794';
+const PRECO = { unico: 'R$ 89,90', mensal: 'R$ 19,90' };
+// Links de pagamento (Mercado Pago, Asaas…). Vazio = abre o WhatsApp com a mensagem pronta.
+const PAGAMENTO = { unico: '', mensal: '' };
+
+const $ = id => document.getElementById(id);
+const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
+$('vUnico').textContent = PRECO.unico;
+$('vMensal').innerHTML = `${PRECO.mensal} <small>/mês</small>`;
+$('bUnico').href = PAGAMENTO.unico || wa(`Olá! Quero o MATHERNITY, plano gestação completa (${PRECO.unico}).`);
+$('bMensal').href = PAGAMENTO.mensal || wa(`Olá! Quero o MATHERNITY, plano mensal (${PRECO.mensal} por mês).`);
+$('bPro').href = wa('Olá! Sou profissional de saúde/educação física e quero saber da parceria com o MATHERNITY para minhas alunas ou pacientes gestantes.');
+
+animar($('heroFig'), RETRATO, 26);
+const lista = [['agach_sumo', 'Agachamento sumô'], ['bird_dog', 'Perdigueiro'], ['concha', 'Concha'], ['pull_apart', 'Abertura com elástico'], ['prancha_lateral', 'Prancha lateral'], ['cadeira_abdutora', 'Cadeira abdutora']];
+$('anims').innerHTML = lista.map(([id, n]) => `<figure><div class="ex-fig" data-id="${id}"></div><figcaption>${n}</figcaption></figure>`).join('');
+const io = new IntersectionObserver(es => es.forEach(e => { const el = e.target; if (e.isIntersecting && !el._p) el._p = animar(el, EX[el.dataset.id].anim, 28); else if (!e.isIntersecting && el._p) { el._p(); el._p = null; } }), { rootMargin: '80px' });
+document.querySelectorAll('.anims .ex-fig').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

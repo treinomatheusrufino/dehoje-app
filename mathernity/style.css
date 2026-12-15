@@ -241,3 +241,6 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
   body, .rel { background: #fff !important; padding: 0; }
   .rel-t { font-size: 9pt; } .rel section { break-inside: avoid; }
 }
+.instalar { position: relative; background: linear-gradient(160deg, #F7E8EC, #F1EDF8); }
+.instalar h3 { padding-right: 26px; }
+.x-mini { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 1.3rem; color: var(--sub); cursor: pointer; line-height: 1; }

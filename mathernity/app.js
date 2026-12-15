@@ -241,6 +241,17 @@ function cardBebe(s) {
     <div class="duo"><div><span>Bebê</span><p>${esc(bebe)}</p></div><div><span>Você</span><p>${esc(mae)}</p></div></div></section>`;
 }
 
+// instalar na tela de início (iPhone: instruções; Android/Chrome: botão do próprio navegador)
+let pedidoInstalar = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; });
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function cardInstalar() {
+  if (instalado() || DB.ult.semInstalar) return '';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<section class="card instalar"><button class="x-mini" id="inx" aria-label="Não mostrar de novo">×</button><h3>📲 Coloque o MATHERNITY na tela de início</h3>
+    ${ios ? '<p>No Safari, toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>. Assim o app abre como um aplicativo e os lembretes funcionam melhor.</p>'
+      : `<p>Abre como um aplicativo, funciona sem internet e os lembretes chegam melhor.</p><button class="btn sec" id="ins">Instalar</button><p class="nota">Se o botão não funcionar: menu do navegador (⋮) → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>`}</section>`;
+}
 let diaVer = null; // dia escolhido nos botões (null = hoje)
 function telaHoje() {
   if (bloqueado()) return telaBloqueio();
@@ -258,6 +269,7 @@ function telaHoje() {
       ${(() => { const c = calcularZonas(P()); if (!c) return `<p class="meta nv">❤️ <a href="#perfil">Informe sua FC de repouso</a> para ver sua zona de treino.</p>`; const z = c.zonas[dia === 2 || dia === 4 ? 0 : 1]; return `<p class="meta nv">❤️ Zona do dia: <b>${z.nome.split(' · ')[1]}, ${z.id === 1 ? 'até ' + z.max : z.min + '–' + z.max} bpm</b></p>`; })()}
       <button class="btn bloco" id="bt_treino">${feito ? 'Feito ✓ · ver de novo' : 'Começar'}</button></section>
     ${temFoto ? '' : `<section class="card foto-conv"><div class="ic-foto">${icone('diario')}</div><div><h3>Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s}. Uma foto por semana vira uma linda linha do tempo.</p><button class="lnk" id="bt_foto">Tirar a foto da semana ${s} →</button></div></section>`}
+    ${cardInstalar()}
     ${cardBebe(s)}
     ${s >= 14 && pesoSem == null ? `<section class="card"><p class="tag">Peso da semana</p><p>Anote seu peso desta semana para acompanhar o ganho recomendado.</p><button class="lnk" id="bt_peso">Anotar peso →</button></section>` : ''}
     ${avisoPeso(s)}
@@ -272,6 +284,8 @@ function telaHoje() {
   $('#bt_foto') && ($('#bt_foto').onclick = () => tirarFoto(s));
   $('#bt_peso') && ($('#bt_peso').onclick = () => anotarPeso(s));
   $('#bt_pare').onclick = mostrarPare;
+  $('#inx') && ($('#inx').onclick = () => { DB.ult.semInstalar = true; salvar(); $('.instalar').remove(); });
+  $('#ins') && ($('#ins').onclick = async () => { if (pedidoInstalar) { pedidoInstalar.prompt(); await pedidoInstalar.userChoice.catch(() => { }); pedidoInstalar = null; } else toast('Use o menu do navegador (⋮) e toque em "Instalar app" ou "Adicionar à tela inicial".'); });
   saudarNotificacao();
 }
 
@@ -497,6 +511,7 @@ function telaPerfil() {
       <p class="nota">${COMO_MEDIR_FC}</p>
       ${quadroZonas(2)}
       <p class="nota">Cálculo pelo método de Karvonen (FC de reserva), como na Diretriz Canadense de 2019: intensidade moderada = 40 a 59% da FC de reserva; FC máxima estimada = 220 − idade. Na gestação a FC varia mais que o normal (ACOG 2020): use as zonas junto com a escala de esforço e o teste da fala; se discordarem, siga o mais leve. Se você toma remédio que altera os batimentos (por exemplo, betabloqueador), siga só o teste da fala e a orientação médica.</p></section>
+    <section class="card"><h3>💌 Indique para uma amiga gestante</h3><p>Conhece alguém esperando bebê? Envie o MATHERNITY para ela.</p><button class="btn sec" id="pind">Enviar indicação</button></section>
     <section class="card"><h3>Modalidade do treino</h3><div class="opcoes">${MODALIDADES.map(m => `<button class="op ${p.modalidade === m.id ? 'on' : ''}" data-m="${m.id}"><b>${m.nome}</b><span>${m.desc}</span></button>`).join('')}</div></section>
     ${p.triagem?.length ? `<section class="card alerta"><h3>Liberação médica</h3><p>Você marcou ${p.triagem.length} condição(ões) na triagem.</p><label class="chk forte"><input type="checkbox" id="plib" ${p.liberada ? 'checked' : ''}> Meu médico ou obstetra avaliou e liberou os exercícios</label></section>` : ''}
     <section class="card"><h3>Notificações e lembretes</h3><p>Notificações: <b>${notif}</b></p>
@@ -509,6 +524,8 @@ function telaPerfil() {
       <button class="btn sec" id="px">Baixar cópia dos meus dados</button> <button class="btn sec perigo" id="pa">Apagar tudo</button></section>
     <p class="nota centro">MATHERNITY ${VERSAO} · não substitui o acompanhamento pré-natal.</p>`);
   $('#pe').onclick = () => cadastro(true);
+  $('#pind').onclick = async () => { const url = new URL('conheca.html', location.href.split('#')[0].split('?')[0]).href + '?origem=indicacao', txt = `Estou usando o MATHERNITY, um app de treinos para cada semana da gestação, baseado nas diretrizes científicas. Dá uma olhada: ${url}`;
+    if (navigator.share) { try { await navigator.share({ title: 'MATHERNITY', text: txt }); } catch { } } else window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener'); };
   $('#pfs').onclick = () => { const v = +$('#pfc').value; if (!(v >= 40 && v <= 120)) return toast('Digite um valor entre 40 e 120 batimentos por minuto.'); p.fcRep = v; p.fcRepData = iso(hoje0()); salvar(); toast('Zonas de frequência cardíaca atualizadas em todos os exercícios.'); telaPerfil(); $('#cfc').scrollIntoView(); };
   $$('[data-m]').forEach(b => b.onclick = () => { p.modalidade = b.dataset.m; salvar(); toast('Modalidade alterada. Os treinos já foram atualizados.'); telaPerfil(); });
   $('#plib') && ($('#plib').onchange = e => { p.liberada = e.target.checked; salvar(); toast(p.liberada ? 'Plano liberado.' : 'Plano bloqueado até a liberação.'); });
