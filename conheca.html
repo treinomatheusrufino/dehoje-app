@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DE HOJE — app de treinos para personal trainers</title>
-<meta name="description" content="Cole a ficha que você já usa. O DE HOJE separa em Treino A, B, C, reconhece mais de 500 exercícios e entrega no celular do aluno com desenho, cronômetro e registro de carga. R$ 39,90 por mês.">
+<meta name="description" content="Cole a ficha que você já usa. O DE HOJE separa em Treino A, B, C, reconhece mais de 1.100 exercícios e entrega no celular do aluno com desenho, cronômetro e registro de carga. R$ 39,90 por mês.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="DE HOJE — cole a ficha, seu aluno recebe o treino pronto">
-<meta property="og:description" content="Mais de 500 exercícios desenhados, cronômetro de descanso, registro de carga e aviso no seu WhatsApp. Teste grátis.">
+<meta property="og:description" content="Mais de 570 exercícios desenhados, cronômetro de descanso, registro de carga e aviso no seu WhatsApp. Teste grátis.">
 <meta property="og:image" content="https://treinomatheusrufino.github.io/dehoje-app/og.png">
 <meta property="og:url" content="https://treinomatheusrufino.github.io/dehoje-app/conheca.html">
 <meta name="twitter:card" content="summary_large_image">
@@ -110,6 +110,12 @@ h2{font-stretch:112%;font-weight:850;font-size:clamp(26px,3.4vw,38px);line-heigh
 .valor li{margin:4px 0}
 .valor .btn{width:100%}
 .anual{margin-top:14px;font-size:15px;color:#C9D2E3}
+.fundador{margin-top:14px;padding:12px 14px;border-radius:14px;background:#0F6B33;color:#fff;font-size:15px}
+.gest{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:#FBF1F3;border-radius:22px;padding:22px 24px}
+.gest .ic{font-size:40px}
+.gest h2{margin:0 0 6px}
+.gest p{margin:0;color:var(--cinza)}
+@media (max-width:720px){.gest{grid-template-columns:1fr}}
 .planos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .btn.s2{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #3A4A6B;font-size:15px;min-height:46px;padding:0 10px}
 .btn.s2:hover{box-shadow:inset 0 0 0 2px #fff}
@@ -155,7 +161,7 @@ footer{border-top:1px solid var(--linha);padding:28px 0 40px;color:var(--cinza);
     <div class="hero">
       <div>
         <h1>Cole a ficha. Seu aluno recebe o treino pronto.</h1>
-        <p class="sub">O DE HOJE separa a ficha em Treino A, B e C, reconhece mais de 500 exercícios e entrega tudo no celular do aluno, com desenho de cada movimento, cronômetro de descanso e registro de carga.</p>
+        <p class="sub">O DE HOJE separa a ficha em Treino A, B e C, reconhece mais de 1.100 exercícios e entrega tudo no celular do aluno, com desenho de cada movimento, cronômetro de descanso e registro de carga.</p>
         <div class="btns">
           <a class="btn p" href="#testar">Testar grátis</a>
           <a class="btn s" href="#preco">Ver preço</a>
@@ -212,7 +218,7 @@ footer{border-top:1px solid var(--linha);padding:28px 0 40px;color:var(--cinza);
     </section>
 
     <section>
-      <h2>532 exercícios já desenhados</h2>
+      <h2>Mais de 570 exercícios desenhados</h2>
       <div class="faixa" aria-hidden="true">
         <img src="exercicios/14-hyrox/sled-push-empurrar-treno.svg" alt="" loading="lazy">
         <img src="exercicios/13-crossfit/wall-ball.svg" alt="" loading="lazy">
@@ -248,14 +254,23 @@ footer{border-top:1px solid var(--linha);padding:28px 0 40px;color:var(--cinza);
           <ul>
             <li>Alunos ilimitados</li>
             <li>Ficha colada separada automaticamente</li>
-            <li>532 exercícios desenhados</li>
+            <li>Mais de 1.100 exercícios reconhecidos, 570 com desenho</li>
             <li>Feedback automático no WhatsApp</li>
             <li>Sua marca no app do aluno</li>
           </ul>
           <a class="btn p" href="#testar">Testar grátis</a>
           <div class="planos"><a class="btn s2" id="assMensal" href="#" target="_blank" rel="noopener">Assinar mensal</a><a class="btn s2" id="assAnual" href="#" target="_blank" rel="noopener">Assinar anual</a></div>
-          <p class="anual">Plano anual: R$ 399,90 por ano, economia de R$ 78,90 (quase dois meses de graça).</p>
+          <p class="anual">Plano anual: R$ 399,90 por ano (equivale a R$ 33,33 por mês), economia de R$ 78,90: quase dois meses de graça.</p>
+          <p class="fundador" id="fundador" hidden></p>
         </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="gest">
+        <div class="ic" aria-hidden="true">🤰</div>
+        <div><h2>Tem alunas gestantes?</h2><p>Conheça o MATHERNITY, do mesmo criador: um plano de treinos da 1ª à 42ª semana, com zonas de frequência cardíaca, assoalho pélvico e relatório para o pré-natal.</p></div>
+        <a class="btn s" href="mathernity/conheca.html?origem=dehoje">Conhecer o MATHERNITY</a>
       </div>
     </section>
 
@@ -296,8 +311,11 @@ const $ = id => document.getElementById(id);
 const WA = '5518997577794';
 // Links de pagamento: cole aqui o link do Mercado Pago (ou outro) de cada plano. Vazio = abre o WhatsApp com o plano escolhido.
 const PAGAMENTO = { mensal: '', anual: '' };
+// Preço de fundador (docs/PLANO-2027.md): ativo = true mostra a oferta e muda a mensagem do botão mensal.
+const FUNDADOR = { ativo: false, preco: 'R$ 29,90', vagas: 20 };
+if (FUNDADOR.ativo) { const f = $('fundador'); f.hidden = false; f.innerHTML = `🎖️ <b>Preço de fundador: ${FUNDADOR.preco} por mês</b>, travado enquanto a assinatura estiver ativa. Só para os ${FUNDADOR.vagas} primeiros treinadores.`; }
 const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
-$('assMensal').href = PAGAMENTO.mensal || wa('Olá! Quero assinar o DE HOJE no plano mensal (R$ 39,90 por mês).');
+$('assMensal').href = PAGAMENTO.mensal || wa(FUNDADOR.ativo ? `Olá! Quero uma vaga de fundador do DE HOJE (${FUNDADOR.preco} por mês).` : 'Olá! Quero assinar o DE HOJE no plano mensal (R$ 39,90 por mês).');
 $('assAnual').href = PAGAMENTO.anual || wa('Olá! Quero assinar o DE HOJE no plano anual (R$ 399,90 por ano).');
 const origem = new URLSearchParams(location.search).get('origem') || document.referrer.replace(/^https?:\/\//, '').split('/')[0] || 'direto';
 $('f').addEventListener('submit', async e => {
