@@ -1228,7 +1228,7 @@ async function studentView(token, preview = false) {
     // próxima aula em destaque no topo da tela inicial
     const p0 = prox[0];
     if (px) px.innerHTML = `<div class="wcard ag-prox"><small class=muted>📅 Sua próxima aula</small><b>${quando(new Date(p0.inicio))}</b>${p0.local ? `<small class=muted>${esc(p0.local)}</small>` : ''}<div>${tagDe(p0)}</div>${botoes(p0, true)}${BR.phone ? '<small class=muted>Ao tocar, o WhatsApp do seu treinador abre com a mensagem pronta.</small>' : ''}</div>`;
-    box.innerHTML = `<div class="wcard ag-aluno"><b>📅 Minhas aulas</b>${prox.map(a => `<div class=ag-al data-id=${a.id}><div><b>${quando(new Date(a.inicio))}</b>${a.local ? `<small class=muted> · ${esc(a.local)}</small>` : ''}<br>${tagDe(a)}</div>${botoes(a, false)}</div>`).join('')}<div class=ag-push id=agPush></div></div>`;
+    box.innerHTML = `<div class="wcard ag-aluno"><b>📅 Minhas aulas</b>${prox.map(a => `<div class=ag-al data-id=${a.id}><div><b>${quando(new Date(a.inicio))}</b>${a.local ? `<small class=muted> · ${esc(a.local)}</small>` : ''}<br>${tagDe(a)}</div>${botoes(a, false)}</div>`).join('')}<button class="sm ag-per" data-per>🏖️ Desmarcar um período (férias, viagem…)</button><div class=ag-push id=agPush></div></div>`;
     lembretes();
     // um toque: abre o WhatsApp do treinador com a mensagem e já registra no app
     const acao = async (id, act, btn) => { const a = prox.find(x => x.id === id), nome = P.student.name.split(' ')[0], q = quando(new Date(a.inicio));
@@ -1237,6 +1237,28 @@ async function studentView(token, preview = false) {
       const r = await sb.rpc('student_agenda_set', { p_token: token, p_id: id, p_action: act, p_note: null });
       if (r.error) { if (btn) btn.disabled = false; return alert(ptErr(r.error.message)); }
       toast(act === 'confirmar' ? 'Aula confirmada ✓' : 'Aula desmarcada'); sb.functions.invoke('agenda-aviso', { body: { token, id } }).catch(() => {}); minhasAulas(); };
+    // desmarcar todas as aulas de um período (férias, viagem…)
+    box.querySelector('[data-per]').onclick = () => { const hoje = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, br = v => v.split('-').reverse().slice(0, 2).join('/') + '/' + v.slice(0, 4);
+      const d = mdl(`<h3>🏖️ Desmarcar um período</h3><p class=muted>Escolha os dias em que você não vai treinar. Todas as aulas desse período serão desmarcadas e seu treinador fica sabendo.</p>
+        <div class=mgrid><label>Primeiro dia fora<input type=date id=pd1 min=${iso(hoje)} value=${iso(hoje)}></label><label>Último dia fora<input type=date id=pd2 min=${iso(hoje)}></label></div>
+        <label class=muted>Motivo</label><div class=ag-mots>${['Férias', 'Viagem', 'Saúde', 'Trabalho', 'Outro'].map((m, i) => `<button type=button class="sm${i ? '' : ' on'}" data-mo="${m}">${m}</button>`).join('')}</div>
+        <input id=pdn placeholder="Detalhe (opcional)" maxlength=200><p id=pdc class=muted></p><p id=pdm class=err></p>
+        <button class="p danger" id=pdok>Desmarcar aulas do período</button> <button id=pdx>Cancelar</button>`);
+      let mot = 'Férias'; const q = sel => d.querySelector(sel);
+      const conta = () => { const a = q('#pd1').value, b = q('#pd2').value; if (!a || !b || b < a) return q('#pdc').textContent = '';
+        const ini = new Date(a + 'T00:00:00'), fim = new Date(b + 'T00:00:00'); fim.setDate(fim.getDate() + 1);
+        const n = lista.filter(x => { const t = new Date(x.inicio); return t >= ini && t < fim && t.getTime() > Date.now() && x.status !== 'realizada'; }).length, longe = fim - Date.now() > 44 * 864e5;
+        q('#pdc').innerHTML = n ? `<b>${n}${longe ? ' ou mais' : ''}</b> aula${n === 1 && !longe ? '' : 's'} nesse período.` : longe ? 'As aulas desse período serão desmarcadas.' : 'Nenhuma aula marcada nesse período.'; };
+      q('#pd1').onchange = () => { q('#pd2').min = q('#pd1').value; conta(); }; q('#pd2').onchange = conta;
+      d.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { mot = b.dataset.mo; d.querySelectorAll('[data-mo]').forEach(x => x.classList.toggle('on', x === b)); });
+      q('#pdx').onclick = d.close;
+      q('#pdok').onclick = async () => { const a = q('#pd1').value, b = q('#pd2').value; if (!a || !b) return q('#pdm').textContent = 'Escolha o primeiro e o último dia.'; if (b < a) return q('#pdm').textContent = 'O último dia precisa ser depois do primeiro.';
+        const ini = new Date(a + 'T00:00:00'), fim = new Date(b + 'T00:00:00'); fim.setDate(fim.getDate() + 1);
+        const det = q('#pdn').value.trim(), nota = `${mot} de ${br(a).slice(0, 5)} a ${br(b).slice(0, 5)}${det ? ' · ' + det : ''}`;
+        if (BR.phone) abreZap(BR.phone, `Olá! Aqui é ${P.student.name.split(' ')[0]}. Não vou treinar de ${br(a)} a ${br(b)} (${mot.toLowerCase()}${det ? ': ' + det : ''}). Desmarquei as aulas desse período pelo app.`);
+        q('#pdok').disabled = true; const r = await sb.rpc('student_agenda_period', { p_token: token, p_from: ini.toISOString(), p_to: fim.toISOString(), p_note: nota });
+        if (r.error) { q('#pdok').disabled = false; return q('#pdm').textContent = ptErr(r.error.message); }
+        d.close(); const n = r.data?.aulas || 0; toast(n ? `${n} aula${n === 1 ? '' : 's'} desmarcada${n === 1 ? '' : 's'} ✓` : 'Nenhuma aula nesse período'); minhasAulas(); }; };
     [box, px].forEach(el => { if (!el) return; el.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => acao(b.dataset.cf, 'confirmar', b)); el.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => acao(b.dataset.ds, 'desmarcar', b)); });
   };
 
