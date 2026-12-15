@@ -1,0 +1,430 @@
+// Gestar — app de treinos para gestantes saudáveis. Tudo fica salvo só no aparelho.
+import { EX } from './exercicios.js';
+import { animar, svgEstatico, RETRATO } from './figura.js';
+import { NIVEIS, MODALIDADES, DIAS, FASES, fase, treinoDoDia, semanaToda, podeCorrer } from './plano.js';
+import { SEMANAS, semanaInfo, trimestre, IMC_CAT, catIMC, faixaGanho, TRIAGEM, PARE, REGRAS_OURO, AVISOS, FAQ, REFERENCIAS } from './conteudo.js';
+
+const VERSAO = '1.0.0';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DIA_MS = 864e5;
+const hoje0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const deIso = s => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+const fmtData = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+const kg = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// ---------- armazenamento ----------
+const CHAVE = 'gestar.v1';
+let DB = { perfil: null, pesos: {}, feitos: {}, fotos: {}, avisos: { agua: true, levantar: true, saudacao: true }, ult: {} };
+try { DB = { ...DB, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch { }
+const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(DB));
+
+const idb = () => new Promise((ok, erro) => { const r = indexedDB.open('gestar', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+const fotoOp = async (modo, fn) => { const db = await idb(); return new Promise((ok, erro) => { const tx = db.transaction('fotos', modo); const st = tx.objectStore('fotos'); const r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => erro(tx.error); }); };
+const fotoGet = s => fotoOp('readonly', st => st.get(s));
+const fotoPut = (s, blob) => fotoOp('readwrite', st => st.put(blob, s));
+const fotoDel = s => fotoOp('readwrite', st => st.delete(s));
+
+// ---------- gestação ----------
+const P = () => DB.perfil;
+function idadeGest(d = hoje0()) {
+  const dias = Math.round((d - deIso(P().dum)) / DIA_MS);
+  return { dias, sem: Math.floor(dias / 7), d: dias % 7, atual: Math.max(1, Math.min(42, Math.floor(dias / 7) + 1)) };
+}
+const dpp = () => new Date(deIso(P().dum).getTime() + 280 * DIA_MS);
+const bebeFrase = () => {
+  const p = P(), n = (p.bebe || '').trim();
+  if (!n) return 'você e seu bebê';
+  return p.sexo === 'f' ? `você e sua filha ${n}` : p.sexo === 'm' ? `você e seu filho ${n}` : `você e ${n}`;
+};
+const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const primeiroNome = () => (P().nome || '').trim().split(/\s+/)[0] || '';
+const mensagemDia = () => `${saudacao()}, ${primeiroNome()}! Como estão ${bebeFrase()}? Vamos fazer algo por vocês hoje?`;
+const bloqueado = () => P().triagem?.length && !P().liberada;
+
+// ---------- interface base ----------
+const app = $('#app');
+let pararAnims = [];
+const limparAnims = () => { pararAnims.forEach(f => f()); pararAnims = []; };
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('on'), 10); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 3200); }
+function modal(html, aoMontar) {
+  const d = document.createElement('div'); d.className = 'mdl'; d.innerHTML = `<div class="mdl-c" role="dialog" aria-modal="true"><button class="x" aria-label="Fechar">×</button>${html}</div>`;
+  document.body.appendChild(d); const fechar = () => { d.remove(); (d._parar || (() => { }))(); };
+  d.querySelector('.x').onclick = fechar; d.onclick = e => { if (e.target === d) fechar(); };
+  aoMontar && aoMontar(d.firstChild, fechar, d); return fechar;
+}
+const ABAS = [['hoje', '🏠', 'Hoje'], ['semana', '📅', 'Semana'], ['diario', '📸', 'Diário'], ['duvidas', '💬', 'Dúvidas'], ['perfil', '👤', 'Perfil']];
+function moldura(aba, corpo) {
+  limparAnims(); window.scrollTo(0, 0);
+  app.innerHTML = `<main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, i, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}"><span>${i}</span>${n}</a>`).join('')}</nav>`;
+}
+function animarVisiveis(raiz = app) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const el = e.target;
+    if (e.isIntersecting && !el._parar) el._parar = animar(el, el._anim, el._sem);
+    else if (!e.isIntersecting && el._parar) { el._parar(); el._parar = null; }
+  }), { rootMargin: '60px' });
+  $$('[data-anim]', raiz).forEach(el => { const id = el.dataset.anim; el._anim = id === 'retrato' ? RETRATO : EX[id].anim; el._sem = +el.dataset.sem; el.innerHTML = svgEstatico(el._anim, el._sem); io.observe(el); });
+  const parar = () => { io.disconnect(); $$('[data-anim]', raiz).forEach(el => { el._parar && el._parar(); el._parar = null; }); };
+  pararAnims.push(parar); return parar;
+}
+
+// feto desenhado, do tamanho proporcional à semana
+function feto(s) {
+  const [, cm] = semanaInfo(s); const k = Math.max(0.18, Math.min(1, (s < 20 ? cm * 1.6 : cm) / 52));
+  return `<svg viewBox="0 0 100 100" class="feto" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#FDE7EF"/><g transform="translate(50 52) scale(${k.toFixed(2)}) translate(-50 -52)">
+  <ellipse cx="54" cy="60" rx="22" ry="26" fill="#F5C2A5"/><circle cx="42" cy="34" r="18" fill="#F5C2A5"/><path d="M36 38q4 4 9 0" stroke="#B96E5A" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M33 31q3-2 6 0" stroke="#B96E5A" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="58" rx="7" ry="5" fill="#EDB194"/><ellipse cx="60" cy="80" rx="13" ry="6" fill="#EDB194"/><path d="M54 30q14-16 20 4" stroke="#F5C2A5" stroke-width="5" fill="none" stroke-linecap="round"/></g></svg>`;
+}
+const tamanhoTxt = s => { const [, cm, g] = semanaInfo(s); if (!cm) return 'Ainda sem bebê'; return `${cm < 1 ? cm.toLocaleString('pt-BR') : cm.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} cm${g ? ' · ' + (g >= 1000 ? (g / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' kg' : g + ' g') : ' · menos de 1 g'}`; };
+
+// ---------- cadastro / anamnese ----------
+function cadastro(editar = false) {
+  limparAnims();
+  const p = editar ? { ...P() } : { nivel: null, modalidade: 'casa', triagem: [], sexo: '' };
+  let passo = 0;
+  const passos = [
+    () => `<div class="boas"><div class="ret" data-anim="retrato" data-sem="24"></div><h1>Gestar</h1><p class="sub">Treinos para uma gestação ativa, semana a semana, da 1ª à 42ª semana.</p>
+      <div class="card info"><b>Antes de começar</b><p>Este plano é para gestantes saudáveis, sem contraindicações. Ele não substitui o pré-natal: mostre-o ao seu médico ou obstetra.</p><p>Seus dados e fotos ficam salvos só neste aparelho.</p></div></div>`,
+    () => `<h2>Seus dados</h2>
+      <label>Seu nome<input id="f_nome" autocomplete="given-name" value="${esc(p.nome || '')}" placeholder="Ex.: Gabriela"></label>
+      <label>Data de nascimento<input id="f_nasc" type="date" value="${esc(p.nasc || '')}"></label>
+      <fieldset><legend>Como você quer informar a gestação?</legend>
+        <div class="seg" id="f_modo">${[['dum', 'Última menstruação'], ['dpp', 'Data provável do parto'], ['sem', 'Semanas pelo ultrassom']].map(([k, t]) => `<button type="button" data-k="${k}" class="${(p.modo || 'dum') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div id="f_modoC"></div></fieldset>
+      <div class="lin"><label>Altura (cm)<input id="f_alt" type="number" inputmode="numeric" min="120" max="220" value="${esc(p.altura || '')}"></label>
+      <label>Peso antes da gestação (kg)<input id="f_peso" type="number" inputmode="decimal" step="0.1" min="30" max="250" value="${esc(p.pesoPre || '')}"></label></div>
+      <label class="chk"><input type="checkbox" id="f_primeira" ${p.primeira ? 'checked' : ''}> É minha primeira gestação</label>`,
+    () => `<h2>Anamnese: seu nível de atividade</h2><p class="sub">Antes de engravidar, como você era?</p>
+      <div class="opcoes" id="f_nivel">${NIVEIS.map(n => `<button type="button" data-v="${n.id}" class="op ${p.nivel === n.id ? 'on' : ''}"><b>${n.nome}</b><span>${n.desc}</span></button>`).join('')}</div>
+      <div id="f_corriaC"></div>
+      <h3>Onde você prefere treinar?</h3>
+      <div class="opcoes" id="f_mod">${MODALIDADES.map(m => `<button type="button" data-v="${m.id}" class="op ${p.modalidade === m.id ? 'on' : ''}"><b>${m.nome}</b><span>${m.desc}</span></button>`).join('')}</div>
+      <p class="nota">Todos os planos têm o mesmo ritmo semanal: domingo aeróbico; segunda, quarta e sexta força; terça e quinta core, respiração e assoalho pélvico; sábado aeróbico leve e alongamento.</p>`,
+    () => `<h2>Triagem de segurança</h2><p class="sub">Marque se você tem ou teve nesta gestação:</p>
+      <div class="tri">${TRIAGEM.map((t, i) => `<label class="chk"><input type="checkbox" value="${i}" ${p.triagem.includes(i) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div>
+      <label class="chk forte"><input type="checkbox" id="f_lib" ${p.liberada ? 'checked' : ''}> Meu médico ou obstetra avaliou minha gestação e liberou a prática de exercícios</label>
+      <p class="nota">Baseada no questionário de triagem para gestantes da CSEP (2021) e nas contraindicações do ACOG (2020).</p>`,
+    () => `<h2>Seu bebê e quem acompanha</h2>
+      <label>Nome do bebê (se já souber)<input id="f_bebe" value="${esc(p.bebe || '')}" placeholder="Ex.: Maria"></label>
+      <fieldset><legend>É menina ou menino?</legend><div class="seg" id="f_sexo">${[['f', 'Menina'], ['m', 'Menino'], ['', 'Ainda não sei']].map(([k, t]) => `<button type="button" data-k="${k}" class="${(p.sexo || '') === k ? 'on' : ''}">${t}</button>`).join('')}</div></fieldset>
+      <label>Nome do pai, parceiro ou parceira (opcional)<input id="f_parc" value="${esc(p.parceiro || '')}" placeholder="Ex.: João"></label>
+      <label>WhatsApp dele(a) para enviar as fotos (opcional)<input id="f_parcTel" type="tel" inputmode="tel" value="${esc(p.parceiroTel || '')}" placeholder="(11) 99999-9999"></label>
+      <p class="nota">Você vai receber: <i>"${saudacao()}, ${esc(p.nome || 'Gabriela')}! Como estão você e ${p.sexo === 'm' ? 'seu filho' : p.sexo === 'f' ? 'sua filha' : 'seu bebê'}${p.bebe ? ' ' + esc(p.bebe) : ''}? Vamos fazer algo por vocês hoje?"</i></p>`,
+  ];
+  const modoC = () => {
+    const m = p.modo || 'dum', c = $('#f_modoC');
+    c.innerHTML = m === 'dum' ? `<label>Primeiro dia da última menstruação<input id="f_dum" type="date" max="${iso(hoje0())}" value="${esc(p.dumInf || p.dum || '')}"></label>`
+      : m === 'dpp' ? `<label>Data provável do parto<input id="f_dpp" type="date" value="${esc(p.dppInf || '')}"></label>`
+        : `<div class="lin"><label>Semanas<input id="f_sw" type="number" min="0" max="42" inputmode="numeric" value="${esc(p.swInf ?? '')}"></label><label>Dias<input id="f_sd" type="number" min="0" max="6" inputmode="numeric" value="${esc(p.sdInf ?? '')}"></label></div><p class="nota">Como está hoje no ultrassom ou no cartão do pré-natal.</p>`;
+  };
+  const corriaC = () => { const c = $('#f_corriaC'); if (!c) return; c.innerHTML = p.nivel >= 2 ? `<label class="chk forte"><input type="checkbox" id="f_corria" ${p.corria ? 'checked' : ''}> Eu corria regularmente antes de engravidar</label>` : (p.nivel != null ? `<p class="nota">Para o seu nível, o aeróbico será caminhada ou bicicleta: a gestação não é o momento de começar a correr.</p>` : ''); const k = $('#f_corria'); if (k) k.onchange = () => p.corria = k.checked; };
+  const ler = () => {
+    if (passo === 1) {
+      p.nome = $('#f_nome').value.trim(); p.nasc = $('#f_nasc').value; p.altura = +$('#f_alt').value || ''; p.pesoPre = +$('#f_peso').value || ''; p.primeira = $('#f_primeira').checked;
+      const m = p.modo || 'dum';
+      if (m === 'dum') { p.dumInf = $('#f_dum').value; p.dum = p.dumInf; }
+      if (m === 'dpp') { p.dppInf = $('#f_dpp').value; if (p.dppInf) p.dum = iso(new Date(deIso(p.dppInf).getTime() - 280 * DIA_MS)); }
+      if (m === 'sem') { p.swInf = $('#f_sw').value; p.sdInf = $('#f_sd').value; if (p.swInf !== '') p.dum = iso(new Date(hoje0().getTime() - ((+p.swInf) * 7 + (+p.sdInf || 0)) * DIA_MS)); }
+      if (!p.nome) return 'Digite seu nome.';
+      if (!p.dum) return 'Informe a data ou as semanas de gestação.';
+      const dias = (hoje0() - deIso(p.dum)) / DIA_MS;
+      if (dias < 0 || dias > 44 * 7) return 'Confira a data: a gestação calculada ficou fora de 0 a 44 semanas.';
+      if (!p.altura || p.altura < 120 || p.altura > 220) return 'Informe sua altura em centímetros (ex.: 165).';
+      if (!p.pesoPre || p.pesoPre < 30 || p.pesoPre > 250) return 'Informe seu peso antes da gestação em kg.';
+    }
+    if (passo === 2) { if (p.nivel == null) return 'Escolha o seu nível de atividade.'; if (p.nivel < 2) p.corria = false; }
+    if (passo === 3) { p.triagem = $$('.tri input:checked').map(i => +i.value); p.liberada = $('#f_lib').checked; }
+    if (passo === 4) { p.bebe = $('#f_bebe').value.trim(); p.parceiro = $('#f_parc').value.trim(); p.parceiroTel = $('#f_parcTel').value.trim(); }
+    return '';
+  };
+  const render = () => {
+    limparAnims();
+    app.innerHTML = `<main class="cont cad"><div class="prog"><i style="width:${(passo + 1) / passos.length * 100}%"></i></div>${passos[passo]()}
+      <p class="erro" id="f_erro" role="alert"></p>
+      <div class="acoes">${passo ? '<button class="btn sec" id="f_volta">Voltar</button>' : (editar ? '<button class="btn sec" id="f_cancela">Cancelar</button>' : '')}<button class="btn" id="f_seg">${passo === passos.length - 1 ? (editar ? 'Salvar' : 'Começar') : passo ? 'Continuar' : 'Vamos lá'}</button></div></main>`;
+    animarVisiveis();
+    if (passo === 1) { modoC(); $$('#f_modo button').forEach(b => b.onclick = () => { p.modo = b.dataset.k; $$('#f_modo button').forEach(x => x.classList.toggle('on', x === b)); modoC(); }); }
+    if (passo === 2) {
+      corriaC();
+      $$('#f_nivel .op').forEach(b => b.onclick = () => { p.nivel = +b.dataset.v; $$('#f_nivel .op').forEach(x => x.classList.toggle('on', x === b)); corriaC(); });
+      $$('#f_mod .op').forEach(b => b.onclick = () => { p.modalidade = b.dataset.v; $$('#f_mod .op').forEach(x => x.classList.toggle('on', x === b)); });
+    }
+    if (passo === 4) $$('#f_sexo button').forEach(b => b.onclick = () => { p.sexo = b.dataset.k; $$('#f_sexo button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#f_volta') && ($('#f_volta').onclick = () => { ler(); passo--; render(); });
+    $('#f_cancela') && ($('#f_cancela').onclick = () => rota());
+    $('#f_seg').onclick = () => {
+      const e = ler(); if (e) { $('#f_erro').textContent = e; return; }
+      if (passo < passos.length - 1) { passo++; render(); return; }
+      DB.perfil = { ...p, criado: p.criado || iso(hoje0()) }; salvar();
+      if (!editar && 'Notification' in window && Notification.permission === 'default') pedirNotificacao();
+      location.hash = '#hoje'; rota();
+    };
+  };
+  render();
+}
+
+async function pedirNotificacao() {
+  try { const r = await Notification.requestPermission(); if (r === 'granted') toast('Pronto! Você vai receber a mensagem do dia e os lembretes.'); } catch { }
+}
+async function notificar(titulo, corpo, tag) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) { await reg.showNotification(titulo, { body: corpo, tag, icon: 'icone.svg', badge: 'icone.svg' }); return true; } new Notification(titulo, { body: corpo, tag }); return true; } catch { return false; }
+}
+
+// ---------- telas ----------
+function telaBloqueio() {
+  moldura('hoje', `<div class="card alerta"><h2>Converse com seu obstetra antes</h2>
+    <p>Você marcou uma condição que precisa de avaliação médica antes de seguir um plano de exercícios:</p>
+    <ul>${P().triagem.map(i => `<li>${esc(TRIAGEM[i])}</li>`).join('')}</ul>
+    <p>Leve este app à consulta. Se o seu médico ou obstetra liberar os exercícios, confirme no Perfil e o plano será liberado.</p>
+    <p>Enquanto isso, continue com as atividades leves do dia a dia e use o Diário, as Dúvidas e o acompanhamento do bebê.</p>
+    <button class="btn" onclick="location.hash='#perfil'">Ir para o Perfil</button></div>${cardBebe(idadeGest().atual)}`);
+}
+
+function cardBebe(s) {
+  const [, , , comp, emo, bebe, mae] = semanaInfo(s);
+  return `<section class="card bebe"><div class="bebe-top"><div class="fruta" aria-hidden="true">${emo}</div>${feto(s)}</div>
+    <h3>Semana ${s}: do tamanho de ${esc(comp)}</h3><p class="medida">${tamanhoTxt(s)} <small>(média aproximada)</small></p>
+    <p><b>Bebê:</b> ${esc(bebe)}</p><p><b>Você:</b> ${esc(mae)}</p></section>`;
+}
+
+function telaHoje() {
+  if (bloqueado()) return telaBloqueio();
+  const g = idadeGest(), s = g.atual, dia = new Date().getDay(), t = treinoDoDia(s, dia, P());
+  const feito = DB.feitos[`${s}-${dia}`], faltam = Math.max(0, Math.ceil((dpp() - hoje0()) / DIA_MS));
+  const pesoSem = DB.pesos[s], temFoto = DB.fotos[s];
+  moldura('hoje', `<section class="ola"><div class="ret" data-anim="retrato" data-sem="${s}"></div>
+      <div><p class="msg">${esc(mensagemDia())}</p><p class="semana"><b>Semana ${s}</b> · ${g.sem} semanas e ${g.d} dia${g.d === 1 ? '' : 's'} · ${trimestre(s)}º trimestre</p>
+      <p class="dpp">${faltam ? `Faltam ${faltam} dias para a data provável (${fmtData(dpp())})` : 'Chegou a data provável do parto! 💜'}</p></div></section>
+    <section class="card treino-hoje ${feito ? 'ok' : ''}"><p class="tag">${DIAS[dia]} · ${esc(t.tipo)}</p><h2>${esc(t.titulo)}</h2>
+      <p>${t.minutos ? `Cerca de ${t.minutos} minutos` : ''}${t.intensidade ? ' · ' + esc(t.intensidade) : ''}</p>
+      <button class="btn" id="bt_treino">${feito ? '✅ Feito! Ver de novo' : 'Começar o treino de hoje'}</button></section>
+    ${temFoto ? '' : `<section class="card foto-conv"><h3>📸 Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s} da sua gestação. Uma foto por semana vira uma linda linha do tempo.</p><button class="btn sec" id="bt_foto">Tirar a foto da semana ${s}</button></section>`}
+    ${cardBebe(s)}
+    ${s >= 14 && pesoSem == null ? `<section class="card"><h3>⚖️ Peso da semana</h3><p>Anote seu peso desta semana para acompanhar o ganho recomendado.</p><button class="btn sec" id="bt_peso">Anotar peso</button></section>` : ''}
+    ${avisoPeso(s)}
+    <section class="card dicas"><h3>Lembretes do dia</h3>
+      <p>💧 Beba água ao longo do dia: a necessidade aumenta na gestação (cerca de 300 mL a mais por dia).</p>
+      <p>🚶‍♀️ A cada hora sentada, levante e caminhe 2–3 minutos.</p>
+      <p>🍌 Faça um lanche leve 1 a 2 horas antes do treino.</p>
+      <button class="lnk" id="bt_pare">⚠️ Quando parar o exercício</button></section>`);
+  animarVisiveis();
+  $('#bt_treino').onclick = () => abrirTreino(s, dia);
+  $('#bt_foto') && ($('#bt_foto').onclick = () => tirarFoto(s));
+  $('#bt_peso') && ($('#bt_peso').onclick = () => anotarPeso(s));
+  $('#bt_pare').onclick = mostrarPare;
+  saudarNotificacao();
+}
+
+function avisoPeso(s) {
+  const p = P(); if (!p.pesoPre || !p.altura) return '';
+  const ult = Object.keys(DB.pesos).map(Number).filter(k => k <= s).sort((a, b) => b - a)[0];
+  if (ult == null) return '';
+  const imc = p.pesoPre / Math.pow(p.altura / 100, 2), cat = catIMC(imc), ganho = DB.pesos[ult] - p.pesoPre, fx = faixaGanho(cat, ult);
+  if (!fx) return `<section class="card"><h3>⚖️ Seu peso</h3><p>Semana ${ult}: ${ganho >= 0 ? 'ganho' : 'perda'} de ${kg(Math.abs(ganho))} kg. No 1º trimestre o ganho costuma ser pequeno, e pode haver uma pequena perda pelo enjoo.</p></section>`;
+  const st = ganho < fx[0] - 0.3 ? ['abaixo', 'Seu ganho está abaixo do esperado para esta semana. Converse com o pré-natal sobre a alimentação.'] : ganho > fx[1] + 0.3 ? ['acima', 'Seu ganho está acima do esperado. Não faça dieta por conta própria: converse com o pré-natal e mantenha os treinos.'] : ['ok', 'Seu ganho está dentro do esperado. 👏'];
+  return `<section class="card peso-${st[0]}"><h3>⚖️ Cuidado com o peso</h3><p>Semana ${ult}: você ganhou <b>${kg(ganho)} kg</b>. Pelo seu IMC antes da gestação (${cat.nome}), o esperado até esta semana é de <b>${kg(fx[0])} a ${kg(fx[1])} kg</b>, e até o fim da gestação de ${kg(cat.total[0])} a ${kg(cat.total[1])} kg.</p><p>${st[1]}</p></section>`;
+}
+
+function mostrarPare() {
+  modal(`<h2>⚠️ Pare o exercício e procure atendimento se tiver:</h2><ul class="pare">${PARE.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <h3>Regras de ouro</h3>${REGRAS_OURO.map(([i, t, d]) => `<p><b>${i} ${t}:</b> ${esc(d)}</p>`).join('')}`);
+}
+
+function itemHTML(it, s) {
+  const e = EX[it.id];
+  return `<article class="ex" data-id="${it.id}"><div class="ex-fig" data-anim="${it.id}" data-sem="${s}"></div>
+    <div class="ex-txt"><h4>${esc(e.nome)}</h4><p class="dose">${esc(it.txt)}</p>${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}
+    <details><summary>Como fazer</summary><ol>${e.como.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${e.cuidado ? `<p class="cuid">💡 ${esc(e.cuidado)}</p>` : ''}${e.material ? `<p class="mat">Material: ${esc(e.material)}</p>` : ''}</details>
+    <div class="ex-ac">${it.min || it.seg ? `<button class="mini" data-timer="${it.min ? it.min * 60 : it.seg}">⏱ ${it.min ? it.min + ' min' : it.seg + ' s'}</button>` : ''}<label class="feito"><input type="checkbox"> Feito</label></div></div></article>`;
+}
+
+function abrirTreino(s, dia) {
+  const t = treinoDoDia(s, dia, P()), chave = `${s}-${dia}`;
+  modal(`<div class="treino"><p class="tag">Semana ${s} · ${DIAS[dia]} · ${esc(t.tipo)}</p><h2>${esc(t.titulo)}</h2>
+    <p class="fase"><b>${esc(t.fase.nome)}:</b> ${esc(t.fase.foco)}</p>
+    ${t.carga ? `<p class="nota">🏋️ ${esc(t.carga)}</p>` : ''}${t.intensidade ? `<p class="nota">🗣️ ${esc(t.intensidade)}</p>` : ''}
+    ${t.blocos.map(b => `<h3>${esc(b.nome)}</h3>${b.itens.map(it => itemHTML(it, s)).join('')}`).join('')}
+    <button class="lnk" data-pare>⚠️ Quando parar o exercício</button>
+    <button class="btn" data-fim>${DB.feitos[chave] ? '✅ Treino concluído' : 'Concluir treino'}</button></div>`, (c, fechar, fundo) => {
+    fundo._parar = animarVisiveis(c);
+    c.querySelector('[data-pare]').onclick = mostrarPare;
+    c.querySelector('[data-fim]').onclick = () => { DB.feitos[chave] = iso(hoje0()); salvar(); fechar(); toast(`Parabéns, ${primeiroNome()}! Mais um cuidado com ${bebeFrase().replace('você e ', '')}. 💜`); rota(); };
+    $$('[data-timer]', c).forEach(b => b.onclick = () => cronometro(b, +b.dataset.timer));
+  });
+}
+function cronometro(b, total) {
+  if (b._int) { clearInterval(b._int); b._int = null; b.textContent = '⏱ Recomeçar'; return; }
+  let r = total; const fmt = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+  b.textContent = '⏸ ' + fmt(r);
+  b._int = setInterval(() => { r--; b.textContent = '⏸ ' + fmt(r); if (r <= 0) { clearInterval(b._int); b._int = null; b.textContent = '✅ Tempo!'; navigator.vibrate && navigator.vibrate([200, 100, 200]); } }, 1000);
+}
+
+function telaSemana(sel) {
+  if (bloqueado()) return telaBloqueio();
+  const g = idadeGest(), s = Math.max(1, Math.min(42, sel || g.atual)), sem = semanaToda(s, P()), f = FASES[fase(s)], hojeD = new Date().getDay();
+  moldura('semana', `<div class="sem-nav"><button class="mini" id="sv" ${s <= 1 ? 'disabled' : ''} aria-label="Semana anterior">‹</button><h2>Semana ${s}${s === g.atual ? ' <small>(atual)</small>' : ''}</h2><button class="mini" id="sp" ${s >= 42 ? 'disabled' : ''} aria-label="Próxima semana">›</button></div>
+    <p class="fase"><b>${esc(f.nome)}:</b> ${esc(f.foco)}</p>
+    <div class="dias">${sem.map((t, d) => `<button class="dia ${DB.feitos[`${s}-${d}`] ? 'ok' : ''} ${s === g.atual && d === hojeD ? 'hoje' : ''}" data-d="${d}"><span class="dn">${DIAS[d]}</span><b>${esc(t.titulo)}</b><span>${esc(t.tipo)}${t.minutos ? ' · ~' + t.minutos + ' min' : ''}</span>${DB.feitos[`${s}-${d}`] ? '<i>✅</i>' : ''}</button>`).join('')}</div>
+    <p class="nota">Plano ${esc(MODALIDADES.find(m => m.id === P().modalidade).nome.toLowerCase())}, nível "${esc(NIVEIS[P().nivel].nome.toLowerCase())}". Toda gestante com as mesmas escolhas recebe exatamente estes treinos nesta semana.</p>
+    ${cardBebe(s)}`);
+  animarVisiveis();
+  $('#sv').onclick = () => telaSemana(s - 1); $('#sp').onclick = () => telaSemana(s + 1);
+  $$('.dia').forEach(b => b.onclick = () => abrirTreino(s, +b.dataset.d));
+}
+
+// ---------- diário: fotos e peso ----------
+async function comprimir(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
+    const k = Math.min(1, 1440 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+function tirarFoto(s) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try { const blob = await comprimir(f); await fotoPut(s, blob); DB.fotos[s] = iso(hoje0()); salvar(); toast(`Foto da semana ${s} guardada! 💜`); verFoto(s, true); }
+    catch { toast('Não consegui guardar a foto. Tente outra imagem.'); }
+  };
+  inp.click();
+}
+const textoCompartilhar = s => { const p = P(), b = (p.bebe || '').trim(); return `Semana ${s} da nossa gestação 💜${b ? ` ${b} está do tamanho de ${semanaInfo(s)[3]}.` : ` Nosso bebê está do tamanho de ${semanaInfo(s)[3]}.`}`; };
+async function compartilhar(s) {
+  const blob = await fotoGet(s); if (!blob) return;
+  const arq = new File([blob], `gestacao-semana-${s}.jpg`, { type: 'image/jpeg' }), txt = textoCompartilhar(s);
+  if (navigator.canShare && navigator.canShare({ files: [arq] })) { try { await navigator.share({ files: [arq], text: txt, title: `Semana ${s}` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  // alternativa: baixa a foto e abre o WhatsApp do parceiro com a mensagem
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = arq.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const n = String(P().parceiroTel || '').replace(/\D/g, ''), num = n.length === 10 || n.length === 11 ? '55' + n : n;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(txt + ' (foto anexada)')}`, '_blank', 'noopener');
+  toast('A foto foi baixada: anexe-a na conversa do WhatsApp.');
+}
+async function verFoto(s, nova) {
+  const blob = await fotoGet(s); if (!blob) return;
+  const url = URL.createObjectURL(blob), par = (P().parceiro || '').trim();
+  modal(`<h2>Semana ${s}</h2><img class="foto-g" src="${url}" alt="Foto da semana ${s}"><p class="nota">${esc(textoCompartilhar(s))}</p>
+    ${nova ? `<p><b>Quer mandar para ${par ? esc(par) : 'o pai do bebê, namorado ou parceiro(a)'} acompanhar a evolução?</b></p>` : ''}
+    <div class="acoes"><button class="btn" data-sh>Enviar ${par ? 'para ' + esc(par) : 'a foto'}</button><button class="btn sec" data-tr>Trocar foto</button><button class="btn sec perigo" data-rm>Apagar</button></div>`, (c, fechar, fundo) => {
+    fundo._parar = () => URL.revokeObjectURL(url);
+    c.querySelector('[data-sh]').onclick = () => compartilhar(s);
+    c.querySelector('[data-tr]').onclick = () => { fechar(); tirarFoto(s); };
+    c.querySelector('[data-rm]').onclick = async () => { if (!confirm('Apagar a foto desta semana?')) return; await fotoDel(s); delete DB.fotos[s]; salvar(); fechar(); rota(); };
+  });
+}
+function anotarPeso(s) {
+  modal(`<h2>Peso da semana ${s}</h2><label>Peso (kg)<input id="pz" type="number" inputmode="decimal" step="0.1" min="30" max="250" value="${DB.pesos[s] ?? ''}"></label><button class="btn" id="pzok">Salvar</button>`, (c, fechar) => {
+    const i = c.querySelector('#pz'); i.focus();
+    c.querySelector('#pzok').onclick = () => { const v = parseFloat(String(i.value).replace(',', '.')); if (!(v >= 30 && v <= 250)) return toast('Digite um peso válido.'); DB.pesos[s] = Math.round(v * 10) / 10; salvar(); fechar(); rota(); };
+  });
+}
+function graficoPeso() {
+  const p = P(), cat = catIMC(p.pesoPre / Math.pow(p.altura / 100, 2)), W = 320, H = 180, x = s => 30 + s / 42 * (W - 40), mx = Math.max(cat.total[1] + 2, ...Object.values(DB.pesos).map(v => v - p.pesoPre + 1)), mn = Math.min(-2, ...Object.values(DB.pesos).map(v => v - p.pesoPre - 1)), y = g => H - 20 - (g - mn) / (mx - mn) * (H - 30);
+  const fx = []; for (let s = 13; s <= 42; s++) { const f = faixaGanho(cat, Math.max(s, 14)) || [0, 0]; fx.push([s, s === 13 ? [0, 0] : f]); }
+  const banda = `M${fx.map(([s, f]) => `${x(s).toFixed(1)} ${y(f[1]).toFixed(1)}`).join('L')}L${fx.slice().reverse().map(([s, f]) => `${x(s).toFixed(1)} ${y(f[0]).toFixed(1)}`).join('L')}Z`;
+  const pts = Object.entries(DB.pesos).map(([s, v]) => [+s, v - p.pesoPre]).sort((a, b) => a[0] - b[0]);
+  return `<svg viewBox="0 0 ${W} ${H}" class="graf" role="img" aria-label="Gráfico de ganho de peso"><path d="${banda}" fill="#F9D3E1"/><line x1="30" x2="${W - 10}" y1="${y(0)}" y2="${y(0)}" stroke="#ddd"/>
+    ${[0, 13, 27, 40].map(s => `<text x="${x(s)}" y="${H - 4}" font-size="9" fill="#8a7b86" text-anchor="middle">${s}</text>`).join('')}
+    ${[0, Math.round(cat.total[1])].map(g => `<text x="24" y="${y(g) + 3}" font-size="9" fill="#8a7b86" text-anchor="end">${g}kg</text>`).join('')}
+    ${pts.length > 1 ? `<path d="M${pts.map(([s, g]) => `${x(s).toFixed(1)} ${y(g).toFixed(1)}`).join('L')}" stroke="#B8476F" stroke-width="2" fill="none"/>` : ''}
+    ${pts.map(([s, g]) => `<circle cx="${x(s).toFixed(1)}" cy="${y(g).toFixed(1)}" r="3.5" fill="#B8476F"/>`).join('')}</svg>
+    <p class="nota">Faixa rosa: ganho esperado pelo seu IMC antes da gestação (${cat.nome}: ${kg(cat.total[0])} a ${kg(cat.total[1])} kg até 40 semanas). Estimativa a partir das curvas brasileiras da Caderneta da Gestante; confirme sempre no pré-natal.</p>`;
+}
+async function telaDiario() {
+  const g = idadeGest(), s = g.atual;
+  moldura('diario', `<h2>Acompanhando minha gestação</h2>
+    <section class="card foto-conv"><h3>📸 Semana ${s}</h3><p>${DB.fotos[s] ? 'A foto desta semana já está guardada.' : 'Vamos tirar uma foto para recordar esse momento?'}</p><button class="btn ${DB.fotos[s] ? 'sec' : ''}" id="df">${DB.fotos[s] ? 'Ver e enviar a foto' : `Tirar a foto da semana ${s}`}</button></section>
+    <div class="linha-tempo">${Array.from({ length: Math.max(s, 1) }, (_, i) => s - i).map(k => `<button class="lt ${DB.fotos[k] ? 'tem' : ''}" data-s="${k}"><span class="lt-img" id="lt${k}">${DB.fotos[k] ? '' : semanaInfo(k)[4]}</span><b>Sem. ${k}</b></button>`).join('')}</div>
+    <section class="card"><h3>⚖️ Meu peso</h3>${P().pesoPre && P().altura ? graficoPeso() : '<p>Complete altura e peso no Perfil.</p>'}<button class="btn sec" id="dp">Anotar peso da semana ${s}</button></section>`);
+  $('#df').onclick = () => DB.fotos[s] ? verFoto(s) : tirarFoto(s);
+  $('#dp').onclick = () => anotarPeso(s);
+  $$('.lt').forEach(b => b.onclick = () => { const k = +b.dataset.s; DB.fotos[k] ? verFoto(k) : tirarFoto(k); });
+  for (const k of Object.keys(DB.fotos)) { const el = $('#lt' + k); if (!el) continue; const blob = await fotoGet(+k).catch(() => null); if (blob) { const u = URL.createObjectURL(blob); el.style.backgroundImage = `url(${u})`; pararAnims.push(() => URL.revokeObjectURL(u)); } }
+}
+
+function telaDuvidas(sub = 'faq') {
+  const s = idadeGest().atual, cats = [...new Set(FAQ.map(f => f[0]))];
+  const corpo = {
+    faq: () => `<input class="busca" id="bq" type="search" placeholder="Buscar dúvida… (ex.: peso, enjoo, corrida)">
+      <div id="lq">${cats.map(c => `<h3 class="cat">${esc(c)}</h3>${FAQ.filter(f => f[0] === c).map(f => `<details class="faq"><summary>${esc(f[1])}</summary><p>${esc(f[2])}</p></details>`).join('')}`).join('')}</div>`,
+    semanas: () => SEMANAS.map(([k, cm, gr, comp, emo, bebe, mae]) => `<details class="faq" ${k === s ? 'open' : ''}><summary>${emo} Semana ${k}${k === s ? ' (você está aqui)' : ''} · ${trimestre(k)}º trimestre</summary><p><b>Tamanho:</b> ${esc(comp)} — ${tamanhoTxt(k)}</p><p><b>Bebê:</b> ${esc(bebe)}</p><p><b>Você:</b> ${esc(mae)}</p></details>`).join(''),
+    seguranca: () => `<section class="card"><h3>⚠️ Pare o exercício e procure atendimento se tiver:</h3><ul class="pare">${PARE.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
+      <section class="card"><h3>Regras de ouro</h3>${REGRAS_OURO.map(([i, t, d]) => `<p><b>${i} ${t}:</b> ${esc(d)}</p>`).join('')}</section>
+      <section class="card"><h3>Quem não deve seguir este plano sem liberação médica</h3><ul>${TRIAGEM.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`,
+    refs: () => `<p class="sub">O plano e as respostas foram construídos a partir destas diretrizes e estudos científicos. Você e sua equipe de pré-natal podem conferir cada um:</p><ol class="refs">${REFERENCIAS.map(([t, u]) => `<li>${esc(t)} <a href="${esc(u)}" target="_blank" rel="noopener">Abrir</a></li>`).join('')}</ol>`,
+  };
+  moldura('duvidas', `<h2>Dúvidas e referências</h2><div class="seg sub-abas">${[['faq', 'Dúvidas'], ['semanas', 'Semana a semana'], ['seguranca', 'Segurança'], ['refs', 'Referências']].map(([k, t]) => `<button data-k="${k}" class="${k === sub ? 'on' : ''}">${t}</button>`).join('')}</div><div id="dc">${corpo[sub]()}</div>`);
+  $$('.sub-abas button').forEach(b => b.onclick = () => telaDuvidas(b.dataset.k));
+  const bq = $('#bq');
+  if (bq) bq.oninput = () => { const t = bq.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); $$('.faq', $('#lq')).forEach(d => { const ok = !t || d.textContent.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(t); d.style.display = ok ? '' : 'none'; if (t && ok) d.open = true; }); $$('.cat', $('#lq')).forEach(h => { let n = h.nextElementSibling, vis = false; while (n && !n.classList.contains('cat')) { if (n.style.display !== 'none') vis = true; n = n.nextElementSibling; } h.style.display = vis ? '' : 'none'; }); };
+  if (sub === 'semanas') $('details[open]')?.scrollIntoView({ block: 'center' });
+}
+
+function telaPerfil() {
+  const p = P(), g = idadeGest(), imc = p.pesoPre && p.altura ? p.pesoPre / Math.pow(p.altura / 100, 2) : null;
+  const notif = !('Notification' in window) ? 'indisponível neste navegador' : Notification.permission === 'granted' ? 'ativadas' : Notification.permission === 'denied' ? 'bloqueadas nas configurações do celular' : 'desativadas';
+  moldura('perfil', `<h2>Perfil</h2>
+    <section class="card"><p><b>${esc(p.nome)}</b>${p.nasc ? ` · ${Math.floor((hoje0() - deIso(p.nasc)) / (365.25 * DIA_MS))} anos` : ''}</p>
+      <p>Semana ${g.atual} · data provável do parto: ${dpp().toLocaleDateString('pt-BR')}</p>
+      ${imc ? `<p>IMC antes da gestação: ${imc.toFixed(1).replace('.', ',')} (${catIMC(imc).nome})</p>` : ''}
+      <p>Bebê: ${p.bebe ? esc(p.bebe) : 'nome ainda não escolhido'}${p.sexo ? ` (${p.sexo === 'f' ? 'menina' : 'menino'})` : ''}</p>
+      <p>Nível: ${esc(NIVEIS[p.nivel].nome)}${podeCorrer(p) ? ' · corrida liberada (já corria antes)' : ''}</p>
+      <button class="btn sec" id="pe">Editar meus dados e a anamnese</button></section>
+    <section class="card"><h3>Modalidade do treino</h3><div class="opcoes">${MODALIDADES.map(m => `<button class="op ${p.modalidade === m.id ? 'on' : ''}" data-m="${m.id}"><b>${m.nome}</b><span>${m.desc}</span></button>`).join('')}</div></section>
+    ${p.triagem?.length ? `<section class="card alerta"><h3>Liberação médica</h3><p>Você marcou ${p.triagem.length} condição(ões) na triagem.</p><label class="chk forte"><input type="checkbox" id="plib" ${p.liberada ? 'checked' : ''}> Meu médico ou obstetra avaliou e liberou os exercícios</label></section>` : ''}
+    <section class="card"><h3>Notificações e lembretes</h3><p>Notificações: <b>${notif}</b></p>
+      ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn sec" id="pn">Ativar notificações</button>' : ''}
+      <label class="chk"><input type="checkbox" data-av="saudacao" ${DB.avisos.saudacao ? 'checked' : ''}> Mensagem do dia ("${saudacao()}, ${esc(primeiroNome())}!…")</label>
+      <label class="chk"><input type="checkbox" data-av="agua" ${DB.avisos.agua ? 'checked' : ''}> Lembrete de beber água (a cada 2 horas, das 8h às 21h)</label>
+      <label class="chk"><input type="checkbox" data-av="levantar" ${DB.avisos.levantar ? 'checked' : ''}> Lembrete para levantar e se movimentar (a cada hora)</label>
+      <p class="nota">Os lembretes aparecem enquanto o app está aberto ou em segundo plano. Para recebê-los melhor, instale o app na tela inicial.</p></section>
+    <section class="card"><h3>Seus dados</h3><p class="nota">Tudo fica salvo só neste aparelho: nada é enviado para servidores.</p>
+      <button class="btn sec" id="px">Baixar cópia dos meus dados</button> <button class="btn sec perigo" id="pa">Apagar tudo</button></section>
+    <p class="nota centro">Gestar ${VERSAO} · não substitui o acompanhamento pré-natal.</p>`);
+  $('#pe').onclick = () => cadastro(true);
+  $$('[data-m]').forEach(b => b.onclick = () => { p.modalidade = b.dataset.m; salvar(); toast('Modalidade alterada. Os treinos já foram atualizados.'); telaPerfil(); });
+  $('#plib') && ($('#plib').onchange = e => { p.liberada = e.target.checked; salvar(); toast(p.liberada ? 'Plano liberado.' : 'Plano bloqueado até a liberação.'); });
+  $('#pn') && ($('#pn').onclick = async () => { await pedirNotificacao(); telaPerfil(); });
+  $$('[data-av]').forEach(i => i.onchange = () => { DB.avisos[i.dataset.av] = i.checked; salvar(); });
+  $('#px').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...DB, versao: VERSAO }, null, 2)], { type: 'application/json' })); a.download = 'gestar-meus-dados.json'; a.click(); };
+  $('#pa').onclick = async () => { if (!confirm('Apagar todos os dados e fotos deste aparelho? Isso não pode ser desfeito.')) return; localStorage.removeItem(CHAVE); try { indexedDB.deleteDatabase('gestar'); } catch { } location.hash = ''; location.reload(); };
+}
+
+// ---------- lembretes ----------
+function saudarNotificacao() {
+  const d = iso(hoje0());
+  if (!DB.avisos.saudacao || DB.ult.saudacao === d) return;
+  DB.ult.saudacao = d; salvar();
+  notificar('Gestar 💜', mensagemDia(), 'saudacao');
+}
+function verificarLembretes() {
+  if (!P() || bloqueado()) return;
+  const h = new Date().getHours(), agora = Date.now(); if (h < 8 || h >= 21) return;
+  for (const [k, intervalo] of [['agua', 2 * 36e5], ['levantar', 36e5]]) {
+    if (!DB.avisos[k]) continue;
+    const ult = DB.ult[k] || 0; if (agora - ult < intervalo) continue;
+    if (!ult) { DB.ult[k] = agora; salvar(); continue; } // primeiro aviso só depois de um intervalo
+    DB.ult[k] = agora; salvar();
+    const [t, c] = AVISOS[k];
+    if (document.visibilityState === 'visible') toast(`${t} — ${c}`); else notificar(t, c, k);
+  }
+}
+
+// ---------- rotas ----------
+function rota() {
+  document.querySelectorAll('.mdl').forEach(m => m.remove());
+  if (!P()) return cadastro();
+  const h = (location.hash || '#hoje').slice(1);
+  ({ hoje: telaHoje, semana: () => telaSemana(), diario: telaDiario, duvidas: () => telaDuvidas(), perfil: telaPerfil }[h] || telaHoje)();
+}
+addEventListener('hashchange', rota);
+rota();
+setInterval(verificarLembretes, 60e3);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
