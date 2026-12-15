@@ -1,11 +1,14 @@
 // MATHERNITY — zonas de frequência cardíaca (FC) pelo método de Karvonen (FC de reserva).
 // Base: Diretriz Canadense de Atividade Física na Gestação (2019): intensidade moderada = 40–59% da FC de reserva.
-// FC máxima estimada = 220 − idade. FC alvo = FC repouso + % × (FC máx − FC repouso).
+// FC máxima estimada = 220 − idade.
+// Como a FC muda com a gestação (ACOG 2020 e revisões de 2025), cada zona também traz a escala de esforço
+// de Borg (6 a 20) e o teste da fala: se os dois discordarem da FC, vale o que for mais leve.
+// FC alvo = FC repouso + % × (FC máx − FC repouso).
 
 export const ZONAS = [
-  { id: 1, nome: 'Zona 1 · leve', de: 0.30, ate: 0.39, uso: 'Aquecimento, volta à calma, respiração, assoalho pélvico, core e alongamentos.' },
-  { id: 2, nome: 'Zona 2 · moderada', de: 0.40, ate: 0.59, uso: 'Zona principal: aeróbicos e treinos de força. Você conversa, mas não consegue cantar.' },
-  { id: 3, nome: 'Zona 3 · vigorosa', de: 0.60, ate: 0.69, uso: 'Só para quem já treinava forte antes da gestação, por pouco tempo e com liberação do pré-natal.' },
+  { id: 1, nome: 'Zona 1 · leve', de: 0.30, ate: 0.39, borg: '9 a 11', fala: 'conversa e até canta', uso: 'Aquecimento, volta à calma, respiração, assoalho pélvico, core e alongamentos.' },
+  { id: 2, nome: 'Zona 2 · moderada', de: 0.40, ate: 0.59, borg: '12 a 14', fala: 'conversa, mas não canta', uso: 'Zona principal: aeróbicos e treinos de força.' },
+  { id: 3, nome: 'Zona 3 · vigorosa', de: 0.60, ate: 0.69, borg: '15 a 16', fala: 'só frases curtas', uso: 'Só para quem já treinava forte antes da gestação, por pouco tempo e com liberação do pré-natal.' },
 ];
 
 const AEROBICOS = /^(caminhada|esteira|bike|eliptico|corrida)$/;
@@ -38,8 +41,8 @@ export function zonaTexto(id, papel, perfil) {
   const c = calcularZonas(perfil);
   if (!c) return null;
   const n = zonaDoExercicio(id, papel, perfil), z = c.zonas[n - 1];
-  let t = `${z.nome}: ${z.min}–${z.max} bpm`;
-  if (n === 1) t = `${z.nome}: até ${z.max} bpm`;
+  let t = `${z.nome}: ${z.min}–${z.max} bpm · esforço ${z.borg} · ${z.fala}`;
+  if (n === 1) t = `${z.nome}: até ${z.max} bpm · ${z.fala}`;
   if (n === 2 && AEROBICOS.test(id) && perfil.nivel === 3) t += ` (se já treinava forte, até ${c.zonas[2].max} bpm por pouco tempo)`;
   return { n, t };
 }

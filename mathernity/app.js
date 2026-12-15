@@ -29,7 +29,8 @@ function semanaDemo(sem, recarregar = true) {
   const p = DB.perfil;
   p.dum = iso(new Date(hoje0().getTime() - ((sem - 1) * 7 + 3) * DIA_MS));
   DB.pesos = {};
-  for (let k = 2; k <= sem; k += 2) DB.pesos[k] = Math.round((p.pesoPre + (k <= 13 ? k * 0.04 : 0.5 + (k - 13) * 0.36)) * 10) / 10;
+  const cat = catIMC(p.pesoPre / Math.pow(p.altura / 100, 2));
+  for (let k = 2; k <= sem; k += 2) { const fx = faixaGanho(cat, k); DB.pesos[k] = Math.round((p.pesoPre + (fx ? (fx[0] + fx[1]) / 2 : k * 0.03)) * 10) / 10; }
   salvar(); if (recarregar) rota();
 }
 if (DEMO && DB.perfil && !DB.perfil.fcRep) { DB.perfil.fcRep = 76; DB.perfil.fcRepData = iso(hoje0()); salvar(); }
@@ -297,7 +298,7 @@ function zonaChip(id, papel) {
 function quadroZonas(destaque) {
   const c = calcularZonas(P());
   if (!c) return `<div class="zonas vazio"><p><b>❤️ Zonas de frequência cardíaca</b></p><p>Preencha sua FC de repouso no Perfil para calcular suas zonas.</p></div>`;
-  return `<div class="zonas"><p class="zt">❤️ Suas zonas de FC <span>FC repouso ${c.rep} · FC máx. estimada ${c.fcMax} bpm</span></p>${c.zonas.map(z => `<div class="zl z${z.id} ${destaque === z.id ? 'on' : ''}"><b>${z.nome}</b><em>${z.id === 1 ? 'até ' + z.max : z.min + '–' + z.max} bpm</em><span>${esc(z.uso)}</span></div>`).join('')}</div>`;
+  return `<div class="zonas"><p class="zt">❤️ Suas zonas de FC <span>FC repouso ${c.rep} · FC máx. estimada ${c.fcMax} bpm</span></p>${c.zonas.map(z => `<div class="zl z${z.id} ${destaque === z.id ? 'on' : ''}"><b>${z.nome}</b><em>${z.id === 1 ? 'até ' + z.max : z.min + '–' + z.max} bpm</em><span>Esforço ${z.borg} (de 6 a 20) · ${z.fala}. ${esc(z.uso)}</span></div>`).join('')}</div>`;
 }
 function itemHTML(it, s, papel = 'forca') {
   const e = EX[it.id];
@@ -410,7 +411,8 @@ async function telaDiario() {
   moldura('diario', `<h2>Acompanhando minha gestação</h2>
     <section class="card foto-conv"><h3>📸 Semana ${s}</h3><p>${DB.fotos[s] ? 'A foto desta semana já está guardada.' : 'Vamos tirar uma foto para recordar esse momento?'}</p><button class="btn ${DB.fotos[s] ? 'sec' : ''}" id="df">${DB.fotos[s] ? 'Ver e enviar a foto' : `Tirar a foto da semana ${s}`}</button></section>
     <div class="linha-tempo">${Array.from({ length: Math.max(s, 1) }, (_, i) => s - i).map(k => `<button class="lt ${DB.fotos[k] ? 'tem' : ''}" data-s="${k}"><span class="lt-img" id="lt${k}">${DB.fotos[k] ? '' : semanaInfo(k)[4]}</span><b>Sem. ${k}</b></button>`).join('')}</div>
-    <section class="card"><p class="tag">Meu peso</p>${P().pesoPre && P().altura ? graficoPeso() : '<p>Complete altura e peso no Perfil.</p>'}<button class="btn sec" id="dp">Anotar peso da semana ${s}</button></section>`);
+    <section class="card"><p class="tag">Meu peso</p>${P().pesoPre && P().altura ? graficoPeso() : '<p>Complete altura e peso no Perfil.</p>'}<button class="btn sec" id="dp">Anotar peso da semana ${s}</button></section>
+    <section class="card rel-cta"><h3>📋 Relatório para o pré-natal</h3><p>Leve um resumo dos seus treinos, do peso e das zonas de FC para a próxima consulta.</p><a class="btn sec" href="#relatorio">Abrir relatório</a></section>`);
   $('#df').onclick = () => DB.fotos[s] ? verFoto(s) : tirarFoto(s);
   $('#dp').onclick = () => anotarPeso(s);
   $$('.lt').forEach(b => b.onclick = () => { const k = +b.dataset.s; DB.fotos[k] ? verFoto(k) : tirarFoto(k); });
@@ -487,13 +489,14 @@ function telaPerfil() {
       <p>Bebê: ${p.bebe ? esc(p.bebe) : 'nome ainda não escolhido'}${p.sexo ? ` (${p.sexo === 'f' ? 'menina' : 'menino'})` : ''}</p>
       <p>Nível: ${esc(NIVEIS[p.nivel].nome)}${podeCorrer(p) ? ' · corrida liberada (já corria antes)' : ''}</p>
       <button class="btn sec" id="pe">Editar meus dados e a anamnese</button></section>
+    <section class="card rel-cta"><h3>📋 Relatório para o pré-natal</h3><p>Um resumo para levar à obstetra, à fisioterapeuta pélvica ou ao educador físico: semana, treinos feitos, minutos por semana, zonas de FC, peso e o plano da semana.</p><a class="btn" href="#relatorio">Abrir relatório</a></section>
     <section class="card" id="cfc"><h3>Frequência cardíaca</h3>
       <div class="fc-in"><label>FC de repouso (bpm)<input id="pfc" type="number" inputmode="numeric" min="40" max="120" value="${esc(p.fcRep || '')}" placeholder="Ex.: 72"></label><button class="btn sec" id="pfs">Calcular zonas</button></div>
       ${p.fcRep && precisaMedirDeNovo(p) ? '<p class="atencao"><b>Meça de novo:</b> a FC de repouso sobe ao longo da gestação (cerca de 10 a 20 batimentos). Atualize a cada 4 semanas.</p>' : ''}
       ${p.nasc ? '' : '<p class="atencao">Preencha sua data de nascimento em "Editar meus dados" para calcular as zonas.</p>'}
       <p class="nota">${COMO_MEDIR_FC}</p>
       ${quadroZonas(2)}
-      <p class="nota">Cálculo pelo método de Karvonen (FC de reserva), como na Diretriz Canadense de 2019: intensidade moderada = 40 a 59% da FC de reserva; FC máxima estimada = 220 − idade. Na gestação a FC varia mais que o normal: use as zonas junto com o teste da fala. Se você toma remédio que altera os batimentos (por exemplo, betabloqueador), siga só o teste da fala e a orientação médica.</p></section>
+      <p class="nota">Cálculo pelo método de Karvonen (FC de reserva), como na Diretriz Canadense de 2019: intensidade moderada = 40 a 59% da FC de reserva; FC máxima estimada = 220 − idade. Na gestação a FC varia mais que o normal (ACOG 2020): use as zonas junto com a escala de esforço e o teste da fala; se discordarem, siga o mais leve. Se você toma remédio que altera os batimentos (por exemplo, betabloqueador), siga só o teste da fala e a orientação médica.</p></section>
     <section class="card"><h3>Modalidade do treino</h3><div class="opcoes">${MODALIDADES.map(m => `<button class="op ${p.modalidade === m.id ? 'on' : ''}" data-m="${m.id}"><b>${m.nome}</b><span>${m.desc}</span></button>`).join('')}</div></section>
     ${p.triagem?.length ? `<section class="card alerta"><h3>Liberação médica</h3><p>Você marcou ${p.triagem.length} condição(ões) na triagem.</p><label class="chk forte"><input type="checkbox" id="plib" ${p.liberada ? 'checked' : ''}> Meu médico ou obstetra avaliou e liberou os exercícios</label></section>` : ''}
     <section class="card"><h3>Notificações e lembretes</h3><p>Notificações: <b>${notif}</b></p>
@@ -536,12 +539,61 @@ function verificarLembretes() {
   }
 }
 
+// ---------- relatório para o pré-natal (obstetra, fisioterapeuta pélvica, educador físico) ----------
+function telaRelatorio() {
+  const p = P(), g = idadeGest(), s = g.atual, c = calcularZonas(p);
+  const imc = p.pesoPre && p.altura ? p.pesoPre / Math.pow(p.altura / 100, 2) : null, cat = imc ? catIMC(imc) : null;
+  const idade = p.nasc ? Math.floor((hoje0() - deIso(p.nasc)) / (365.25 * DIA_MS)) : null;
+  // adesão: últimas 4 semanas (ou desde a semana 1)
+  const ini = Math.max(1, s - 3), sems = [];
+  for (let k = s; k >= ini; k--) {
+    const plano = semanaToda(k, p), feitos = plano.map((t, d) => !!DB.feitos[`${k}-${d}`]);
+    const min = plano.reduce((a, t, d) => a + (feitos[d] ? t.minutos || 0 : 0), 0);
+    sems.push({ k, plano, feitos, min });
+  }
+  const totalFeitos = Object.keys(DB.feitos).length;
+  const pesos = Object.keys(DB.pesos).map(Number).sort((a, b) => a - b);
+  const linhaPeso = k => { const kgk = DB.pesos[k], gn = p.pesoPre ? kgk - p.pesoPre : null, fx = cat ? faixaGanho(cat, k) : null;
+    const st = gn == null || !fx ? '' : gn < fx[0] - 0.3 ? 'abaixo' : gn > fx[1] + 0.3 ? 'acima' : 'dentro';
+    return `<tr><td>${k}</td><td>${kg(kgk)}</td><td>${gn == null ? '—' : (gn >= 0 ? '+' : '') + kg(gn)}</td><td>${fx ? kg(fx[0]) + ' a ' + kg(fx[1]) : '1º tri: pequeno'}</td><td class="st-${st}">${st || '—'}</td></tr>`; };
+  limparAnims(); window.scrollTo(0, 0);
+  app.innerHTML = `<div class="rel">
+    <div class="rel-ac no-print"><button class="btn sec" id="rv">‹ Voltar</button><button class="btn" id="ri">Imprimir ou salvar PDF</button><button class="btn sec" id="rc">Enviar resumo</button></div>
+    <header class="rel-top">${logo()}<div><b>Relatório para o pré-natal</b><span>Gerado em ${hoje0().toLocaleDateString('pt-BR')}</span></div></header>
+    <section><h3>Gestante</h3><table class="rel-t">
+      <tr><th>Nome</th><td>${esc(p.nome)}${idade ? ` · ${idade} anos` : ''}</td></tr>
+      <tr><th>Idade gestacional</th><td>${g.sem} semanas e ${g.d} dia(s) · ${trimestre(s)}º trimestre · DPP ${dpp().toLocaleDateString('pt-BR')}</td></tr>
+      ${imc ? `<tr><th>IMC pré-gestacional</th><td>${imc.toFixed(1).replace('.', ',')} (${cat.nome}) · ganho total recomendado ${kg(cat.total[0])} a ${kg(cat.total[1])} kg</td></tr>` : ''}
+      <tr><th>Atividade antes da gestação</th><td>${esc(NIVEIS[p.nivel].nome)}${podeCorrer(p) ? ' · corria regularmente' : ''}</td></tr>
+      <tr><th>Modalidade do plano</th><td>${esc(MODALIDADES.find(m => m.id === p.modalidade).nome)}</td></tr>
+      <tr><th>Triagem (GAQ-P/ACOG)</th><td>${p.triagem?.length ? `${p.triagem.length} condição(ões) marcada(s): ${p.triagem.map(i => esc(TRIAGEM[i] || i)).join('; ')}. Liberação médica: ${p.liberada ? 'sim' : 'aguardando'}` : 'nenhuma condição marcada'}</td></tr>
+    </table></section>
+    <section><h3>Intensidade (zonas de frequência cardíaca)</h3>${c ? `<p>FC de repouso ${c.rep} bpm (medida em ${p.fcRepData ? deIso(p.fcRepData).toLocaleDateString('pt-BR') : '—'}) · FC máx. estimada ${c.fcMax} bpm · método de Karvonen (diretriz canadense 2019).</p>
+      <table class="rel-t"><tr><th>Zona</th><th>FC</th><th>Esforço (Borg)</th><th>Uso no plano</th></tr>${c.zonas.map(z => `<tr><td>${z.nome}</td><td>${z.id === 1 ? 'até ' + z.max : z.min + '–' + z.max} bpm</td><td>${z.borg}</td><td>${esc(z.uso)}</td></tr>`).join('')}</table>` : '<p>FC de repouso não informada: intensidade guiada pela escala de esforço (12 a 14 de 20) e pelo teste da fala.</p>'}</section>
+    <section><h3>Treinos das últimas semanas</h3><p>Meta das diretrizes: pelo menos 150 minutos por semana de atividade moderada. Total de treinos concluídos no app: ${totalFeitos}.</p>
+      <table class="rel-t rel-sem"><tr><th>Semana</th>${DIAS.map(d => `<th>${d.slice(0, 3)}</th>`).join('')}<th>Minutos</th></tr>
+      ${sems.map(x => `<tr><td>${x.k}</td>${x.plano.map((t, d) => `<td title="${esc(t.titulo)}">${x.feitos[d] ? '✔' : '·'}</td>`).join('')}<td>${x.min}</td></tr>`).join('')}</table>
+      <p class="rel-leg">✔ concluído · ponto = não marcado como feito.</p></section>
+    <section><h3>Plano desta semana (${s})</h3><ul class="rel-l">${semanaToda(s, p).map(t => `<li><b>${DIAS[t.dia]}:</b> ${esc(t.titulo)}${t.minutos ? ` (cerca de ${t.minutos} min)` : ''} — ${esc(t.blocos.flatMap(b => b.itens).filter(i => !/^(marcha|mob_ombros)$/.test(i.id)).map(i => EX[i.id].nome).join(', '))}</li>`).join('')}</ul></section>
+    <section><h3>Peso</h3>${pesos.length ? `<table class="rel-t"><tr><th>Semana</th><th>Peso (kg)</th><th>Ganho</th><th>Esperado até a semana</th><th>Situação</th></tr>${pesos.map(linhaPeso).join('')}</table>` : '<p>Nenhum peso anotado.</p>'}</section>
+    <section class="rel-obs"><h3>Observações do profissional</h3><div></div><div></div><div></div></section>
+    <p class="rel-rod">MATHERNITY: plano fechado de exercícios para gestantes saudáveis, baseado em ACOG 2020, OMS 2020, diretriz canadense 2019 e Guia de Atividade Física para a População Brasileira 2021. Não substitui a avaliação do pré-natal. Dados informados pela própria gestante.</p>
+  </div>`;
+  $('#rv').onclick = () => { location.hash = '#perfil'; rota(); };
+  $('#ri').onclick = () => window.print();
+  $('#rc').onclick = async () => {
+    const ult = sems[0], txt = `Relatório MATHERNITY de ${p.nome}\nSemana ${s} (${trimestre(s)}º tri), DPP ${dpp().toLocaleDateString('pt-BR')}\nTreinos nesta semana: ${ult.feitos.filter(Boolean).length} de 7 (${ult.min} min)\n${c ? `Zona moderada: ${c.zonas[1].min}–${c.zonas[1].max} bpm (FC repouso ${c.rep})\n` : ''}${pesos.length ? `Último peso: semana ${pesos[pesos.length - 1]}, ${kg(DB.pesos[pesos[pesos.length - 1]])} kg\n` : ''}Para o relatório completo, peça que eu envie o PDF.`;
+    if (navigator.share) { try { await navigator.share({ title: 'Relatório MATHERNITY', text: txt }); } catch { } }
+    else window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  };
+}
+
 // ---------- rotas ----------
 function rota() {
   document.querySelectorAll('.mdl').forEach(m => m.remove());
   if (!P()) return cadastro();
   const h = (location.hash || '#hoje').slice(1);
-  ({ hoje: telaHoje, semana: () => telaSemana(), diario: telaDiario, duvidas: () => telaDuvidas(), perfil: telaPerfil }[h] || telaHoje)();
+  ({ hoje: telaHoje, semana: () => telaSemana(), diario: telaDiario, duvidas: () => telaDuvidas(), perfil: telaPerfil, relatorio: telaRelatorio }[h] || telaHoje)();
 }
 addEventListener('hashchange', rota);
 rota();

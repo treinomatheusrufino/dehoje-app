@@ -218,3 +218,26 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .zl.on { background: #FFF3F7; box-shadow: inset 0 0 0 1.5px #F2C2D3; }
 .treino-hoje .nv a { color: #fff; }
 .fc-in { display: flex; align-items: flex-end; gap: 10px; } .fc-in label { flex: 1; margin: 0; } .fc-in .btn { flex: 0 0 auto; width: auto; height: 48px; padding: 0 16px; margin: 0; }
+
+/* relatório para o pré-natal */
+.rel { max-width: 760px; margin: 0 auto; padding: 16px 16px 40px; background: #fff; min-height: 100vh; color: #2A2230; }
+.rel-ac { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.rel-ac .btn { width: auto; flex: 1 1 auto; margin: 0; }
+.rel-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--math); padding-bottom: 8px; margin-bottom: 6px; }
+.rel-top div { text-align: right; } .rel-top b { display: block; color: var(--ernity); } .rel-top span { font-size: .78rem; color: var(--sub); }
+.rel h3 { margin: 16px 0 6px; font-size: .95rem; color: var(--math); text-transform: uppercase; letter-spacing: .04em; }
+.rel p { margin: 4px 0; font-size: .86rem; }
+.rel-t { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.rel-t th, .rel-t td { border: 1px solid #E8DFE6; padding: 5px 6px; text-align: left; vertical-align: top; }
+.rel-t th { background: #FAF5F8; font-weight: 700; }
+.rel-sem td, .rel-sem th { text-align: center; }
+.rel-l { margin: 0; padding-left: 18px; font-size: .8rem; } .rel-l li { margin: 3px 0; }
+.rel-leg, .rel-rod { font-size: .72rem !important; color: var(--sub); }
+.rel-obs div { border-bottom: 1px solid #ccc; height: 26px; }
+.st-acima { color: #B3261E; font-weight: 700; } .st-abaixo { color: #A35A12; font-weight: 700; } .st-dentro { color: #22715F; }
+.rel-cta .btn { display: block; text-align: center; text-decoration: none; }
+@media print {
+  .no-print, .demo, .abas, .topo, .toast { display: none !important; }
+  body, .rel { background: #fff !important; padding: 0; }
+  .rel-t { font-size: 9pt; } .rel section { break-inside: avoid; }
+}
