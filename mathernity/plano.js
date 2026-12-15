@@ -113,10 +113,13 @@ function dose(id, s, nivel, papel) {
   let r = Math.min(15, [8, 10, 10, 12][nivel] + Math.min(4, i));
   if (reta) r = Math.min(r, 12);
   const lado = /afundo|remada_apoiada|remada_halter|coice|abd_lateral|subida_degrau|concha|abd_em_pe|abd_polia|rot_externa_polia/.test(id) ? ' (cada lado)' : id === 'caminhada_lateral' ? ' passos para cada lado' : '';
-  const desc = [45, 60, 60, 75][nivel];
+  const desc = [60, 60, 60, 45][nivel];
   return { series: se, reps: r, desc, txt: `${se} × ${r}${lado} · descanso ${desc} s` };
 }
 
+// exercício extra do nível "muito ativa": o primeiro desta lista que ainda não está no treino do dia
+const EXTRA_CASA = ['caminhada_lateral', 'abd_em_pe_miniband', 'pull_apart', 'rot_externa', 'concha'];
+const EXTRA_ACAD = ['caminhada_lateral', 'abd_polia', 'face_pull', 'rot_externa_polia', 'cadeira_abdutora'];
 const CARGA = ['Sem carga ou bem leve (garrafas de 500 mL).', 'Carga leve: termine cada série sentindo que faria mais 4 a 5 repetições.', 'Carga moderada: termine cada série sentindo que faria mais 3 a 4 repetições. Nunca até a falha.', 'Carga moderada, a que você já usava ou um pouco menos: sempre sobrando 2 a 3 repetições. Sem prender o ar.'];
 
 // monta o treino de um dia
@@ -131,25 +134,33 @@ export function treinoDoDia(s, dia, perfil) {
     out.blocos.push({ nome: 'Aeróbico', itens: [{ id: a.id, min, txt: `${min} minutos`, nota: a.nota || INTENS[nivel] }] });
     if (dia === 6) out.blocos.push({ nome: 'Alongamento', itens: ALONG_SAB[f >= 5 ? 1 : 0].map(id => item(id, 'core')) });
     out.minutos = min + (dia === 6 ? 6 : 0);
+    out.nivelTxt = `${NIVEIS[nivel].nome}: ${min} minutos de ${a.id === 'corrida' ? 'corrida leve' : EX[a.id].nome.toLowerCase()}.`;
     out.intensidade = INTENS[nivel];
     return out;
   }
   if (dia === 2 || dia === 4) {
     out.titulo = dia === 2 ? 'Core, respiração e assoalho pélvico' : 'Core, postura e mobilidade';
     out.blocos.push({ nome: 'Exercícios', itens: CORE[f][dia === 2 ? 0 : 1].map(id => item(id, 'core')) });
-    out.minutos = nivel === 0 ? 15 : 20;
+    out.minutos = [15, 20, 20, 25][nivel];
+    out.nivelTxt = `${NIVEIS[nivel].nome}: ${nivel === 0 ? '2 séries' : '3 séries'}, pranchas e repetições ${['mais curtas', 'moderadas', 'um pouco mais longas', 'mais longas'][nivel]}.`;
     return out;
   }
   const k = dia === 1 ? 0 : dia === 3 ? 1 : 2;
   const local = mod === 'misto' ? (dia === 3 ? 'casa' : 'academia') : mod;
-  const lista = (local === 'academia' ? ACADEMIA : CASA)[f][k];
+  // o nível muda o treino de verdade: quantidade de exercícios, séries, repetições, descanso e carga
+  const base = (local === 'academia' ? ACADEMIA : CASA)[f][k];
+  let lista = nivel === 0 ? base.slice(0, 5) : [...base];
+  let extra = null;
+  if (nivel === 3) { extra = (local === 'academia' ? EXTRA_ACAD : EXTRA_CASA).find(id => !lista.includes(id)); lista.push(extra); }
   out.titulo = `Força ${'ABC'[k]}${local === 'academia' ? ' — academia' : ' — em casa'}`;
   out.local = local;
   out.blocos.push({ nome: 'Aquecimento', itens: [item('marcha'), item('mob_ombros')] });
-  out.blocos.push({ nome: 'Exercícios', itens: lista.map(id => item(id)) });
+  out.blocos.push({ nome: 'Exercícios', itens: lista.map(id => id === extra ? { ...item(id), nota: 'Exercício extra para quem é muito ativa (abdução de quadril ou estabilização das escápulas).' } : item(id)) });
   out.blocos.push({ nome: 'Volta à calma', itens: [{ id: 'resp_360', ...dose('resp_360', s, nivel, 'final') }] });
   out.carga = CARGA[nivel];
-  out.minutos = 10 + lista.length * (nivel === 0 ? 4 : 6);
+  const d0 = dose(lista[0], s, nivel, 'forca');
+  out.minutos = Math.round((8 + lista.length * d0.series * (40 + d0.desc) / 60) / 5) * 5;
+  out.nivelTxt = `${NIVEIS[nivel].nome}: ${lista.length} exercícios, ${d0.series} série${d0.series > 1 ? 's' : ''} de ${d0.reps}, descanso ${d0.desc} s.`;
   return out;
 }
 

@@ -249,6 +249,7 @@ function telaHoje() {
     <section class="card treino-hoje ${feito ? 'ok' : ''}"><p class="tag">${dia === hojeD ? 'Treino de hoje · ' + DIAS[dia] : 'Treino de ' + DIAS[dia].toLowerCase()}</p><h2>${esc(t.titulo)}</h2>
       <div class="chips-dia" role="group" aria-label="Ver o treino de outro dia">${DIAS.map((n, d) => `<button data-vd="${d}" class="${d === dia ? 'on' : ''} ${d === hojeD ? 'hj' : ''}" aria-label="${n}">${n.slice(0, 3)}</button>`).join('')}</div>
       <p class="meta">${t.tipo !== t.titulo ? esc(t.tipo) + ' · ' : ''}${t.minutos ? `cerca de ${t.minutos} min` : ''}</p>
+      ${t.nivelTxt ? `<p class="meta nv">🎚️ ${esc(t.nivelTxt)}</p>` : ''}
       <button class="btn bloco" id="bt_treino">${feito ? 'Feito ✓ · ver de novo' : 'Começar'}</button></section>
     ${temFoto ? '' : `<section class="card foto-conv"><div class="ic-foto">${icone('diario')}</div><div><h3>Vamos tirar uma foto para recordar esse momento?</h3><p>Semana ${s}. Uma foto por semana vira uma linda linha do tempo.</p><button class="lnk" id="bt_foto">Tirar a foto da semana ${s} →</button></div></section>`}
     ${cardBebe(s)}
@@ -295,6 +296,7 @@ function abrirTreino(s, dia) {
   const t = treinoDoDia(s, dia, P()), chave = `${s}-${dia}`;
   modal(`<div class="treino"><p class="tag">Semana ${s} · ${DIAS[dia]} · ${esc(t.tipo)}</p><h2>${esc(t.titulo)}</h2>
     <p class="fase"><b>${esc(t.fase.nome)}:</b> ${esc(t.fase.foco)}</p>
+    ${t.nivelTxt ? `<p class="nota nivel">🎚️ <b>Seu nível</b> · ${esc(t.nivelTxt)}</p>` : ''}
     ${t.carga ? `<p class="nota">🏋️ ${esc(t.carga)}</p>` : ''}${t.intensidade ? `<p class="nota">🗣️ ${esc(t.intensidade)}</p>` : ''}
     ${t.blocos.map(b => `<h3>${esc(b.nome)}</h3>${b.itens.map(it => itemHTML(it, s)).join('')}`).join('')}
     <button class="lnk" data-pare>⚠️ Quando parar o exercício</button>

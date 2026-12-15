@@ -199,3 +199,5 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .filtros button { flex: 0 1 auto; padding: 7px 11px; font-size: .8rem; }
 .cat small { color: var(--sub); font-weight: 600; font-size: .8rem; }
 .sub-abas button { padding: 9px 8px; font-size: .82rem; }
+.treino-hoje .nv { margin-top: 2px; font-size: .84rem; opacity: .9; }
+.nota.nivel { background: #F3ECF6; padding: 8px 10px; border-radius: 10px; color: var(--ernity); }
