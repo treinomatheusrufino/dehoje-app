@@ -121,66 +121,90 @@ function menu() {
       d.insertAdjacentHTML('beforeend', ' <button class="sm p" onclick="wantSub(\'renovar\')">Renovar</button>'); nav.before(d); } }
   nav.onclick = e => e.target.dataset.k && show(e.target.dataset.k);
 }
-function show(k) { nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); ({ hoje: () => X('painel'), fin: () => X('financeiro'), lib, imp: () => imp(), ia: () => iaView(), stu: students, perfil, adm: admin, mus: musculos, agd: agenda })[k](); }
+function show(k) { if (typeof alunoUI !== 'undefined') alunoUI.from = null; nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); ({ hoje: () => X('painel'), fin: () => X('financeiro'), lib, imp: () => imp(), ia: () => iaView(), stu: students, perfil, adm: admin, mus: musculos, agd: agenda })[k](); }
 
 // recursos extras do treinador (painel, financeiro, avaliação, modelos…) ficam em extras.js
 const xctx = (reload) => ({ app, sb, mdl, session, profile, abrirAluno: id => { nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === 'stu')); aluno(id); }, show, ia: o => { nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === 'ia')); iaView(o); }, reload: reload || (() => {}) });
 async function X(fn, ...a) { app.innerHTML = 'Carregando…'; try { const m = await import('./extras.js'); await m[fn](xctx(), ...a); } catch (e) { oops(e); app.innerHTML = `<p class=err>Não carregou: ${esc(e.message)}</p><button class=p onclick="location.reload()">Tentar de novo</button>`; } }
-// ---------- agenda do treinador
+// ---------- agenda do treinador (um dia por vez, por horário; tocar no aluno abre a gestão completa dele)
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const ST_AG = { marcada: ['Aguardando o aluno', 'ag-wait'], confirmada: ['Confirmada ✓', 'ag-ok'], desmarcada: ['Não vai treinar', 'ag-no'], cancelada: ['Cancelada por você', 'ag-cx'], realizada: ['Realizada', 'ag-done'] };
+const ST_AG = { marcada: ['Aguardando o aluno', 'ag-wait'], confirmada: ['Confirmada ✓', 'ag-ok'], desmarcada: ['Aluno desmarcou', 'ag-no'], cancelada: ['Desmarcada por você', 'ag-cx'], realizada: ['Realizada ✓', 'ag-done'] };
 const hhmm = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const segunda = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-let agSemana = null;
+const diaKey = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+let agSemana = null, agDia = null;
+// situação da mensalidade do aluno no mês (para o selo no cartão da aula)
+const agFin = (s, pagos) => { if (!s || !s.fee_cents || !s.fee_due_day) return null; if (pagos[s.id]) return ['💰 Pago', 'ag-ok'];
+  const h = new Date(), v = new Date(h.getFullYear(), h.getMonth(), Math.min(s.fee_due_day, new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate()));
+  const dd = Math.round((v - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5);
+  return dd < 0 ? [`💰 Atrasada ${-dd}d`, 'ag-no'] : dd <= 3 ? [dd === 0 ? '💰 Vence hoje' : `💰 Vence em ${dd}d`, 'ag-wait'] : null; };
 async function agenda() {
   agSemana = agSemana || segunda(new Date());
   const ini = new Date(agSemana), fim = new Date(agSemana); fim.setDate(fim.getDate() + 7);
-  app.innerHTML = '<h2>Agenda</h2><p class=muted>Carregando…</p>';
-  const [{ data: al }, { data: ap, error }, { count }] = await Promise.all([
-    sb.from('students').select('id,name,phone,token,active').eq('active', true).order('name'),
+  if (!agDia || agDia < ini || agDia >= fim) { const hj = new Date(); agDia = hj >= ini && hj < fim ? new Date(hj.getFullYear(), hj.getMonth(), hj.getDate()) : new Date(ini); }
+  if (!app.querySelector('.agv')) app.innerHTML = '<h2>Agenda</h2><p class=muted>Carregando…</p>';
+  const h0 = new Date(), mref = `${h0.getFullYear()}-${String(h0.getMonth() + 1).padStart(2, '0')}-01`;
+  const [{ data: al }, { data: ap, error }, { count }, { data: pg }] = await Promise.all([
+    sb.from('students').select('id,name,phone,token,active,fee_cents,fee_due_day').eq('active', true).order('name'),
     sb.from('appointments').select('id,student_id,starts_at,duration_min,status,place,note,student_note,series_id').gte('starts_at', ini.toISOString()).lt('starts_at', fim.toISOString()).order('starts_at'),
-    sb.from('appointments').select('id', { count: 'exact', head: true })]);
+    sb.from('appointments').select('id', { count: 'exact', head: true }),
+    sb.from('student_payments').select('student_id').eq('ref_month', mref)]);
   if (error) return app.innerHTML = `<h2>Agenda</h2><p class=err>${esc(ptErr(error.message))}</p>`;
-  const alunos = al || [], porId = Object.fromEntries(alunos.map(a => [a.id, a])), lista = ap || [];
+  const alunos = al || [], porId = Object.fromEntries(alunos.map(a => [a.id, a])), lista = ap || [], pagos = Object.fromEntries((pg || []).map(p => [p.student_id, 1]));
   const f = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const ult = new Date(fim); ult.setDate(ult.getDate() - 1);
-  const cnt = k => lista.filter(a => a.status === k).length;
-  let h = `<h2>Agenda</h2><div class=ag-nav><button class=sm data-nv=-1 aria-label="Semana anterior">◀</button><b>${f(ini)} a ${f(ult)}</b><button class=sm data-nv=1 aria-label="Próxima semana">▶</button><button class=sm data-hj>Hoje</button></div>
-    <button class=p id=agNovo>+ Novo horário</button><div id=agForm></div>`;
-  const pl = (n, um, v) => `<b>${n}</b> ${n === 1 ? um : v}`, tot = lista.filter(a => a.status !== 'cancelada').length;
-  if (lista.length) h += `<div class=ag-res><span>${pl(tot, 'aula', 'aulas')}</span><span class=ag-ok>${pl(cnt('confirmada'), 'confirmada', 'confirmadas')}</span><span class=ag-no>${pl(cnt('desmarcada'), 'não vai', 'não vão')}</span></div>`;
-  if (!count) h += `<div class="box2 ag-exemplo"><b>Exemplo de como fica</b><p class=muted>Marque os horários dos seus alunos: a aula já entra confirmada. Toda manhã o aluno recebe um lembrete no celular e, se não for treinar, avisa com um toque. Você recebe o aviso no WhatsApp.</p>
-    <div class=ag-dia><div class=ag-dh>Segunda</div>${[['07:00', 'Ana Paula', 'confirmada', 'Academia'], ['07:50', 'Carlos', 'confirmada', 'Condomínio'], ['18:30', 'Juliana', 'desmarcada', 'Online']].map(([t, n, st, l]) => `<div class=ag-it><div class=ag-h>${t}</div><div class=ag-c><b>${n}</b><span class="ag-st ${ST_AG[st][1]}">${ST_AG[st][0]}</span><small class=muted>${l}${st === 'desmarcada' ? ' · Motivo: consulta médica' : ''}</small></div></div>`).join('')}</div></div>`;
-  for (let i = 0; i < 7; i++) {
-    const dia = new Date(ini); dia.setDate(ini.getDate() + i); const d2 = new Date(dia); d2.setDate(dia.getDate() + 1);
-    const it = lista.filter(a => { const t = new Date(a.starts_at); return t >= dia && t < d2; });
-    const hoje = dia.toDateString() === new Date().toDateString();
-    if (!it.length && !hoje) continue;
-    h += `<div class="ag-dia${hoje ? ' hoje' : ''}"><div class=ag-dh>${DIAS[dia.getDay()]}, ${f(dia)}${hoje ? ' · hoje' : ''}</div>`;
-    h += it.length ? it.map(a => { const t = new Date(a.starts_at), t2 = new Date(t.getTime() + a.duration_min * 6e4), al1 = porId[a.student_id] || {}, [lab, cls] = ST_AG[a.status], fut = t > new Date();
-      const msg = `Oi, ${(al1.name || '').split(' ')[0]}! Lembrete da sua aula de ${DIAS[t.getDay()].toLowerCase()}, ${f(t)}, às ${hhmm(t)}. Confirme ou desmarque no app: ${al1.token ? linkOf(al1.token) : ''}`;
-      return `<div class="ag-it${a.status === 'cancelada' ? ' cx' : ''}"><div class=ag-h>${hhmm(t)}<small>${hhmm(t2)}</small></div><div class=ag-c><b>${esc(al1.name || 'Aluno arquivado')}</b><span class="ag-st ${cls}">${lab}</span>${a.place ? `<small class=muted>${esc(a.place)}</small>` : ''}${a.student_note ? `<small class=ag-mot>Motivo: ${esc(a.student_note)}</small>` : ''}${a.note ? `<small class=muted>Obs.: ${esc(a.note)}</small>` : ''}
-        <div class=ag-ac>${al1.phone && fut && a.status !== 'cancelada' ? `<a class="btn sm" target=_blank rel=noopener href="https://wa.me/${esc(al1.phone.replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">💬 Lembrar</a>` : ''}${a.status !== 'realizada' && a.status !== 'cancelada' && !fut ? `<button class=sm data-ok=${a.id}>✓ Realizada</button>` : ''}${a.status !== 'cancelada' && a.status !== 'realizada' ? `<button class=sm data-cx=${a.id}>Cancelar</button>` : `<button class=sm data-re=${a.id}>Reativar</button>`}<button class="sm danger" data-del=${a.id} data-se="${a.series_id || ''}">Excluir</button></div></div></div>`; }).join('') : '<p class="muted ag-vazio">Nenhuma aula marcada.</p>';
-    h += '</div>';
-  }
-  if (count && !lista.length) h += '<p class=muted>Nenhuma aula nesta semana.</p>';
+  const doDia = d => lista.filter(a => diaKey(new Date(a.starts_at)) === diaKey(d));
+  const pl = (n, um, v) => `<b>${n}</b> ${n === 1 ? um : v}`;
+  // cabeçalho: semana + faixa com os 7 dias
+  let h = `<div class=agv><div class=ag-top><h2>Agenda</h2><button class=p id=agNovo>＋ Novo horário</button></div><div id=agForm></div>
+    <div class=ag-nav><button class=sm data-nv=-1 aria-label="Semana anterior">◀</button><b>${f(ini)} a ${f(ult)}</b><button class=sm data-nv=1 aria-label="Próxima semana">▶</button><button class=sm data-hj>Hoje</button></div><div class=ag-dias role=tablist>`;
+  for (let i = 0; i < 7; i++) { const d = new Date(ini); d.setDate(ini.getDate() + i); const n = doDia(d).filter(a => a.status !== 'cancelada').length, sel = diaKey(d) === diaKey(agDia), hj = diaKey(d) === diaKey(new Date());
+    h += `<button role=tab aria-selected=${sel} class="ag-dd${sel ? ' on' : ''}${hj ? ' hj' : ''}" data-dd=${i}><small>${DIAS[d.getDay()].slice(0, 3)}</small><b>${d.getDate()}</b><i>${n ? n : ''}</i></button>`; }
+  h += '</div>';
+  const it = doDia(agDia), ativas = it.filter(a => a.status !== 'cancelada'), cnt = k => it.filter(a => a.status === k).length;
+  h += `<div class=ag-dh2><b>${DIAS[agDia.getDay()]}, ${f(agDia)}${diaKey(agDia) === diaKey(new Date()) ? ' · hoje' : ''}</b>${ativas.length ? `<div class=ag-res><span>${pl(ativas.length, 'aula', 'aulas')}</span><span class=ag-ok>${pl(cnt('confirmada'), 'confirmada', 'confirmadas')}</span>${cnt('desmarcada') ? `<span class=ag-no>${pl(cnt('desmarcada'), 'desmarcou', 'desmarcaram')}</span>` : ''}</div>` : ''}</div>`;
+  if (!count) h += `<div class="box2 ag-exemplo"><b>Como funciona</b><p class=muted>Toque em <b>＋ Novo horário</b> e coloque o aluno no dia e hora. A aula já entra confirmada; se o aluno não puder ir, ele avisa pelo app e você vê aqui. Tocando no nome do aluno, você abre treino, pagamentos e tudo dele.</p></div>`;
+  else if (!it.length) h += '<p class="muted ag-vazio">Nenhuma aula neste dia.</p>';
+  h += '<div class=ag-lista>' + it.map(a => { const t = new Date(a.starts_at), t2 = new Date(t.getTime() + a.duration_min * 6e4), s = porId[a.student_id], [lab, cls] = ST_AG[a.status] || [a.status, ''], fut = t2 > new Date(), fin = agFin(s, pagos);
+    let acts;
+    if (a.status === 'cancelada') acts = `<button class="ag-b" data-st=${a.id} data-v=confirmada>↩ Remarcar</button>`;
+    else if (a.status === 'realizada') acts = `<button class="ag-b" data-st=${a.id} data-v=confirmada>Desfazer</button>`;
+    else if (fut) acts = (a.status !== 'confirmada' ? `<button class="ag-b ok" data-st=${a.id} data-v=confirmada>✓ Confirmar</button>` : '') + (a.status !== 'desmarcada' ? `<button class="ag-b no" data-st=${a.id} data-v=cancelada>✕ Desmarcar</button>` : '');
+    else acts = `<button class="ag-b ok" data-st=${a.id} data-v=realizada>✓ Realizada</button><button class="ag-b no" data-st=${a.id} data-v=cancelada>✕ Não veio</button>`;
+    return `<div class="ag-card ${cls}${a.status === 'cancelada' ? ' cx' : ''}"><div class=ag-h>${hhmm(t)}<small>${hhmm(t2)}</small></div><div class=ag-c>
+      <button class=ag-al data-al="${s ? s.id : ''}"><span class=av>${esc(iniciais(s ? s.name : '?'))}</span><span class=ag-nm><b>${esc(s ? s.name : 'Aluno arquivado')}</b><small>${a.place ? esc(a.place) + ' · ' : ''}${a.duration_min < 60 ? a.duration_min + ' min' : a.duration_min === 60 ? '1h' : '1h30'}</small></span>${s ? '<span class=alr-g aria-hidden=true>›</span>' : ''}</button>
+      <div class=ag-tags><span class="ag-st ${cls}">${lab}</span>${fin ? `<span class="ag-st ${fin[1]}">${fin[0]}</span>` : ''}</div>
+      ${a.student_note ? `<small class=ag-mot>Motivo: ${esc(a.student_note)}</small>` : ''}${a.note ? `<small class=muted>Obs.: ${esc(a.note)}</small>` : ''}
+      <div class=ag-ac>${acts}<button class="ag-b mais" data-mx=${a.id} aria-label="Mais opções">⋯</button></div></div></div>`; }).join('') + '</div></div>';
   app.innerHTML = h;
-  app.querySelectorAll('[data-nv]').forEach(b => b.onclick = () => { agSemana.setDate(agSemana.getDate() + 7 * +b.dataset.nv); agenda(); });
-  app.querySelector('[data-hj]').onclick = () => { agSemana = segunda(new Date()); agenda(); };
-  const upd = async (id, st) => { const r = await sb.from('appointments').update({ status: st }).eq('id', id); if (r.error) return alert(ptErr(r.error.message)); agenda(); };
-  app.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => upd(b.dataset.ok, 'realizada'));
-  app.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => upd(b.dataset.cx, 'cancelada'));
-  app.querySelectorAll('[data-re]').forEach(b => b.onclick = () => upd(b.dataset.re, 'marcada'));
-  app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    const serie = b.dataset.se && confirm('Esta aula se repete toda semana.\n\nOK = excluir esta e todas as próximas da série\nCancelar = excluir só esta');
-    if (!serie && !confirm('Excluir esta aula da agenda?')) return;
-    const a = lista.find(x => x.id === b.dataset.del);
-    const r = serie ? await sb.from('appointments').delete().eq('series_id', b.dataset.se).gte('starts_at', a.starts_at) : await sb.from('appointments').delete().eq('id', b.dataset.del);
-    if (r.error) return alert(ptErr(r.error.message)); agenda(); });
+  // navegação
+  app.querySelectorAll('[data-nv]').forEach(b => b.onclick = () => { agSemana.setDate(agSemana.getDate() + 7 * +b.dataset.nv); agDia = null; agenda(); });
+  app.querySelector('[data-hj]').onclick = () => { agSemana = segunda(new Date()); agDia = null; agenda(); };
+  app.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { agDia = new Date(ini); agDia.setDate(ini.getDate() + +b.dataset.dd); agenda(); });
+  // tocar no aluno abre a página completa dele (treino, financeiro, histórico, saúde, dados)
+  app.querySelectorAll('[data-al]').forEach(b => b.onclick = () => { if (!b.dataset.al) return; alunoUI.from = 'agd'; aluno(b.dataset.al); window.scrollTo(0, 0); });
+  const upd = async (id, st, btn) => { if (btn) btn.disabled = true; const r = await sb.from('appointments').update({ status: st }).eq('id', id); if (r.error) { if (btn) btn.disabled = false; return alert(ptErr(r.error.message)); } toast(st === 'confirmada' ? 'Aula confirmada ✓' : st === 'cancelada' ? 'Aula desmarcada' : 'Aula registrada ✓'); agenda(); };
+  app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => upd(b.dataset.st, b.dataset.v, b));
+  // ⋯ mais opções: WhatsApp, abrir aluno, excluir
+  app.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => { const a = lista.find(x => x.id === b.dataset.mx), s = porId[a.student_id] || {}, t = new Date(a.starts_at);
+    const msg = `Oi, ${(s.name || '').split(' ')[0]}! Lembrete da sua aula de ${DIAS[t.getDay()].toLowerCase()}, ${f(t)}, às ${hhmm(t)}. Confirme ou desmarque no app: ${s.token ? linkOf(s.token) : ''}`;
+    const d = mdl(`<h3>${esc(s.name || 'Aula')}</h3><p class=muted>${DIAS[t.getDay()]}, ${f(t)} às ${hhmm(t)}</p><div class=ag-menu>
+      ${s.id ? '<button data-m=al>👤 Abrir aluno (treino, pagamentos…)</button>' : ''}
+      ${s.phone ? `<a class=btn target=_blank rel=noopener href="https://wa.me/${esc(s.phone.replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">💬 Lembrar no WhatsApp</a>` : ''}
+      ${a.status !== 'marcada' && a.status !== 'confirmada' ? '<button data-m=re>↩ Voltar para confirmada</button>' : ''}
+      <button class=danger data-m=del>🗑 Excluir ${a.series_id ? 'aula…' : 'esta aula'}</button><button data-m=x>Fechar</button></div>`);
+    d.querySelector('[data-m=x]').onclick = d.close;
+    const ab = d.querySelector('[data-m=al]'); if (ab) ab.onclick = () => { d.close(); alunoUI.from = 'agd'; aluno(s.id); window.scrollTo(0, 0); };
+    const rb = d.querySelector('[data-m=re]'); if (rb) rb.onclick = () => { d.close(); upd(a.id, 'confirmada'); };
+    d.querySelector('[data-m=del]').onclick = async () => {
+      const serie = a.series_id && confirm('Esta aula se repete toda semana.\n\nOK = excluir esta e todas as próximas da série\nCancelar = excluir só esta');
+      if (!serie && !confirm('Excluir esta aula da agenda?')) return;
+      const r = serie ? await sb.from('appointments').delete().eq('series_id', a.series_id).gte('starts_at', a.starts_at) : await sb.from('appointments').delete().eq('id', a.id);
+      d.close(); if (r.error) return alert(ptErr(r.error.message)); agenda(); }; });
   app.querySelector('#agNovo').onclick = () => {
     const box = app.querySelector('#agForm'); if (box.innerHTML) return box.innerHTML = '';
     if (!alunos.length) return box.innerHTML = '<p class=warn>Cadastre um aluno primeiro na aba Alunos.</p>';
-    const hj = new Date(), ds = `${hj.getFullYear()}-${String(hj.getMonth() + 1).padStart(2, '0')}-${String(hj.getDate()).padStart(2, '0')}`;
+    const ds = `${agDia.getFullYear()}-${String(agDia.getMonth() + 1).padStart(2, '0')}-${String(agDia.getDate()).padStart(2, '0')}`;
     box.innerHTML = `<div class=box2><b>Novo horário</b><div class=mgrid>
       <label>Aluno<select id=agA>${alunos.map(a => `<option value=${a.id}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>Dia<input id=agD type=date value=${ds}></label><label>Horário<input id=agH type=time value="07:00" step=300></label>
@@ -196,8 +220,19 @@ async function agenda() {
       box.querySelector('#agS').disabled = true;
       const r = await sb.rpc('agenda_create', { p_student: box.querySelector('#agA').value, p_starts: dt.toISOString(), p_duration: +box.querySelector('#agT').value, p_weeks: semanas, p_place: box.querySelector('#agL').value.trim() || null, p_note: null });
       if (r.error) { box.querySelector('#agS').disabled = false; return box.querySelector('#agM').textContent = ptErr(r.error.message); }
-      agSemana = segunda(dt); agenda(); };
+      agSemana = segunda(dt); agDia = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); toast('Horário salvo ✓'); agenda(); };
   };
+}
+// próximas aulas dentro da página do aluno (Resumo)
+async function aulasDoAluno(id, box) {
+  if (!box) return; const agora = new Date(); agora.setHours(0, 0, 0, 0);
+  const { data, error } = await sb.from('appointments').select('id,starts_at,duration_min,status,place,student_note').eq('student_id', id).gte('starts_at', agora.toISOString()).order('starts_at').limit(6);
+  if (error || !box.isConnected) return;
+  const f = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  box.innerHTML = `<div class=box2><div class=whd><b>📅 Próximas aulas</b><button class="sm lk" id=agGo>Abrir agenda ›</button></div>${(data || []).length ? data.map(a => { const t = new Date(a.starts_at), [lab, cls] = ST_AG[a.status] || [a.status, ''];
+    return `<div class=ag-mini><span><b>${DIAS[t.getDay()].slice(0, 3)} ${f(t)}</b> ${hhmm(t)}${a.place ? ` <small class=muted>· ${esc(a.place)}</small>` : ''}</span><span class="ag-st ${cls}">${lab}</span>${a.status === 'cancelada' || a.status === 'desmarcada' ? `<button class=sm data-ac=${a.id} data-v=confirmada>Confirmar</button>` : a.status !== 'realizada' ? `<button class=sm data-ac=${a.id} data-v=cancelada>Desmarcar</button>` : ''}${a.student_note ? `<small class=ag-mot>Motivo: ${esc(a.student_note)}</small>` : ''}</div>`; }).join('') : '<p class=muted>Nenhuma aula marcada. Marque pela Agenda.</p>'}</div>`;
+  box.querySelector('#agGo').onclick = () => { const d = data && data[0] ? new Date(data[0].starts_at) : new Date(); agSemana = segunda(d); agDia = new Date(d.getFullYear(), d.getMonth(), d.getDate()); show('agd'); };
+  box.querySelectorAll('[data-ac]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await sb.from('appointments').update({ status: b.dataset.v }).eq('id', b.dataset.ac); if (r.error) { b.disabled = false; return alert(ptErr(r.error.message)); } toast(b.dataset.v === 'confirmada' ? 'Aula confirmada ✓' : 'Aula desmarcada'); aulasDoAluno(id, box); });
 }
 
 // ---------- atlas de músculos (aba didática)
@@ -660,7 +695,7 @@ async function admin() {
 // ---------- alunos (treinador)
 // ---------- alunos: lista só com nomes; cada aluno abre numa página com abas
 const ATABS = [['resumo', 'Resumo'], ['treino', 'Treino'], ['hist', 'Histórico'], ['fin', 'Financeiro'], ['saude', 'Saúde e medidas'], ['acesso', 'Dados e acesso']];
-const alunoUI = { id: null, tab: 'resumo', next: null, flash: null };
+const alunoUI = { id: null, tab: 'resumo', next: null, flash: null, from: null };
 const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); };
 async function students() {
   alunoUI.id = null; app.innerHTML = '<h2>Alunos</h2><div id=ls>Carregando…</div>';
@@ -774,7 +809,7 @@ async function aluno(id) {
   const quando = diasU === null ? 'Ainda não treinou' : diasU === 0 ? 'Treinou hoje' : `Último treino há ${diasU} dia${diasU === 1 ? '' : 's'}`;
   const waTxt = encodeURIComponent(`Oi, ${st.name.split(' ')[0]}! Seu treino já está no app DE HOJE 💪\n\n1) Abra este link: ${url}\n2) Para virar um aplicativo no seu celular:\n• iPhone: abra no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início"\n• Android: no Chrome, toque nos 3 pontinhos e depois em "Adicionar à tela inicial"\n\nDepois é só abrir pelo ícone, até sem internet. Bom treino!`), waHref = st.phone ? `https://wa.me/${soDig(st.phone)}?text=${waTxt}` : `https://wa.me/?text=${waTxt}`;
   // ---- cabeçalho + abas
-  let x = `<button id=bk class=voltar>← Alunos</button>
+  let x = `<button id=bk class=voltar>← ${alunoUI.from === 'agd' ? 'Agenda' : 'Alunos'}</button>
    <div class=ahd><span class="av lg">${esc(iniciais(st.name))}</span><div class=ahd-t><h2>${esc(st.name)}</h2><small class="${diasU === null || diasU > 7 ? 'warn' : 'muted'}">${quando}</small>${st.plan_end ? `<small class=muted> · Plano até ${dbr(st.plan_end)}</small>` : ''}</div></div>
    ${st.active === false ? '<p class="warn abox">Aluno arquivado: o link está desativado. <button class=sm id=react>Reativar</button></p>' : ''}
    <div class=aacts><button class=p data-go-tab=treino>✏️ Editar treino atual</button><a class=btn href="${waHref}" target=_blank rel=noopener>📲 Enviar link</a></div>
@@ -782,6 +817,7 @@ async function aluno(id) {
   // ---- Resumo
   let re = `<div class=akpi><div><small>Último treino</small><b>${ult ? (diasU === 0 ? 'Hoje' : `há ${diasU} dia${diasU === 1 ? '' : 's'}`) : '—'}</b></div><div><small>Treinos feitos</small><b>${totalFeitos}</b></div><div><small>Nota média</small><b>${media ? '★ ' + media.toFixed(1).replace('.', ',') : '—'}</b></div><div><small>Ficha atual desde</small><b>${desde ? new Date(desde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—'}</b></div></div>`;
   if (!(h.data || []).length) re += `<div class="box2 guide"><b>Próximos passos</b><ol class=steps><li>Toque em <b>Enviar no WhatsApp</b> e mande o link para a pessoa.</li><li>No <b>celular dela</b>, abra o link e toque em <b>Adicionar à tela inicial</b>.</li><li>Ela abre pelo ícone DE HOJE e faz o treino.</li><li>O resultado aparece aqui, na aba <b>Histórico</b>.</li></ol><p class=muted><small>Dica: não abra o link do aluno no seu celular. Veja sempre no celular da pessoa, para não misturar os acessos.</small></p></div>`;
+  re += '<div id=xaulas></div>';
   re += `<div class=box2><b>Recado para o aluno</b> <small class=muted>(aparece na tela inicial dele)</small><textarea id=msg placeholder="Ex.: Semana que vem trocamos a ficha. Bom treino!">${esc(st.message || '')}</textarea><button class=p id=ms>Salvar recado</button></div>`;
   const ordR = [...atuais].sort((a, b) => a.position - b.position);
   re += `<div class=box2><div class=whd><b>📋 Treino atual</b><small class=muted>${atuais.length ? `desde ${new Date(desde).toLocaleDateString('pt-BR')}` : ''}</small></div>${atuais.length ? ordR.map(z => { const n = (z.workout_blocks || []).reduce((k, b) => k + (b.block_items || []).filter(i => i.kind === 'ex' || i.kind === 'cardio').length, 0);
@@ -846,6 +882,7 @@ async function aluno(id) {
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => abaAluno(b.dataset.tab));
   app.querySelectorAll('[data-go-tab]').forEach(b => b.onclick = () => { abaAluno(b.dataset.goTab); app.querySelector('.atabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   if (alunoUI.flash) { toast(alunoUI.flash); alunoUI.flash = null; }
+  aulasDoAluno(id, $('#xaulas'));
   const recarregar = msg => { if (msg) alunoUI.flash = msg; aluno(id); };
   // ---- dados do aluno
   $('#d_s').onclick = async () => { const nome = $('#d_n').value.trim(); if (nome.length < 2) return $('#d_m').innerHTML = '<span class=err>Digite o nome do aluno.</span>';
@@ -926,7 +963,7 @@ async function aluno(id) {
     const agora = new Date().toISOString(), q = sb.from('workouts').update({ active: false, archived_at: agora }).eq('student_id', id).eq('active', true);
     const r1 = await (run ? q.ilike('name', '%' + RUN.MARCA.trim() + '%') : q.not('name', 'ilike', '%' + RUN.MARCA.trim() + '%')); if (r1.error) return alert(r1.error.message);
     const r2 = await sb.from('workouts').update({ active: true, archived_at: null, active_since: agora }).in('id', g.ws.map(z => z.id)); if (r2.error) return alert(r2.error.message); aluno(id); };
-  $('#bk').onclick = students; if ($('#react')) $('#react').onclick = async () => { const r = await sb.from('students').update({ active: true }).eq('id', id); if (r.error) return alert(r.error.message); aluno(id); }; $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cp').textContent = 'Copiado!'; } catch { $('#lk').select(); } };
+  $('#bk').onclick = () => alunoUI.from === 'agd' ? (alunoUI.from = null, agenda()) : students(); if ($('#react')) $('#react').onclick = async () => { const r = await sb.from('students').update({ active: true }).eq('id', id); if (r.error) return alert(r.error.message); aluno(id); }; $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cp').textContent = 'Copiado!'; } catch { $('#lk').select(); } };
   app.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => pick(async e => { await sb.from('block_items').update({ exercise_id: e.id, needs_review: false }).eq('id', b.dataset.tr); aluno(id); }));
   app.querySelectorAll('[data-ed]').forEach(bt => bt.onclick = () => { const { i, b } = itemsById[bt.dataset.ed]; const cardio = i.kind === 'cardio';
     if (i.kind === 'corrida') { const zn = RUN.ZONAS[i.reps] ? i.reps : RUN.zonaDe(i.raw_text);
