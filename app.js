@@ -348,10 +348,11 @@ function fileCard(r, url, actions, who) { const img = /^image\//.test(r.mime || 
   return `<div class=fcard>${img ? `<a href="${esc(url)}" target=_blank rel=noopener><img src="${esc(url)}" alt=""></a>` : `<div class=ficon>${(KINDS[r.kind] || '📎').split(' ')[0]}</div>`}<div class=finfo><b>${esc(KINDS[r.kind] || 'Arquivo')}</b><br><small class=muted>${esc(r.title || '')}${r.size_bytes ? ' · ' + kb(r.size_bytes) : ''} · ${r.taken_on ? dbr(r.taken_on) : new Date(r.created_at).toLocaleDateString('pt-BR')}</small>${r.note ? `<br><small>${esc(r.note)}</small>` : ''}<br><small class="badge${r.shared || r.uploaded_by === 'treinador' ? '' : ' priv'}">${esc(who)}</small><br>${url ? `<a class="btn sm" href="${esc(url)}" target=_blank rel=noopener>Abrir</a> ` : ''}${actions || ''}</div></div>`; }
 
 async function perfil() {
-  const { data: p } = await sb.from('profiles').select('brand_name,brand_logo,phone,wa_apikey').eq('id', session.user.id).maybeSingle(); const pr = p || {};
+  const { data: p } = await sb.from('profiles').select('brand_name,brand_logo,phone,wa_apikey,cref').eq('id', session.user.id).maybeSingle(); const pr = p || {};
   app.innerHTML = `<h2>Perfil e marca</h2><p class=muted>Aparece para os seus alunos no app deles.</p>
    <label class=muted>Nome da sua marca</label><input id=bn placeholder="Matheus Rufino Treinamento" value="${esc(pr.brand_name || '')}">
    <label class=muted>Seu WhatsApp (com DDD, só números) — o aluno vê um botão “Falar com meu treinador”</label><input id=ph inputmode=tel placeholder="5511999999999" value="${esc(pr.phone || '')}">
+   <label class=muted>Seu CREF (opcional) — aparece no app do aluno e passa confiança</label><input id=cr placeholder="000000-G/SP" maxlength=30 value="${esc(pr.cref || '')}">
    <p class=muted style="margin:10px 0 4px">Assim seus alunos veem no app:</p><div class="trbar prev">${pr.brand_logo ? `<img src="${esc(pr.brand_logo)}" alt="">` : '<span class=trini>?</span>'}<div><small>Seu treinador</small><b>${esc(pr.brand_name || 'Nome da sua marca')}</b></div></div>
    <label class=muted>Logo (imagem quadrada, de preferência com fundo transparente)</label>${pr.brand_logo ? `<p><img src="${esc(pr.brand_logo)}" alt="" style="width:64px;height:64px;object-fit:contain"></p>` : ''}<input id=lg type=file accept="image/*">
    <div class=box2><b>💬 WhatsApp automático</b><p class=muted>Quando o aluno finalizar o treino com comentário, a mensagem chega sozinha no seu WhatsApp — ele não precisa fazer nada.</p>
@@ -359,6 +360,7 @@ async function perfil() {
    <label class=muted>Sua APIKEY do CallMeBot</label><input id=wk inputmode=numeric placeholder="Ex.: 1234567" value="${esc(pr.wa_apikey || '')}"><button id=wt>Enviar teste</button> <small id=wm></small></div>
    <button class=p id=sv2>Salvar</button><p id=pm></p>
    <div class=box2 id=subx><b>💳 Minha assinatura</b><p class=muted>Carregando…</p></div>
+   <div class=box2><b>🙋 Precisa de ajuda?</b><p class=muted>Fale direto com uma pessoa no WhatsApp: dúvida, ficha que não foi entendida, ideia ou problema.</p><button class=sm id=sup>💬 Falar com o suporte</button></div>
    <div class=box2><b>🔒 Meus dados (LGPD)</b><p class=muted>Você pode pedir uma cópia de todos os seus dados ou a exclusão da sua conta. Respondemos em até 15 dias.</p>
    <button class=sm id=dre>Pedir cópia dos meus dados</button> <button class="sm danger" id=drx>Pedir exclusão da conta</button><p id=drm></p>
    <small><a href="legal.html#termos" target=_blank rel=noopener>Termos de Uso</a> · <a href="legal.html#privacidade" target=_blank rel=noopener>Política de Privacidade</a></small></div>`;
@@ -369,6 +371,9 @@ async function perfil() {
     box.innerHTML = `<b>💳 Minha assinatura</b><p>${t}</p>${cta}`; });
   const dreq = async (kind) => { const m = $('#drm'); if (kind === 'excluir' && !confirm('Pedir a exclusão da sua conta e de todos os dados dos seus alunos? O responsável pelo DE HOJE vai confirmar com você antes de apagar.')) return;
     const r = await sb.rpc('trainer_data_request', { p_kind: kind }); m.innerHTML = r.error ? `<span class=err>${esc(ptErr(r.error.message))}</span>` : `<span class=ok>Pedido registrado ✓ Vamos responder em até 15 dias.</span>`; };
+  $('#sup').onclick = async () => { const w = window.open('', '_blank'); const { data } = await sb.rpc('support_contact'); const ph = (data?.phone || '').replace(/\D/g, '');
+    const txt = `Olá! Preciso de ajuda com o DE HOJE.\nConta: ${pr.brand_name || session.user.email || ''}\nVersão: ${(document.querySelector('meta[name=dh-v]') || {}).content || 'web'} · ${navigator.userAgent.match(/iPhone|Android|Windows|Mac/)?.[0] || ''}\n\nMinha dúvida: `;
+    const url = `https://wa.me/${ph}?text=${encodeURIComponent(txt)}`; if (w) w.location = url; else location.href = url; };
   $('#dre').onclick = () => dreq('exportar'); $('#drx').onclick = () => dreq('excluir');
   $('#wt').onclick = async () => { const m = $('#wm'); if (!$('#ph').value.replace(/\D/g, '') || !$('#wk').value.trim()) return m.innerHTML = '<span class=err>Preencha seu WhatsApp e a APIKEY e toque em Salvar antes.</span>';
     m.textContent = 'Enviando…'; const { data, error } = await sb.functions.invoke('notify-trainer', { body: { test: true } }); let e = data?.error || null;
@@ -376,7 +381,7 @@ async function perfil() {
     m.innerHTML = e ? `<span class=err>Não chegou: ${esc(e)}. Confira se salvou o número com 55 + DDD e a APIKEY.</span>` : '<span class=ok>Enviado! Veja seu WhatsApp ✓</span>'; };
   $('#sv2').onclick = async () => { const m = $('#pm'); m.textContent = 'Salvando…'; try { let logo = pr.brand_logo || null; const f = $('#lg').files[0];
       if (f) { const b = await shrink(f, 256, 'image/png'), path = `${session.user.id}/logo-${Date.now()}.png`; const u = await sb.storage.from('brand').upload(path, b, { contentType: 'image/png' }); if (u.error) throw u.error; logo = sb.storage.from('brand').getPublicUrl(path).data.publicUrl; }
-      const r = await sb.from('profiles').update({ brand_name: $('#bn').value.trim() || null, phone: $('#ph').value.replace(/\D/g, '') || null, brand_logo: logo, wa_apikey: $('#wk').value.trim() || null }).eq('id', session.user.id);
+      const r = await sb.from('profiles').update({ brand_name: $('#bn').value.trim() || null, phone: $('#ph').value.replace(/\D/g, '') || null, brand_logo: logo, wa_apikey: $('#wk').value.trim() || null, cref: $('#cr').value.trim().toUpperCase() || null }).eq('id', session.user.id);
       if (r.error) throw r.error; m.innerHTML = '<span class=ok>Salvo ✓</span>'; perfil(); } catch (e) { m.innerHTML = `<span class=err>${esc(e.message)}</span>`; } };
 }
 // ---------- leitura da ficha colada
@@ -1135,12 +1140,12 @@ async function studentView(token, preview = false) {
   // --- início: escolher o treino do dia
   const home = () => { stopRest(); wk = null; document.title = 'DE HOJE'; unwake();
     let h = `${offline ? '<div class=msg id=offb><b>📴 Modo offline</b><p>Pode treinar normalmente. Seus resultados ficam guardados no celular e vão para o treinador quando a internet voltar.</p></div>' : ''}<h2>Olá, ${esc(P.student.name.split(' ')[0])}</h2>`;
-    if (!P.workouts.length) { app.innerHTML = h + '<div id=agProx></div>' + atalhos() + '<div id=xtA></div><div id=agBox></div><p class=muted>Seu treino ainda não foi cadastrado.</p>'; minhasAulas(); if (AX) try { AX.cartoesAluno({ P, token, sb, mdl, box: $('#xtA'), preview }); } catch (e) { oops(e); } ligaAtalhos(); return; }
+    if (!P.workouts.length) { app.innerHTML = h + '<div id=agProx></div>' + atalhos() + '<div id=hbA></div><div id=xtA></div><div id=agBox></div><p class=muted>Seu treino ainda não foi cadastrado.</p>'; minhasAulas(); if (AX) try { AX.cartoesAluno({ P, token, sb, mdl, box: $('#xtA'), preview }); if (!preview && !offline && AX.habitosAluno) AX.habitosAluno({ token, sb, mdl, box: $('#hbA'), toast }); } catch (e) { oops(e); } ligaAtalhos(); return; }
     const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dow = (d0.getDay() + 6) % 7, mon = new Date(d0); mon.setDate(d0.getDate() - dow);
     const ss = (P.sessions || []).map(x => new Date(x)), wkc = ss.filter(x => x >= mon).length, m30 = ss.filter(x => now - x < 30 * 864e5).length;
     const days = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((l, n) => { const a = new Date(mon); a.setDate(mon.getDate() + n); const b = new Date(a); b.setDate(a.getDate() + 1); const did = ss.some(x => x >= a && x < b); return `<span class="dot${did ? ' on' : ''}${n === dow ? ' today' : ''}">${l}</span>`; }).join('');
     h += `<div class=week><div class=dots>${days}</div><small class=muted><b>${wkc}</b> treino${wkc === 1 ? '' : 's'} esta semana · <b>${m30}</b> nos últimos 30 dias</small></div>`;
-    h += '<div id=agProx></div>' + atalhos();
+    h += '<div id=agProx></div>' + atalhos() + '<div id=hbA></div>';
     if (P.student.message) h += `<div class=msg><b>Recado do treinador</b><p class=pre>${esc(P.student.message)}</p></div>`;
     (P.replies || []).slice(0, 2).forEach(r => { h += `<div class=msg><small class=muted>Resposta do treinador · ${new Date(r.at).toLocaleDateString('pt-BR')}</small><p class=pre>${esc(r.text)}</p></div>`; });
     const pl = P.plan_end ? Math.ceil((new Date(P.plan_end + 'T23:59:59') - Date.now()) / 864e5) : null;
@@ -1165,9 +1170,10 @@ async function studentView(token, preview = false) {
     h += '<div id=agBox></div>';
     h += `<div class=wcard><div class=wc1><div><b>📁 Meus arquivos</b><br><small class=muted>Fotos de progresso, avaliações, laudos e exames</small></div><button data-files>Abrir</button></div></div>`;
     if (BR.phone) h += `<p><a class=btn href="https://wa.me/${esc(BR.phone)}" target=_blank rel=noopener>💬 Falar com meu treinador</a></p>`;
+    if (BR.cref) h += `<p class=muted><small>Treino prescrito por ${esc(trName || 'seu treinador')} · CREF <b>${esc(BR.cref)}</b></small></p>`;
     if (P.student.code) h += `<p class=muted><small>Seu ID: <b>${esc(P.student.code)}</b></small></p>`;
     h += '<p class=muted style="margin-top:18px"><small>Dica: no menu do navegador, toque em “Adicionar à tela inicial” para abrir como um app. Depois de aberto uma vez com internet, o treino funciona mesmo sem internet.</small></p>';
-    app.innerHTML = h; app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => start(b.dataset.w)); app.querySelector('[data-files]').onclick = files; minhasAulas(); if (AX) try { AX.cartoesAluno({ P, token, sb, mdl, box: $('#xtA'), preview }); } catch (e) { oops(e); } ligaAtalhos(); };
+    app.innerHTML = h; app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => start(b.dataset.w)); app.querySelector('[data-files]').onclick = files; minhasAulas(); if (AX) try { AX.cartoesAluno({ P, token, sb, mdl, box: $('#xtA'), preview }); if (!preview && !offline && AX.habitosAluno) AX.habitosAluno({ token, sb, mdl, box: $('#hbA'), toast }); } catch (e) { oops(e); } ligaAtalhos(); };
   // --- acesso rápido: tudo o que o aluno tem, em botões grandes logo no topo
   const atalhos = () => { const f = P.fee, t = [];
     const dias = f ? Math.ceil((new Date(f.venc + 'T23:59:59') - Date.now()) / 864e5) : null;

@@ -198,3 +198,44 @@ export function grafico(pts, titulo) { const p = pts.filter(x => x[1] != null &&
   const W = 320, H = 120, pad = 26, ys = p.map(x => x[1]), mn = Math.min(...ys), mx = Math.max(...ys), sp = mx - mn || 1;
   const X = i => pad + i * (W - 2 * pad) / (p.length - 1), Y = v => H - pad - (v - mn) / sp * (H - 2 * pad);
   return `<div class=ax-graf><small class=muted>${esc(titulo)}</small><svg viewBox="0 0 ${W} ${H}" role=img aria-label="${esc(titulo)}"><polyline fill=none stroke="var(--o)" stroke-width=3 points="${p.map((x, i) => X(i) + ',' + Y(x[1])).join(' ')}"/>${p.map((x, i) => `<circle cx=${X(i)} cy=${Y(x[1])} r=4 fill="var(--od)"/><text x=${X(i)} y=${Y(x[1]) - 8} text-anchor=middle font-size=11>${br(x[1])}</text><text x=${X(i)} y=${H - 6} text-anchor=middle font-size=9 fill="#6b7280">${dbr(x[0]).slice(0, 5)}</text>`).join('')}</svg></div>`; }
+
+// ---------- hábitos do dia (com sequência) e check-in da semana
+const diaISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const ESC5 = { sleep: ['😴 Sono', ['Péssimo', 'Ruim', 'Ok', 'Bom', 'Ótimo']], energy: ['⚡ Energia', ['Sem energia', 'Baixa', 'Normal', 'Boa', 'Muita']], diet: ['🥗 Alimentação', ['Saiu do plano', 'Mais ou menos', 'Ok', 'Boa', 'Perfeita']], pain: ['🩹 Dor ou desconforto', ['Nenhuma', 'Leve', 'Moderada', 'Forte', 'Muito forte']] };
+export const ESCALAS = ESC5;
+export async function habitosAluno({ token, sb, mdl, box, toast }) {
+  if (!box) return; let H; try { const r = await sb.rpc('student_habits', { p_token: token }); if (r.error) throw r.error; H = r.data; } catch { return; }
+  if (!H || !box.isConnected) return;
+  const hab = H.habits || [], logs = new Set((H.logs || []).map(l => l.d + '|' + l.h)), hoje = new Date(H.hoje + 'T12:00:00'), hj = diaISO(hoje);
+  const feitoDia = iso => hab.length && hab.every(h => logs.has(iso + '|' + h));
+  let seq = 0; { const d = new Date(hoje); if (!feitoDia(diaISO(d))) d.setDate(d.getDate() - 1); while (feitoDia(diaISO(d)) && seq < 60) { seq++; d.setDate(d.getDate() - 1); } }
+  const ci = H.checkin, seg = (hoje.getDay() + 6) % 7;
+  let h = '';
+  if (hab.length) h += `<div class="wcard hb"><div class=whd><b>✅ Hábitos de hoje</b>${seq ? `<span class=hb-seq>🔥 ${seq} dia${seq > 1 ? 's' : ''} seguido${seq > 1 ? 's' : ''}</span>` : ''}</div>${hab.map(x => { const on = logs.has(hj + '|' + x); return `<button type=button class="hb-i${on ? ' on' : ''}" data-hb="${esc(x)}" aria-pressed=${on}><span class=hb-c>${on ? '✓' : ''}</span>${esc(x)}</button>`; }).join('')}
+    <div class=hb-sem>${[6, 5, 4, 3, 2, 1, 0].map(n => { const d = new Date(hoje); d.setDate(d.getDate() - n); const iso = diaISO(d), k = hab.filter(x => logs.has(iso + '|' + x)).length; return `<span class="${k === hab.length ? 'ok' : k ? 'meio' : ''}" title="${d.toLocaleDateString('pt-BR')}">${'DSTQQSS'[d.getDay()]}</span>`; }).join('')}</div></div>`;
+  h += ci ? `<div class=wcard><div class=wc1><div><b>📋 Check-in da semana</b><br><small class=ok>Enviado ✓${ci.seen_at ? ' · seu treinador já viu' : ''}</small></div><button class=sm data-ci>Editar</button></div></div>`
+    : `<div class="wcard${seg >= 4 ? ' ax-cta' : ''}"><div class=wc1><div><b>📋 Check-in da semana</b><br><small class=muted>1 minuto: peso, sono, energia e como foi a semana</small></div><button class="${seg >= 4 ? 'p' : ''}" data-ci>Responder</button></div></div>`;
+  box.innerHTML = h;
+  box.querySelectorAll('[data-hb]').forEach(b => b.onclick = async () => { const x = b.dataset.hb, on = !b.classList.contains('on'); b.classList.toggle('on', on); b.querySelector('.hb-c').textContent = on ? '✓' : ''; b.disabled = true;
+    const r = await sb.rpc('student_habit_toggle', { p_token: token, p_day: hj, p_habit: x, p_done: on }); b.disabled = false;
+    if (r.error) { b.classList.toggle('on', !on); return alert(r.error.message); }
+    if (on) logs.add(hj + '|' + x); else logs.delete(hj + '|' + x);
+    if (on && feitoDia(hj) && toast) toast('Todos os hábitos de hoje ✓ 🔥'); habitosAluno({ token, sb, mdl, box, toast }); });
+  box.querySelector('[data-ci]').onclick = () => { const v = ci || {};
+    const esc5 = k => `<label class=muted>${ESC5[k][0]}</label><div class=ci-5 data-k=${k}>${ESC5[k][1].map((t, i) => `<button type=button data-v=${i + 1} class="${v[k] === i + 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const d = mdl(`<h3>📋 Check-in da semana</h3><p class=muted>Seu treinador usa isso para ajustar seu treino.</p>
+      <label class=muted>⚖️ Peso hoje (kg, opcional)</label><input id=ciw inputmode=decimal placeholder="${H.ultimo_peso ? String(H.ultimo_peso).replace('.', ',') : 'Ex.: 72,5'}" value="${v.weight_kg != null ? String(v.weight_kg).replace('.', ',') : ''}">
+      ${['sleep', 'energy', 'diet', 'pain'].map(esc5).join('')}
+      <label class=muted>Algo que seu treinador precisa saber?</label><textarea id=cin maxlength=500 placeholder="Ex.: senti o joelho no agachamento, semana corrida no trabalho…">${esc(v.note || '')}</textarea>
+      <p id=cim class=err></p><button class=p id=cis>Enviar check-in</button> <button id=cix>Cancelar</button>`);
+    const val = {}; ['sleep', 'energy', 'diet', 'pain'].forEach(k => { val[k] = v[k] || null; });
+    d.querySelectorAll('.ci-5').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { val[g.dataset.k] = +b.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+    d.querySelector('#cix').onclick = d.close;
+    d.querySelector('#cis').onclick = async () => { const w = d.querySelector('#ciw').value.trim().replace(',', '.'), peso = w ? +w : null;
+      if (w && !(peso >= 20 && peso <= 400)) return d.querySelector('#cim').textContent = 'Confira o peso (ex.: 72,5).';
+      if (!val.sleep || !val.energy || !val.diet || !val.pain) return d.querySelector('#cim').textContent = 'Responda sono, energia, alimentação e dor.';
+      d.querySelector('#cis').disabled = true;
+      const r = await sb.rpc('student_checkin_save', { p_token: token, p_weight: peso, p_sleep: val.sleep, p_energy: val.energy, p_pain: val.pain, p_diet: val.diet, p_note: d.querySelector('#cin').value });
+      if (r.error) { d.querySelector('#cis').disabled = false; return d.querySelector('#cim').textContent = r.error.message; }
+      d.close(); if (toast) toast('Check-in enviado ✓'); habitosAluno({ token, sb, mdl, box, toast }); }; };
+}

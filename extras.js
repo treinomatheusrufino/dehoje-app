@@ -1,7 +1,7 @@
 // Recursos do treinador: painel Hoje, Financeiro, mensalidade/ficha de saúde/avaliação física/relatório na página do aluno,
 // modelos de treino e aviso de treino vencendo.
 import * as RUN from './corrida.js';
-import { brl, anamneseHTML, relatorioHTML, relatorioTexto, abrirRelatorio, calcAval, DOBRAS_ALL, CIRC, grafico, nomeMes, PROTOCOLOS, protoNome, protoRef, dobrasDo, EXTRAS, TESTES } from './aluno_extras.js';
+import { brl, anamneseHTML, relatorioHTML, relatorioTexto, abrirRelatorio, calcAval, DOBRAS_ALL, CIRC, grafico, nomeMes, PROTOCOLOS, protoNome, protoRef, dobrasDo, EXTRAS, TESTES, ESCALAS } from './aluno_extras.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const br = v => String(v).replace('.', ',');
 const dbr = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR') : '';
@@ -57,6 +57,7 @@ export async function painel(ctx) {
   const { app, sb, profile } = ctx; app.innerHTML = '<h2>Hoje</h2><div id=pnl>Carregando…</div>';
   const [{ data: T, error }, { data: stu }] = await Promise.all([sb.rpc('trainer_today'), sb.from('students').select('id,name,phone,fee_cents,fee_due_day').eq('active', true)]);
   if (error) return app.querySelector('#pnl').innerHTML = `<p class=err>${esc(error.message)}</p>`;
+  const { data: CK } = await sb.from('student_checkins').select('student_id,week_start,weight_kg,sleep,energy,pain,diet,note,updated_at').is('seen_at', null).gte('week_start', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).order('updated_at', { ascending: false });
   const S = Object.fromEntries((stu || []).map(s => [s.id, s])), pr = await sb.from('profiles').select('pix_key,brand_name,brand_logo,daily_summary,renew_weeks,phone,wa_apikey').eq('id', ctx.session.user.id).single();
   const P = pr.data || {}; const nome = primeiro(P.brand_name || profile?.full_name || '');
   const hr = new Date().getHours(), saud = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
@@ -69,6 +70,8 @@ export async function painel(ctx) {
   const ST = { confirmada: ['Confirmada', 'ag-ok'], marcada: ['Aguardando', 'ag-wait'], desmarcada: ['Não vai', 'ag-no'], realizada: ['Realizada', 'ag-done'] };
   h += card('📅', 'Aulas de hoje', T.aulas.length, T.aulas.length ? T.aulas.map(a => linha(a.aluno, `<b>${hora(a.inicio)}</b> ${esc(a.nome)}${a.local ? ` <small class=muted>· ${esc(a.local)}</small>` : ''}`, `<span class="ag-st ${(ST[a.status] || ['', ''])[1]}">${(ST[a.status] || [a.status])[0]}</span>`)).join('') : '<p class=muted>Nenhuma aula marcada para hoje. <a href="#" data-go=agd>Abrir agenda</a></p>');
   h += card('✅', 'Treinaram hoje', T.treinaram.length, T.treinaram.length ? T.treinaram.map(t => linha(t.id, `<b>${esc(t.nome)}</b> <small class=muted>${esc(t.treino || '')} · ${hora(t.hora)}</small>${t.nota ? ` <span class=star>${'★'.repeat(t.nota)}</span>` : ''}${t.comentario ? `<br><small class=pre>“${esc(t.comentario)}”</small>` : ''}`)).join('') : '<p class=muted>Ninguém treinou ainda hoje.</p>');
+  const ck = (CK || []).filter(c => S[c.student_id]);
+  if (ck.length) h += card('📋', 'Check-ins novos', ck.length, ck.map(c => linha(c.student_id, `<b>${esc(S[c.student_id].name)}</b>${c.weight_kg != null ? ` <small>⚖️ ${br(c.weight_kg)} kg</small>` : ''} <small class=muted>${['sleep', 'energy', 'diet'].map(k => ESCALAS[k][0].split(' ')[0] + ' ' + ESCALAS[k][1][(c[k] || 1) - 1]).join(' · ')}</small>${c.pain >= 3 ? ` <small class=err>🩹 dor ${ESCALAS.pain[1][c.pain - 1].toLowerCase()}</small>` : ''}${c.note ? `<br><small class=pre>“${esc(c.note)}”</small>` : ''}`)).join(''), ck.some(c => c.pain >= 3 || c.energy <= 1) ? 'pn-warn' : '');
   if (T.notas_baixas.length) h += card('⚠️', 'Notas baixas (últimos 7 dias)', T.notas_baixas.length, T.notas_baixas.map(t => linha(t.id, `<b>${esc(t.nome)}</b> <span class=star>${'★'.repeat(t.nota)}</span> <small class=muted>${dbr(t.quando)}</small>${t.comentario ? `<br><small class=pre>“${esc(t.comentario)}”</small>` : ''}`)).join(''), 'pn-warn');
   const cob = (x, s) => s?.phone ? `<a class="btn sm" target=_blank rel=noopener href="${wa(s.phone, msgCobranca(s, x.valor, x.venc, P.pix_key, P.brand_name))}">Cobrar</a>` : '';
   const fin = [...T.vencidas.map(x => linha(x.id, `<b>${esc(x.nome)}</b> ${brl(x.valor)} <small class=err>atrasada há ${x.dias} dia${x.dias > 1 ? 's' : ''}</small>`, `<button class="sm p" data-pg=${x.id}>Pago</button>${cob(x, S[x.id])}`)),
@@ -238,12 +241,15 @@ export async function alunoExtras(ctx, alvo, st, workouts) {
   const L = av || [];
   hs += `<div class=box2><b>📏 Avaliação física</b>${L.length ? `<div style="overflow:auto"><table class=evo><tr><th>Data</th><th>Tipo</th><th>Peso</th><th>%G</th><th>M. magra</th><th>Cintura</th><th></th></tr>${[...L].reverse().map(a => { const r = calcAval(a); return `<tr><td>${dbr(a.measured_on)}</td><td><small>${esc(protoNome(a.protocol))}</small></td><td>${a.weight_kg != null ? br(a.weight_kg) : '–'}</td><td>${r.fat != null ? br(r.fat) : '–'}</td><td>${r.massaMagra ? br(r.massaMagra) : '–'}</td><td>${a.circ?.cintura != null ? br(a.circ.cintura) : '–'}</td><td><button class=sm data-avx=${a.id} aria-label="Apagar">✕</button></td></tr>`; }).join('')}</table></div>${grafico(L.map(a => [a.measured_on, a.body_fat_pct]), '% gordura')}` : '<p class=muted>Nenhuma avaliação ainda. Dobras (Pollock 7 e 3, Guedes, Durnin & Womersley, Faulkner), bioimpedância, DEXA, fita métrica (Marinha dos EUA) ou só medidas. O app calcula % de gordura, massa magra, IMC, cintura/quadril e VO₂ (Cooper).</p>'}
     <button class="sm p" id=x_av>＋ Nova avaliação</button>${L.length ? ' <button class=sm id=x_rp>📄 Relatório</button>' : ''}</div>`;
+  // check-ins e hábitos
+  h += '<div id=x_ckh></div>';
   // relatório do mês
   h += `<div class=box2><b>📊 Relatório do mês</b><p class=muted>Treinos, recordes e cargas que subiram. O aluno também vê no app e recebe um aviso no dia 1.</p><button class=sm id=x_rel>Ver relatório</button> <button class=sm id=x_relw>Enviar no WhatsApp</button></div>`;
   if (!B.fin) h += hf; if (!B.sau) h += hs;
   if (B.res) B.res.innerHTML = h; if (B.fin) B.fin.innerHTML = hf; if (B.sau) B.sau.innerHTML = hs;
   const caixas = [B.res, B.fin, B.sau].filter(Boolean), box = { querySelectorAll: s => caixas.flatMap(c => [...c.querySelectorAll(s)]) };
   const q = s => caixas.map(c => c.querySelector(s)).find(Boolean), re = () => ctx.reload();
+  if (q('#x_ckh')) checkinsHabitos(ctx, st, q('#x_ckh'));
   if (q('#x_ia')) q('#x_ia').onclick = () => ctx.ia({ nome: st.name });
   if (q('#x_tpl')) q('#x_tpl').onclick = () => salvarModelo(ctx, textoDosTreinos(wk), 'Treino de ' + primeiro(st.name));
   q('#x_fe').onclick = () => definirMensalidade(ctx, st, re);
@@ -255,4 +261,34 @@ export async function alunoExtras(ctx, alvo, st, workouts) {
   q('#x_rel').onclick = () => abrirRelatorio(ctx.mdl, carregar, st.name);
   q('#x_relw').onclick = async () => { const m = new Date(); if (m.getDate() <= 5) m.setMonth(m.getMonth() - 1); const r = await carregar(mesISO(m)); const t = relatorioTexto(r, st.name);
     if (st.phone) window.open(wa(st.phone, t), '_blank'); else { try { await navigator.clipboard.writeText(t); alert('Relatório copiado. Cole no WhatsApp do aluno.'); } catch { prompt('Copie o relatório:', t); } } };
+}
+
+// ---------- check-ins semanais e hábitos do aluno (página do aluno)
+async function checkinsHabitos(ctx, st, box) {
+  const { sb } = ctx, d35 = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
+  const [{ data: ck }, { data: hl }, { data: sx }] = await Promise.all([
+    sb.from('student_checkins').select('*').eq('student_id', st.id).order('week_start', { ascending: false }).limit(12),
+    sb.from('habit_logs').select('day,habit').eq('student_id', st.id).gte('day', d35),
+    sb.from('students').select('habits').eq('id', st.id).single()]);
+  if (!box.isConnected) return;
+  const hab = sx?.habits || [], L = ck || [], logs = hl || [];
+  const ader = dias => { if (!hab.length) return null; const ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - dias + 1); const iso = ini.toISOString().slice(0, 10);
+    return Math.round(100 * logs.filter(l => l.day >= iso && hab.includes(l.habit)).length / (hab.length * dias)); };
+  const nv = (k, v) => v ? `<span class="ag-st ${k === 'pain' ? (v >= 4 ? 'ag-no' : v >= 3 ? 'ag-wait' : 'ag-ok') : v <= 2 ? 'ag-no' : v === 3 ? 'ag-wait' : 'ag-ok'}">${ESCALAS[k][1][v - 1]}</span>` : '–';
+  let h = `<div class=box2><b>📋 Check-ins e hábitos</b>`;
+  h += L.length ? `${grafico([...L].reverse().map(c => [dbr(c.week_start).slice(0, 5), c.weight_kg]), 'Peso informado no check-in (kg)')}<div style="overflow:auto"><table class=evo><tr><th>Semana</th><th>Peso</th><th>Sono</th><th>Energia</th><th>Alim.</th><th>Dor</th></tr>${L.map(c => `<tr><td>${dbr(c.week_start).slice(0, 5)}${c.seen_at ? '' : ' 🆕'}</td><td>${c.weight_kg != null ? br(c.weight_kg) : '–'}</td><td>${nv('sleep', c.sleep)}</td><td>${nv('energy', c.energy)}</td><td>${nv('diet', c.diet)}</td><td>${nv('pain', c.pain)}</td></tr>${c.note ? `<tr><td colspan=6><small class=pre>“${esc(c.note)}”</small></td></tr>` : ''}`).join('')}</table></div>`
+    : `<p class=muted>O aluno ainda não respondeu. O pedido de check-in aparece toda semana no app dele (destacado a partir de sexta).</p>${st.phone ? `<a class="btn sm" target=_blank rel=noopener href="${wa(st.phone, `Oi, ${primeiro(st.name)}! Responde o check-in da semana no app DE HOJE? Leva 1 minuto e me ajuda a ajustar seu treino 💪`)}">Pedir no WhatsApp</a>` : ''}`;
+  const a7 = ader(7), a30 = ader(30);
+  h += `<p style="margin-top:10px"><b>✅ Hábitos diários</b>${hab.length ? ` <small class=muted>cumpridos: <b>${a7}%</b> na semana · <b>${a30}%</b> em 30 dias</small>` : ''}</p>
+    <p class=muted><small>${hab.length ? hab.map(esc).join(' · ') : 'Nenhum hábito: o cartão não aparece para o aluno.'}</small></p><button class=sm id=x_hbe>Editar hábitos</button></div>`;
+  box.innerHTML = h;
+  if (L.some(c => !c.seen_at)) sb.from('student_checkins').update({ seen_at: new Date().toISOString() }).eq('student_id', st.id).is('seen_at', null).then(() => {});
+  box.querySelector('#x_hbe').onclick = () => { const SUG = ['💧 Beber 2 litros de água', '😴 Dormir 7 horas ou mais', '🥗 Comer bem', '🚶 Caminhar 8 mil passos', '🧘 Alongar 10 minutos', '🍎 Comer 3 frutas', '🚫 Sem doce hoje', '💊 Tomar suplemento'];
+    const d = ctx.mdl(`<h3>Hábitos de ${esc(primeiro(st.name))}</h3><p class=muted>Um por linha (até 6). O aluno marca todo dia e vê a sequência 🔥. Deixe vazio para não mostrar.</p><textarea id=hbt rows=6>${esc(hab.join('\n'))}</textarea>
+      <p class=muted><small>Sugestões (toque para adicionar):</small></p><div class=ag-mots>${SUG.map(x => `<button type=button class=sm data-sg="${esc(x)}">${esc(x)}</button>`).join('')}</div><p id=hbm class=err></p><button class=p id=hbs>Salvar</button> <button id=hbx>Cancelar</button>`);
+    const t = d.querySelector('#hbt');
+    d.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { const v = t.value.trim(); if (!v.split('\n').includes(b.dataset.sg)) t.value = (v ? v + '\n' : '') + b.dataset.sg; });
+    d.querySelector('#hbx').onclick = d.close;
+    d.querySelector('#hbs').onclick = async () => { const l = [...new Set(t.value.split('\n').map(x => x.trim().slice(0, 60)).filter(Boolean))]; if (l.length > 6) return d.querySelector('#hbm').textContent = 'No máximo 6 hábitos.';
+      const r = await sb.from('students').update({ habits: l }).eq('id', st.id); if (r.error) return d.querySelector('#hbm').textContent = r.error.message; d.close(); checkinsHabitos(ctx, st, box); }; };
 }
