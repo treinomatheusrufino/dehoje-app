@@ -16,10 +16,45 @@ const fmtData = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'lon
 const kg = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // ---------- armazenamento ----------
-const CHAVE = 'gestar.v1';
+// modo demonstração (?demo): gestante fictícia, dados separados, semana ajustável
+const DEMO = new URLSearchParams(location.search).has('demo');
+const CHAVE = DEMO ? 'mathernity.demo' : 'gestar.v1';
 let DB = { perfil: null, pesos: {}, feitos: {}, fotos: {}, avisos: { agua: true, levantar: true, saudacao: true }, ult: {} };
 try { DB = { ...DB, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch { }
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(DB));
+
+function semanaDemo(sem, recarregar = true) {
+  sem = Math.max(1, Math.min(42, sem));
+  const p = DB.perfil;
+  p.dum = iso(new Date(hoje0().getTime() - ((sem - 1) * 7 + 3) * DIA_MS));
+  DB.pesos = {};
+  for (let k = 2; k <= sem; k += 2) DB.pesos[k] = Math.round((p.pesoPre + (k <= 13 ? k * 0.04 : 0.5 + (k - 13) * 0.36)) * 10) / 10;
+  salvar(); if (recarregar) rota();
+}
+if (DEMO && !DB.perfil) {
+  DB.perfil = { nome: 'Ana (fictícia)', nasc: '1995-03-12', modo: 'sem', altura: 165, pesoPre: 62, primeira: true, nivel: 1, corria: false, modalidade: 'casa', triagem: [], liberada: true, bebe: 'Maria', sexo: 'f', parceiro: 'João', parceiroTel: '', criado: '2026-01-01' };
+  DB.avisos = { agua: false, levantar: false, saudacao: false };
+  semanaDemo(20, false);
+}
+function barraDemo() {
+  const p = P(), s = idadeGest().atual;
+  return `<div class="demo"><div class="demo-l"><b>Modo demonstração</b> · gestante fictícia</div>
+    <div class="demo-c"><button class="mini" data-dm="-1" aria-label="Semana anterior">−</button><input type="range" min="1" max="42" value="${s}" id="dmR" aria-label="Semana"><button class="mini" data-dm="1" aria-label="Próxima semana">+</button><b class="dm-s">${s}</b></div>
+    <div class="demo-c"><select id="dmM">${MODALIDADES.map(m => `<option value="${m.id}" ${p.modalidade === m.id ? 'selected' : ''}>${m.nome}</option>`).join('')}</select>
+    <select id="dmN">${NIVEIS.map(n => `<option value="${n.id}" ${p.nivel === n.id ? 'selected' : ''}>${n.nome}</option>`).join('')}</select>
+    <label class="chk dm-k"><input type="checkbox" id="dmC" ${p.corria ? 'checked' : ''}> Corria antes</label>
+    <a href="${location.pathname}" class="dm-sair">Sair</a></div></div>`;
+}
+function ligarDemo() {
+  if (!DEMO || !$('.demo')) return;
+  const p = P();
+  $$('[data-dm]').forEach(b => b.onclick = () => semanaDemo(idadeGest().atual + +b.dataset.dm));
+  $('#dmR').oninput = e => { $('.dm-s').textContent = e.target.value; };
+  $('#dmR').onchange = e => semanaDemo(+e.target.value);
+  $('#dmM').onchange = e => { p.modalidade = e.target.value; salvar(); rota(); };
+  $('#dmN').onchange = e => { p.nivel = +e.target.value; if (p.nivel < 2) p.corria = false; salvar(); rota(); };
+  $('#dmC').onchange = e => { p.corria = e.target.checked; if (p.corria && p.nivel < 2) { p.nivel = 2; } salvar(); rota(); };
+}
 
 const idb = () => new Promise((ok, erro) => { const r = indexedDB.open('gestar', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
 const fotoOp = async (modo, fn) => { const db = await idb(); return new Promise((ok, erro) => { const tx = db.transaction('fotos', modo); const st = tx.objectStore('fotos'); const r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => erro(tx.error); }); };
@@ -68,7 +103,8 @@ const ABAS = [['hoje', 'Hoje'], ['semana', 'Semana'], ['diario', 'Diário'], ['d
 function moldura(aba, corpo) {
   limparAnims(); window.scrollTo(0, 0);
   const sem = P() ? idadeGest().atual : null;
-  app.innerHTML = `<header class="topo">${logo()}${sem ? `<span class="pill">Semana ${sem}</span>` : ''}</header><main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}">${icone(k)}${n}</a>`).join('')}</nav>`;
+  app.innerHTML = `${DEMO && P() ? barraDemo() : ''}<header class="topo">${logo()}${sem ? `<span class="pill">Semana ${sem}</span>` : ''}</header><main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}">${icone(k)}${n}</a>`).join('')}</nav>`;
+  ligarDemo();
 }
 function animarVisiveis(raiz = app) {
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -97,7 +133,7 @@ function cadastro(editar = false) {
   let passo = 0;
   const passos = [
     () => `<div class="boas"><div class="boas-fig"><div class="ret" data-anim="retrato" data-sem="24"></div></div><h1>${logo('grande')}</h1><p class="lema">Treinos para uma gestação ativa,<br>semana a semana.</p>
-      <div class="card info"><b>Antes de começar</b><p>Este plano é para gestantes saudáveis, sem contraindicações. Ele não substitui o pré-natal: mostre-o ao seu médico ou obstetra.</p><p>Seus dados e fotos ficam salvos só neste aparelho.</p></div></div>`,
+      <div class="card info"><b>Antes de começar</b><p>Este plano é para gestantes saudáveis, sem contraindicações. Ele não substitui o pré-natal: mostre-o ao seu médico ou obstetra.</p><p>Seus dados e fotos ficam salvos só neste aparelho.</p></div><a class="lnk" href="?demo=1#hoje">Ver uma demonstração com gestante fictícia →</a></div>`,
     () => `<h2>Seus dados</h2>
       <label>Seu nome<input id="f_nome" autocomplete="given-name" value="${esc(p.nome || '')}" placeholder="Ex.: Gabriela"></label>
       <label>Data de nascimento<input id="f_nasc" type="date" value="${esc(p.nasc || '')}"></label>
@@ -352,7 +388,7 @@ async function telaDiario() {
   moldura('diario', `<h2>Acompanhando minha gestação</h2>
     <section class="card foto-conv"><h3>📸 Semana ${s}</h3><p>${DB.fotos[s] ? 'A foto desta semana já está guardada.' : 'Vamos tirar uma foto para recordar esse momento?'}</p><button class="btn ${DB.fotos[s] ? 'sec' : ''}" id="df">${DB.fotos[s] ? 'Ver e enviar a foto' : `Tirar a foto da semana ${s}`}</button></section>
     <div class="linha-tempo">${Array.from({ length: Math.max(s, 1) }, (_, i) => s - i).map(k => `<button class="lt ${DB.fotos[k] ? 'tem' : ''}" data-s="${k}"><span class="lt-img" id="lt${k}">${DB.fotos[k] ? '' : semanaInfo(k)[4]}</span><b>Sem. ${k}</b></button>`).join('')}</div>
-    <section class="card"><h3>⚖️ Meu peso</h3>${P().pesoPre && P().altura ? graficoPeso() : '<p>Complete altura e peso no Perfil.</p>'}<button class="btn sec" id="dp">Anotar peso da semana ${s}</button></section>`);
+    <section class="card"><p class="tag">Meu peso</p>${P().pesoPre && P().altura ? graficoPeso() : '<p>Complete altura e peso no Perfil.</p>'}<button class="btn sec" id="dp">Anotar peso da semana ${s}</button></section>`);
   $('#df').onclick = () => DB.fotos[s] ? verFoto(s) : tirarFoto(s);
   $('#dp').onclick = () => anotarPeso(s);
   $$('.lt').forEach(b => b.onclick = () => { const k = +b.dataset.s; DB.fotos[k] ? verFoto(k) : tirarFoto(k); });
@@ -409,13 +445,14 @@ function telaPerfil() {
 
 // ---------- lembretes ----------
 function saudarNotificacao() {
+  if (DEMO) return;
   const d = iso(hoje0());
   if (!DB.avisos.saudacao || DB.ult.saudacao === d) return;
   DB.ult.saudacao = d; salvar();
   notificar('MATHERNITY', mensagemDia(), 'saudacao');
 }
 function verificarLembretes() {
-  if (!P() || bloqueado()) return;
+  if (DEMO || !P() || bloqueado()) return;
   const h = new Date().getHours(), agora = Date.now(); if (h < 8 || h >= 21) return;
   for (const [k, intervalo] of [['agua', 2 * 36e5], ['levantar', 36e5]]) {
     if (!DB.avisos[k]) continue;
