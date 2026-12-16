@@ -261,3 +261,32 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .onde-seg button.on { background: #fff; color: var(--ernity); border-color: #fff; font-weight: 700; }
 .onde .nota { margin: 6px 0 0; font-size: .82rem; color: inherit; opacity: .9; }
 .onde .nota .lnk { color: inherit; text-decoration: underline; padding: 0; background: none; border: 0; font: inherit; cursor: pointer; }
+
+.emb h4{margin:6px 0 4px;font-size:15px}.emb p{margin:4px 0;font-size:14px;line-height:1.45}
+.emb .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e6f4ea;color:#1e6b3a}
+.emb .tag.criterio{background:#fdf0e3;color:#9a5410}
+.emb .fontes a{margin-right:4px;font-weight:600}
+
+/* séries e pausa (mesmo sistema do DE HOJE) */
+.series { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.series span { font-size: .82rem; font-weight: 600; color: var(--sub); }
+.serie { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--rosa); background: #fff; color: var(--rosa2); font: inherit; font-weight: 700; cursor: pointer; }
+.serie.on { background: var(--rosa); color: #fff; }
+.meta-aer { background: var(--lilas-cl); border-radius: 14px; padding: 10px 12px; }
+#pausa { position: fixed; inset: 0; z-index: 50; }
+.restov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(47,37,50,.66); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: ovin .2s ease-out; }
+@keyframes ovin { from { opacity: 0 } to { opacity: 1 } }
+.ovin { width: 100%; max-width: 420px; text-align: center; color: #fff; }
+.restov .rtit { display: block; font-size: 18px; color: #fff; margin: 0 0 4px; }
+.ovinfo { margin: 0 0 10px; font-size: 15px; color: #ffffffd9; }
+.gauge { width: 100%; max-width: 320px; filter: drop-shadow(0 0 14px #ffffff40); }
+.gt, .ga { fill: none; stroke-width: 14; stroke-linecap: round; }
+.restov .gt { stroke: #ffffff33; } .restov .ga { stroke: #fff; }
+.restov .gs { fill: #fff; font-size: 50px; font-weight: 800; } .restov .gl { fill: #ffffffcc; font-size: 11px; }
+.rbtn { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.restov .rbtn button { background: transparent; color: #fff; border: 1.5px solid #ffffff99; border-radius: 12px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.ovact { display: flex; gap: 10px; margin-top: 16px; }
+.ovact button { flex: 1; padding: 14px 8px; font: inherit; font-weight: 700; border-radius: 14px; background: #fff; color: var(--ernity); border: 0; cursor: pointer; }
+.ovact button.p { background: var(--rosa); color: #fff; }
+.pausa-ok { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ok-cl); color: var(--ok); border: 2px solid var(--ok); border-radius: 16px; padding: 12px 18px; font-weight: 700; width: max-content; max-width: 92vw; text-align: center; box-shadow: var(--sombra); }
+#pausa:has(.pausa-ok) { inset: auto; }
