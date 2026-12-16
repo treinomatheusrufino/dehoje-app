@@ -18,8 +18,7 @@ Para ligar a oferta de fundador: em `conheca.html`, troque `FUNDADOR = { ativo: 
 
 | Plano | Preço | Por quê |
 |---|---|---|
-| Gestação completa | **R$ 89,90** pagamento único | Cerca de R$ 10 por mês em 9 meses. Guias de treino para gestantes vendidos online custam de R$ 200 a R$ 230. Apps de treino genéricos custam de R$ 40 a R$ 100 por mês. |
-| Mensal | **R$ 19,90/mês** | Porta de entrada para quem quer experimentar. Em 5 meses já custa mais que o pagamento único, o que empurra para o plano completo. |
+| Assinatura | **R$ 19,90/mês** | Plano único, cancela quando quiser. Menos de R$ 1 por dia. Apps de treino genéricos custam de R$ 40 a R$ 100 por mês; guias para gestantes vendidos online, de R$ 200 a R$ 230. |
 | Profissionais | sob consulta (WhatsApp) | Personal, fisioterapeuta pélvica, obstetra ou clínica indicam para as pacientes. Sugestão: 30% de desconto em grupos de 5 ou mais, ou comissão de 20% por indicação. |
 
 **Pacote com o DE HOJE:** treinador assinante pode dar o MATHERNITY às alunas gestantes. Sugestão: incluído no plano anual do DE HOJE, como argumento para o anual.
@@ -27,13 +26,13 @@ Para ligar a oferta de fundador: em `conheca.html`, troque `FUNDADOR = { ativo: 
 ## 2. Onde mudar preços e links de pagamento
 
 - MATHERNITY: `mathernity/conheca.html`, no início do script:
-  - `PRECO = { unico: 'R$ 89,90', mensal: 'R$ 19,90' }`
-  - `PAGAMENTO = { unico: '', mensal: '' }`: cole o link de pagamento. Vazio = o botão abre o seu WhatsApp com a mensagem pronta.
+  - `PRECO = { mensal: 'R$ 19,90' }`
+  - `PAGAMENTO = { mensal: '' }`: cole o link de pagamento. Vazio = o botão abre o seu WhatsApp com a mensagem pronta.
 - DE HOJE: `conheca.html`, `PAGAMENTO = { mensal: '', anual: '' }` e `FUNDADOR`.
 
 ## 3. Como receber (o mais simples primeiro)
 
-1. **Agora, sem nada novo:** os botões já abrem o WhatsApp com a mensagem pronta ("Quero o MATHERNITY, plano gestação completa…"). Você responde com a chave Pix.
+1. **Agora, sem nada novo:** os botões já abrem o WhatsApp com a mensagem pronta ("Quero o MATHERNITY (R$ 19,90 por mês)"). Você responde com a chave Pix.
 2. **Link de pagamento (recomendado a partir de 10 vendas):** no Mercado Pago ou Asaas, crie um "link de pagamento" para cada plano (Pix e cartão em até 12x). Cole os links no `PAGAMENTO`. Taxa de cerca de 1% (Pix) a 5% (cartão).
 3. **Depois (peça ao Claude):** cobrança automática ligada ao app, liberando o acesso sozinha quando o pagamento entra.
 
@@ -68,7 +67,7 @@ Segue o `PLANO-2027.md` e o `KIT-LANCAMENTO.md`. A página de vendas agora tamb�
 > Olá, Dra. ___! Sou o Matheus, profissional de educação física. Criei o MATHERNITY, um plano de exercícios da 1ª à 42ª semana para gestantes saudáveis, baseado em ACOG 2020, OMS 2020 e na diretriz canadense de 2019, com zonas de frequência cardíaca, foco em assoalho pélvico e um relatório para o pré-natal. Posso te mostrar em 5 minutos? Demonstração: https://treinomatheusrufino.github.io/dehoje-app/mathernity/?demo=1
 
 **Para gestante que pediu informação:**
-> Oi, ___! O MATHERNITY te dá o treino de cada dia da gestação: em casa, na academia ou misto, com animação de cada exercício e o ponto de atenção para o assoalho pélvico. A gestação completa sai por R$ 89,90 (ou R$ 19,90 por mês). Quer ver como funciona? https://treinomatheusrufino.github.io/dehoje-app/mathernity/conheca.html
+> Oi, ___! O MATHERNITY te dá o treino de cada dia da gestação: em casa, na academia ou misto, com animação de cada exercício e o ponto de atenção para o assoalho pélvico. Sai por R$ 19,90 por mês, e dá para cancelar quando quiser. Quer ver como funciona? https://treinomatheusrufino.github.io/dehoje-app/mathernity/conheca.html
 
 **Para treinador do DE HOJE:**
 > Você tem alunas gestantes? Com o MATHERNITY elas recebem um plano semana a semana feito com as diretrizes mais recentes, e você acompanha pelo relatório. Para assinantes do DE HOJE, a gente combina uma condição especial.
