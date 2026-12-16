@@ -252,3 +252,12 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .convite-tela #cc { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; text-align: center; }
 .msg-err { color: #B3261E; font-size: .86rem; min-height: 1.2em; margin: 6px 0; }
 .convite-tela .btn.bloco { display: block; text-align: center; text-decoration: none; margin: 10px 0; }
+
+/* onde vou treinar hoje */
+.onde { margin: 10px 0 4px; }
+.onde > span { display: block; font-size: .85rem; opacity: .85; margin-bottom: 6px; }
+.onde-seg { display: flex; gap: 6px; }
+.onde-seg button { flex: 1; border: 1.5px solid #ffffff55; background: transparent; color: inherit; border-radius: 12px; padding: 9px 6px; font: inherit; font-size: .9rem; cursor: pointer; }
+.onde-seg button.on { background: #fff; color: var(--ernity); border-color: #fff; font-weight: 700; }
+.onde .nota { margin: 6px 0 0; font-size: .82rem; color: inherit; opacity: .9; }
+.onde .nota .lnk { color: inherit; text-decoration: underline; padding: 0; background: none; border: 0; font: inherit; cursor: pointer; }
