@@ -96,7 +96,13 @@ const icone = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`
 const app = $('#app');
 let pararAnims = [];
 const limparAnims = () => { pararAnims.forEach(f => f()); pararAnims = []; };
-function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('on'), 10); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 3200); }
+function nomeCurto(n) { const p = String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/); return /^(dra?|prof[aª]?|fisio|ft)\.?$/i.test(p[0]) && p[1] ? p[0] + ' ' + p[1] : p[0]; }
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t);
+  const sair = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); };
+  t.onclick = sair; setTimeout(() => t.classList.add('on'), 10); setTimeout(sair, Math.min(6000, 2600 + msg.length * 30));
+}
 function modal(html, aoMontar) {
   const d = document.createElement('div'); d.className = 'mdl'; d.innerHTML = `<div class="mdl-c" role="dialog" aria-modal="true"><button class="x" aria-label="Fechar">×</button>${html}</div>`;
   document.body.appendChild(d); const fechar = () => { d.remove(); (d._parar || (() => { }))(); };
@@ -629,7 +635,7 @@ function telaConvite(msg = '', cod = '') {
     const r = await conferir(v);
     $('#cb').disabled = false;
     if (r.erro) { $('#cm').textContent = 'Sem internet no momento. Confira a conexão e tente de novo.'; return; }
-    if (r.ok) { toast(`Bem-vinda${r.nome ? ', ' + r.nome.split(' ')[0] : ''}! Seu acesso vale até ${new Date(r.expira_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`); return rota(); }
+    if (r.ok) { toast(`Bem-vinda${r.nome ? ', ' + nomeCurto(r.nome) : ''}! Seu acesso vale até ${new Date(r.expira_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`); return rota(); }
     if (r.motivo === 'expirado') return telaFimConvite();
     $('#cm').textContent = 'Código não encontrado ou desativado. Confira as letras e os números.';
   };
@@ -639,7 +645,7 @@ function telaFimConvite() {
   const c = lerConvite() || {};
   app.innerHTML = `<main class="cont convite-tela"><div class="boas"><div class="boas-fig"><div class="ret" data-anim="retrato" data-sem="30"></div></div><h1>${logo('grande')}</h1>
     <p class="lema">Seu período de avaliação terminou</p>
-    <div class="card info"><p>Obrigado por avaliar o MATHERNITY${c.nome ? `, ${esc(c.nome.split(' ')[0])}` : ''}! A sua opinião sobre a segurança e a utilidade do plano é o que mais importa nesta fase.</p></div>
+    <div class="card info"><p>Obrigado por avaliar o MATHERNITY${c.nome ? `, ${esc(nomeCurto(c.nome))}` : ''}! A sua opinião sobre a segurança e a utilidade do plano é o que mais importa nesta fase.</p></div>
     <a class="btn bloco" href="${linkWhats(textoParecer(c))}" target="_blank" rel="noopener">Enviar meu parecer</a>
     <a class="btn sec bloco" href="${linkWhats(`Olá, Matheus! Meu convite do MATHERNITY (${c.codigo || ''}) terminou e eu gostaria de mais alguns dias para avaliar.`)}" target="_blank" rel="noopener">Pedir mais alguns dias</a>
     <button class="lnk" id="ou">Tenho outro código</button></div></main>`;
