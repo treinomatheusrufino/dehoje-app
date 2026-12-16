@@ -40,7 +40,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const BASE = new URL('./', location.href).href;
 const link = cod => `${BASE}?demo=1&convite=${cod}#hoje`;
 const dt = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-const msgConvite = c => `Olá${c.nome ? ', ' + c.nome.split(' ')[0] : ''}! Este é o seu convite para avaliar o MATHERNITY, o app de treinos para gestantes que estou desenvolvendo com base em ACOG 2020, OMS 2020 e na diretriz canadense de 2019.\n\nAbra: ${link(c.codigo)}\nCódigo: ${c.codigo}\n\nO acesso vale ${c.dias} dias a partir do primeiro uso. Ele abre com uma gestante fictícia: dá para mudar a semana de 1 a 42, a modalidade e o nível. No fim, adoraria receber o seu parecer (há um botão "Enviar parecer" no app).`;
+const nomeCurto = n => { const p = String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/); return /^(dra?|prof[aª]?|fisio|ft)\.?$/i.test(p[0]) && p[1] ? p[0] + ' ' + p[1] : p[0]; };
+const msgConvite = c => `Olá${c.nome ? ', ' + nomeCurto(c.nome) : ''}! Este é o seu convite para avaliar o MATHERNITY, o app de treinos para gestantes que estou desenvolvendo com base em ACOG 2020, OMS 2020 e na diretriz canadense de 2019.\n\nAbra: ${link(c.codigo)}\nCódigo: ${c.codigo}\n\nO acesso vale ${c.dias} dias a partir do primeiro uso. Ele abre com uma gestante fictícia: dá para mudar a semana de 1 a 42, a modalidade e o nível. No fim, adoraria receber o seu parecer (há um botão "Enviar parecer" no app).`;
 const wa = (tel, t) => `https://wa.me/${tel ? (tel.length <= 11 ? '55' + tel : tel) : ''}?text=${encodeURIComponent(t)}`;
 
 async function entrar() {
