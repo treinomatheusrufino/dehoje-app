@@ -112,14 +112,11 @@
     </ul><p class="nota">O MATHERNITY é para gestantes saudáveis e não substitui o pré-natal. Mostre o plano à sua obstetra.</p></div>
   </section>
 
-  <section class="blc" id="precos"><h2>Um preço justo para a gestação inteira</h2>
+  <section class="blc" id="precos"><h2>Um preço justo: menos de R$ 1 por dia</h2>
     <div class="precos">
-      <div class="plano dest"><span class="selo">Mais escolhido</span><h3>Gestação completa</h3><p class="valor" id="vUnico"></p><p class="sub">pagamento único, até a 42ª semana</p>
+      <div class="plano dest"><h3>MATHERNITY</h3><p class="valor" id="vMensal"></p><p class="sub">cancele quando quiser</p>
         <ul><li>Todas as semanas, do dia em que você entrar até o parto</li><li>Casa, academia ou misto, e pode trocar quando quiser</li><li>Zonas de FC, relatório para o pré-natal e fotos semanais</li></ul>
-        <a class="btn" id="bUnico" target="_blank" rel="noopener">Quero a gestação completa</a></div>
-      <div class="plano"><h3>Mensal</h3><p class="valor" id="vMensal"></p><p class="sub">cancele quando quiser</p>
-        <ul><li>Tudo o que o app tem</li><li>Bom para experimentar primeiro</li></ul>
-        <a class="btn sec" id="bMensal" target="_blank" rel="noopener">Quero o mensal</a></div>
+        <a class="btn" id="bMensal" target="_blank" rel="noopener">Quero o MATHERNITY</a></div>
       <div class="plano"><h3>Para profissionais</h3><p class="sub">Personal, fisioterapeuta, obstetra ou clínica</p>
         <ul><li>Indique para suas pacientes e alunas gestantes</li><li>Condição especial para grupos e parcerias</li><li>Treinadores do DE HOJE: fale conosco sobre o acesso das suas alunas</li></ul>
         <a class="btn sec" id="bPro" target="_blank" rel="noopener">Quero ser parceiro</a></div>
@@ -148,18 +145,16 @@ import { EX } from './exercicios.js';
 
 // ---- preços e contato: mude aqui ----
 const WA = '5518997577794';
-const PRECO = { unico: 'R$ 89,90', mensal: 'R$ 19,90' };
+const PRECO = { mensal: 'R$ 19,90' };
 // Links de pagamento (Mercado Pago, Asaas…). Vazio = abre o WhatsApp com a mensagem pronta.
-const PAGAMENTO = { unico: '', mensal: '' };
+const PAGAMENTO = { mensal: '' };
 // Fase de avaliação: true = só por convite (esconde preços; botões pedem convite pelo WhatsApp)
 const CONVITE = true;
 
 const $ = id => document.getElementById(id);
 const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
-$('vUnico').textContent = PRECO.unico;
 $('vMensal').innerHTML = `${PRECO.mensal} <small>/mês</small>`;
-$('bUnico').href = PAGAMENTO.unico || wa(`Olá! Quero o MATHERNITY, plano gestação completa (${PRECO.unico}).`);
-$('bMensal').href = PAGAMENTO.mensal || wa(`Olá! Quero o MATHERNITY, plano mensal (${PRECO.mensal} por mês).`);
+$('bMensal').href = PAGAMENTO.mensal || wa(`Olá! Quero o MATHERNITY (${PRECO.mensal} por mês).`);
 if (CONVITE) {
   const pedir = wa('Olá, Matheus! Sou profissional de saúde e gostaria de um convite para avaliar o MATHERNITY. Minha profissão: ');
   $('precos').hidden = true; $('avisoConvite').hidden = false;
