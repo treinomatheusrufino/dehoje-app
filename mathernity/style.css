@@ -244,3 +244,11 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .instalar { position: relative; background: linear-gradient(160deg, #F7E8EC, #F1EDF8); }
 .instalar h3 { padding-right: 26px; }
 .x-mini { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 1.3rem; color: var(--sub); cursor: pointer; line-height: 1; }
+
+/* convite de avaliação */
+.faixa-conv { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; background: #3E2A44; color: #F3E8F1; font-size: .8rem; padding: 7px 16px; }
+.faixa-conv a { color: #FFC7DA; font-weight: 700; }
+.convite-tela form label { display: block; }
+.convite-tela #cc { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; text-align: center; }
+.msg-err { color: #B3261E; font-size: .86rem; min-height: 1.2em; margin: 6px 0; }
+.convite-tela .btn.bloco { display: block; text-align: center; text-decoration: none; margin: 10px 0; }

@@ -64,13 +64,14 @@
 </head>
 <body>
 <div class="lp">
-  <header class="lp-top"><span class="logo" aria-label="MATHERNITY"><b>MATH</b><span>ERNITY</span></span><a class="btn sec" href="./?demo=1#hoje">Ver demonstração</a></header>
+  <header class="lp-top"><span class="logo" aria-label="MATHERNITY"><b>MATH</b><span>ERNITY</span></span><a class="btn sec" id="topoBt" href="./?demo=1#hoje">Ver demonstração</a></header>
 
   <section class="hero">
     <div>
       <h1>Treinos seguros para <em>cada semana</em> da sua gestação</h1>
       <p class="lead">Um plano de exercícios da 1ª à 42ª semana, em casa, na academia ou misto, feito a partir das diretrizes científicas mais respeitadas do mundo. Você abre o app e o treino do dia já está pronto.</p>
-      <div class="ctas"><a class="btn" href="#precos">Quero o MATHERNITY</a><a class="btn sec" href="./?demo=1#hoje">Ver como funciona</a></div>
+      <div class="ctas"><a class="btn" id="heroBt1" href="#precos">Quero o MATHERNITY</a><a class="btn sec" id="heroBt2" href="./?demo=1#hoje">Ver como funciona</a></div>
+      <p class="nota" id="avisoConvite" hidden>Em fase de avaliação: acesso por convite para obstetras e fisioterapeutas pélvicas.</p>
       <ul class="selos"><li>ACOG 2020</li><li>OMS 2020</li><li>Diretriz Canadense 2019</li><li>Guia Brasileiro 2021</li></ul>
     </div>
     <div class="hero-fig"><div class="ret" id="heroFig"></div></div>
@@ -135,8 +136,8 @@
     <details><summary>E depois do parto?</summary><p>O plano vai até a 42ª semana. O pós-parto está nos nossos próximos passos.</p></details>
   </section>
 
-  <section class="final"><h2>Comece hoje, no seu ritmo</h2><p class="sub">Veja a demonstração com uma gestante fictícia e mude a semana de 1 a 42.</p>
-    <a class="btn" href="./?demo=1#hoje">Abrir a demonstração</a></section>
+  <section class="final"><h2 id="finalH">Comece hoje, no seu ritmo</h2><p class="sub" id="finalP">Veja a demonstração com uma gestante fictícia e mude a semana de 1 a 42.</p>
+    <a class="btn" id="finalBt" href="./?demo=1#hoje">Abrir a demonstração</a></section>
 
   <footer class="lp-rod">MATHERNITY, de Matheus Rufino Treinamento · Presidente Prudente/SP · Não substitui o acompanhamento pré-natal.</footer>
 </div>
@@ -150,6 +151,8 @@ const WA = '5518997577794';
 const PRECO = { unico: 'R$ 89,90', mensal: 'R$ 19,90' };
 // Links de pagamento (Mercado Pago, Asaas…). Vazio = abre o WhatsApp com a mensagem pronta.
 const PAGAMENTO = { unico: '', mensal: '' };
+// Fase de avaliação: true = só por convite (esconde preços; botões pedem convite pelo WhatsApp)
+const CONVITE = true;
 
 const $ = id => document.getElementById(id);
 const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
@@ -157,6 +160,16 @@ $('vUnico').textContent = PRECO.unico;
 $('vMensal').innerHTML = `${PRECO.mensal} <small>/mês</small>`;
 $('bUnico').href = PAGAMENTO.unico || wa(`Olá! Quero o MATHERNITY, plano gestação completa (${PRECO.unico}).`);
 $('bMensal').href = PAGAMENTO.mensal || wa(`Olá! Quero o MATHERNITY, plano mensal (${PRECO.mensal} por mês).`);
+if (CONVITE) {
+  const pedir = wa('Olá, Matheus! Sou profissional de saúde e gostaria de um convite para avaliar o MATHERNITY. Minha profissão: ');
+  $('precos').hidden = true; $('avisoConvite').hidden = false;
+  Object.assign($('heroBt1'), { href: pedir, textContent: 'Sou profissional e quero um convite', target: '_blank', rel: 'noopener' });
+  Object.assign($('heroBt2'), { href: './', textContent: 'Já tenho convite' });
+  Object.assign($('topoBt'), { href: './', textContent: 'Já tenho convite' });
+  $('finalH').textContent = 'Avalie o MATHERNITY';
+  $('finalP').textContent = 'Obstetras e fisioterapeutas pélvicas recebem um convite para usar o app por 3 dias, com uma gestante fictícia em qualquer semana de 1 a 42.';
+  Object.assign($('finalBt'), { href: pedir, textContent: 'Quero um convite', target: '_blank', rel: 'noopener' });
+}
 $('bPro').href = wa('Olá! Sou profissional de saúde/educação física e quero saber da parceria com o MATHERNITY para minhas alunas ou pacientes gestantes.');
 
 animar($('heroFig'), RETRATO, 26);

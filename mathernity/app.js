@@ -2,6 +2,7 @@
 import { EX } from './exercicios.js';
 import { animar, svgEstatico, RETRATO } from './figura.js';
 import { NIVEIS, MODALIDADES, DIAS, FASES, fase, treinoDoDia, semanaToda, podeCorrer } from './plano.js';
+import { ATIVO as CONVITE_ATIVO, lerConvite, conferir, situacao, faltaTexto, linkWhats, textoParecer } from './convite.js';
 import { ZONAS, calcularZonas, zonaTexto, precisaMedirDeNovo } from './fc.js';
 import { SEMANAS, semanaInfo, trimestre, IMC_CAT, catIMC, faixaGanho, TRIAGEM, PARE, REGRAS_OURO, AVISOS, FAQ, REFERENCIAS } from './conteudo.js';
 
@@ -106,7 +107,7 @@ const ABAS = [['hoje', 'Hoje'], ['semana', 'Semana'], ['diario', 'Diário'], ['d
 function moldura(aba, corpo) {
   limparAnims(); window.scrollTo(0, 0);
   const sem = P() ? idadeGest().atual : null;
-  app.innerHTML = `${DEMO && P() ? barraDemo() : ''}<header class="topo">${logo()}${sem ? `<span class="pill">Semana ${sem}</span>` : ''}</header><main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}">${icone(k)}${n}</a>`).join('')}</nav>`;
+  app.innerHTML = `${CONVITE_ATIVO ? faixaConvite() : ''}${DEMO && P() ? barraDemo() : ''}<header class="topo">${logo()}${sem ? `<span class="pill">Semana ${sem}</span>` : ''}</header><main class="cont">${corpo}</main><nav class="abas">${ABAS.map(([k, n]) => `<a href="#${k}" class="${k === aba ? 'on' : ''}">${icone(k)}${n}</a>`).join('')}</nav>`;
   ligarDemo();
 }
 function animarVisiveis(raiz = app) {
@@ -503,6 +504,7 @@ function telaPerfil() {
       <p>Bebê: ${p.bebe ? esc(p.bebe) : 'nome ainda não escolhido'}${p.sexo ? ` (${p.sexo === 'f' ? 'menina' : 'menino'})` : ''}</p>
       <p>Nível: ${esc(NIVEIS[p.nivel].nome)}${podeCorrer(p) ? ' · corrida liberada (já corria antes)' : ''}</p>
       <button class="btn sec" id="pe">Editar meus dados e a anamnese</button></section>
+    ${CONVITE_ATIVO && lerConvite() ? `<section class="card"><h3>🔑 Seu convite de avaliação</h3><p>${esc(lerConvite().nome || '')}${lerConvite().profissao ? ' · ' + esc(lerConvite().profissao) : ''}</p><p>Acesso até <b>${new Date(lerConvite().expira).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b> (${faltaTexto()}).</p><a class="btn" href="${linkWhats(textoParecer(lerConvite()))}" target="_blank" rel="noopener">Enviar meu parecer</a></section>` : ''}
     <section class="card rel-cta"><h3>📋 Relatório para o pré-natal</h3><p>Um resumo para levar à obstetra, à fisioterapeuta pélvica ou ao educador físico: semana, treinos feitos, minutos por semana, zonas de FC, peso e o plano da semana.</p><a class="btn" href="#relatorio">Abrir relatório</a></section>
     <section class="card" id="cfc"><h3>Frequência cardíaca</h3>
       <div class="fc-in"><label>FC de repouso (bpm)<input id="pfc" type="number" inputmode="numeric" min="40" max="120" value="${esc(p.fcRep || '')}" placeholder="Ex.: 72"></label><button class="btn sec" id="pfs">Calcular zonas</button></div>
@@ -605,14 +607,75 @@ function telaRelatorio() {
   };
 }
 
+// ---------- convite (fase de avaliação) ----------
+function faixaConvite() {
+  const c = lerConvite(); if (!c) return '';
+  return `<div class="faixa-conv"><span>🔑 Convite de avaliação · <b>${faltaTexto(c)}</b></span><a href="${linkWhats(textoParecer(c))}" target="_blank" rel="noopener">Enviar parecer</a></div>`;
+}
+function telaConvite(msg = '', cod = '') {
+  limparAnims(); window.scrollTo(0, 0);
+  app.innerHTML = `<main class="cont convite-tela"><div class="boas"><div class="boas-fig"><div class="ret" data-anim="retrato" data-sem="24"></div></div><h1>${logo('grande')}</h1>
+    <p class="lema">Acesso por convite</p>
+    <div class="card info"><p>O MATHERNITY está em fase de avaliação com <b>obstetras e fisioterapeutas pélvicas</b>. Cada convite libera o app por alguns dias, contados a partir do primeiro acesso.</p></div>
+    <form class="card" id="fc"><label>Código do convite<input id="cc" value="${esc(cod)}" placeholder="MAT-XXXXX-XXXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <p class="msg-err" id="cm" role="status">${esc(msg)}</p><button class="btn bloco" id="cb">Entrar</button></form>
+    <a class="lnk" href="${linkWhats('Olá, Matheus! Sou profissional de saúde e gostaria de um convite para avaliar o MATHERNITY. Minha profissão: ')}" target="_blank" rel="noopener">Sou profissional de saúde e quero um convite →</a>
+    <p class="nota"><a href="conheca.html">Conheça o MATHERNITY</a></p></div></main>`;
+  animarVisiveis();
+  $('#fc').onsubmit = async e => {
+    e.preventDefault();
+    const v = $('#cc').value.trim(); if (v.length < 8) { $('#cm').textContent = 'Digite o código completo, como está no convite.'; return; }
+    $('#cb').disabled = true; $('#cm').textContent = 'Conferindo…';
+    const r = await conferir(v);
+    $('#cb').disabled = false;
+    if (r.erro) { $('#cm').textContent = 'Sem internet no momento. Confira a conexão e tente de novo.'; return; }
+    if (r.ok) { toast(`Bem-vinda${r.nome ? ', ' + r.nome.split(' ')[0] : ''}! Seu acesso vale até ${new Date(r.expira_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`); return rota(); }
+    if (r.motivo === 'expirado') return telaFimConvite();
+    $('#cm').textContent = 'Código não encontrado ou desativado. Confira as letras e os números.';
+  };
+}
+function telaFimConvite() {
+  limparAnims(); window.scrollTo(0, 0);
+  const c = lerConvite() || {};
+  app.innerHTML = `<main class="cont convite-tela"><div class="boas"><div class="boas-fig"><div class="ret" data-anim="retrato" data-sem="30"></div></div><h1>${logo('grande')}</h1>
+    <p class="lema">Seu período de avaliação terminou</p>
+    <div class="card info"><p>Obrigado por avaliar o MATHERNITY${c.nome ? `, ${esc(c.nome.split(' ')[0])}` : ''}! A sua opinião sobre a segurança e a utilidade do plano é o que mais importa nesta fase.</p></div>
+    <a class="btn bloco" href="${linkWhats(textoParecer(c))}" target="_blank" rel="noopener">Enviar meu parecer</a>
+    <a class="btn sec bloco" href="${linkWhats(`Olá, Matheus! Meu convite do MATHERNITY (${c.codigo || ''}) terminou e eu gostaria de mais alguns dias para avaliar.`)}" target="_blank" rel="noopener">Pedir mais alguns dias</a>
+    <button class="lnk" id="ou">Tenho outro código</button></div></main>`;
+  animarVisiveis();
+  $('#ou').onclick = () => telaConvite();
+}
+// se o convite acabou com o app aberto, mostra a tela de fim
+setInterval(() => { if (CONVITE_ATIVO && situacao() !== 'valido' && !$('.convite-tela')) rota(); else if ($('.faixa-conv b')) $('.faixa-conv b').textContent = faltaTexto(); }, 30e3);
+
+async function iniciar() {
+  if (!CONVITE_ATIVO) return rota();
+  const q = new URLSearchParams(location.search), cod = q.get('convite');
+  if (cod) {
+    q.delete('convite');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    app.innerHTML = '<main class="cont"><p class="centro">Conferindo o convite…</p></main>';
+    const r = await conferir(cod);
+    if (r.erro) return situacao() === 'valido' ? rota() : telaConvite('Sem internet no momento. Confira a conexão e tente de novo.', cod);
+    if (!r.ok) return r.motivo === 'expirado' ? telaFimConvite() : telaConvite('Código não encontrado ou desativado.', cod);
+    return rota();
+  }
+  const st = situacao(), c = lerConvite();
+  if (st === 'valido') { rota(); conferir(c.codigo).then(r => { if (!r.erro && !r.ok) rota(); }); return; }
+  if (st === 'expirado') { const r = await conferir(c.codigo); if (r.ok) return rota(); return r.erro || r.motivo === 'expirado' ? telaFimConvite() : telaConvite('Este convite foi desativado.'); }
+  telaConvite();
+}
+
 // ---------- rotas ----------
 function rota() {
   document.querySelectorAll('.mdl').forEach(m => m.remove());
+  if (CONVITE_ATIVO && situacao() !== 'valido') return situacao() === 'expirado' ? telaFimConvite() : telaConvite();
   if (!P()) return cadastro();
   const h = (location.hash || '#hoje').slice(1);
   ({ hoje: telaHoje, semana: () => telaSemana(), diario: telaDiario, duvidas: () => telaDuvidas(), perfil: telaPerfil, relatorio: telaRelatorio }[h] || telaHoje)();
 }
 addEventListener('hashchange', rota);
-rota();
+iniciar();
 setInterval(verificarLembretes, 60e3);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
