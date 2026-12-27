@@ -5,7 +5,7 @@ import { DIDATICA } from './didatica_dados.js';
 // link do YouTube: o vídeo escolhido pelo treinador ou uma busca pronta pelo exercício
 export const ytBusca = (nome, secao) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(
   nome.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() + (secao === 'alongamento' && !/alongamento/i.test(nome) ? ' alongamento' : '') + ' como fazer');
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SECOES = [['musculos', 'Músculos'], ['mobilidade', 'Mobilidade'], ['alongamento', 'Alongamentos']];
 const TXT = {
   mobilidade: ['Mobilidade', 'Movimentos ativos para ganhar amplitude nas articulações. Bons para o aquecimento e para quem fica muito tempo sentado.'],

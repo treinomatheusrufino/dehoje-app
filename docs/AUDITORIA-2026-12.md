@@ -28,3 +28,10 @@
 - Cobrança automática ligada ao app: o vencimento muda sozinho quando o Pix ou cartão é pago.
 - Um painel no Admin com os "números da semana" do `PLANO-2027.md` (ativação, uso, conversão).
 - App Store e Play Store (2028).
+
+# Revisão de 27/12/2026 (v63)
+- Corrigido: Perfil (CREF), chave PIX, resumo diário e semanas de renovação não salvavam; check-ins e hábitos não apareciam ao treinador; aviso de aula desmarcada não saía. Faltavam permissões no banco.
+- Segurança: limite de tentativas em cadastros e convites, limite de fotos na IA, trava de conteúdo (CSP) nas páginas, listagem pública de arquivos fechada, nota e comentário do aluno só o aluno altera.
+- Uso: sem zoom no toque duplo, sem zoom ao tocar num campo, toque duplo não pula exercício.
+- Cópia offline: um app não apaga mais a do outro.
+- Banco do DE HOJE: `supabase/migrations/20261227_seguranca_e_permissoes.sql`. O do Conte Comigo está no histórico de migrações do projeto (`seguranca_e_desempenho`).

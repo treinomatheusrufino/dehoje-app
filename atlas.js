@@ -100,7 +100,7 @@ export function svgAtlas(vista) {
   return parts.join('');
 }
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // monta a aba inteira dentro de `el`. opts.onEx(nome) = abrir exercício na biblioteca (opcional)
 export function montarAtlas(el, opts = {}) {

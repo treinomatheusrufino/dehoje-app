@@ -2,18 +2,18 @@ import { createClient } from './lib/supabase.js';
 import * as RUN from './corrida.js';
 const sb = createClient('https://hvqtgnlqcidutvnlxtpd.supabase.co', 'sb_publishable_4bsl7qLRH1N38ZbEahcH4A_u-34P_EU');
 const $ = s => document.querySelector(s), app = $('#app'), nav = $('#nav');
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session = null, profile = null, library = [];
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 const ptErr = m => { m = String(m || ''); if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.'; if (/Email not confirmed/i.test(m)) return 'E-mail ainda não confirmado. Fale com o responsável pelo DE HOJE.';
   if (/rate limit/i.test(m)) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'; if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Sem internet no momento. Confira a conexão e tente de novo.'; if (/JWT|session/i.test(m)) return 'Sua sessão expirou. Saia e entre de novo.'; return m; };
 // se algo inesperado falhar, mostra um aviso com botão de recarregar (nunca fica preso em "Carregando…")
-const APP_V = 'v58';
+const APP_V = 'v63';
 let lastErr = '', errCount = 0;
 const logErr = (msg, where) => { try { msg = String(msg || '').slice(0, 500); if (!msg || msg === lastErr || errCount > 10) return; lastErr = msg; errCount++;
   const aluno = document.body.classList.contains('aluno'); let tk = null; if (aluno) try { tk = localStorage.getItem('dh_student_token'); } catch {}
   sb.rpc('log_error', { p_message: msg, p_where: (where || location.hash || location.pathname).replace(/[0-9a-f]{32,}/gi, '***').slice(0, 200), p_token: tk, p_version: APP_V, p_ua: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {}); } catch {} };
-const oops = (e) => { const m = ptErr(e?.message || e?.reason?.message || e?.reason || e); if (!/internet/i.test(m)) logErr(e?.message || e?.reason?.message || e?.reason || e, e?.filename ? e.filename.split('/').pop() + ':' + e.lineno : ''); if (/null is not an object|of null \(|Cannot read properties of null/i.test(String(e?.message || e?.reason?.message || e?.reason || e))) return; if (document.getElementById('oops')) return; const d = document.createElement('div'); d.id = 'oops'; d.className = 'oops'; d.innerHTML = `<b>Algo não carregou.</b> <small>${String(m).replace(/[<>&]/g, '').slice(0, 140)}</small><button onclick="location.reload()">Tentar de novo</button><button onclick="this.parentNode.remove()">×</button>`; document.body.appendChild(d); };
+const oops = (e) => { const m = ptErr(e?.message || e?.reason?.message || e?.reason || e); if (!/internet/i.test(m)) logErr(e?.message || e?.reason?.message || e?.reason || e, e?.filename ? e.filename.split('/').pop() + ':' + e.lineno : ''); if (/null is not an object|of null \(|Cannot read properties of null/i.test(String(e?.message || e?.reason?.message || e?.reason || e))) return; if (document.getElementById('oops')) return; const d = document.createElement('div'); d.id = 'oops'; d.className = 'oops'; d.innerHTML = `<b>Algo não carregou.</b> <small>${String(m).replace(/[<>&]/g, '').slice(0, 140)}</small><button data-acao=recarregar>Tentar de novo</button><button data-acao=fechar-aviso>×</button>`; document.body.appendChild(d); };
 window.addEventListener('unhandledrejection', e => oops(e)); window.addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/i.test(e.message)) oops(e); });
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
@@ -21,7 +21,7 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js', { 
   let reloaded = false; const hadCtrl = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || reloaded || document.querySelector('.segs')) return; reloaded = true; location.reload(); }); }
 
 function addManifest(href) { let l = document.querySelector('link[rel=manifest]'); if (!l) { l = document.createElement('link'); l.rel = 'manifest'; document.head.appendChild(l); } l.href = href; }
-async function boot() { try { await boot2(); } catch (e) { oops(e); if (/Carregando/.test(app.textContent)) app.innerHTML = '<h2>Não carregou</h2><p>Confira a internet e toque em Tentar de novo.</p><button class=p onclick="location.reload()">Tentar de novo</button>'; } }
+async function boot() { try { await boot2(); } catch (e) { oops(e); if (/Carregando/.test(app.textContent)) app.innerHTML = '<h2>Não carregou</h2><p>Confira a internet e toque em Tentar de novo.</p><button class=p data-acao=recarregar>Tentar de novo</button>'; } }
 async function boot2() {
   // código do aluno: vem no endereço (?a=...) ou depois do # — o iPhone preserva o endereço ao criar o ícone
   const qa = new URLSearchParams(location.search).get('a');
@@ -44,7 +44,8 @@ async function boot2() {
 async function wantSub(kind) { const { data } = await sb.rpc('support_contact'); const ph = (data?.phone || '').replace(/\D/g, '');
   const who = profile?.brand_name || session?.user?.email || ''; const txt = kind === 'renovar' ? `Olá! Quero renovar minha assinatura do DE HOJE. Minha conta: ${who}` : `Olá! Testei o DE HOJE e quero assinar. Minha conta: ${who}`;
   const url = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`; window.open(url, '_blank', 'noopener'); }
-window.wantSub = wantSub;
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-acao]'); if (!b) return; const a = b.dataset.acao;
+  if (a === 'recarregar') location.reload(); else if (a === 'fechar-aviso') b.parentNode.remove(); else if (a === 'fechar-janela') { window.close(); history.back(); } else wantSub(a); });
 // ---------- LGPD: aceite dos Termos e da Política de Privacidade (treinador)
 const TERMS_V = 'v1.0';
 async function termsOk() { try { if (localStorage.getItem('dh_terms_' + session.user.id) === TERMS_V) return true; } catch {}
@@ -114,18 +115,18 @@ function newPass() {
 function menu() {
   nav.innerHTML = [['hoje', 'Hoje'], ['stu', 'Alunos'], ['agd', 'Agenda'], ['fin', '💰 Financeiro'], ['imp', 'Importar ficha'], ['ia', '✨ DE HOJE.IA'], ['lib', 'Exercícios'], ['mus', 'Didática'], ['perfil', 'Perfil'], ...(profile.plan === 'owner' ? [['adm', '⚙️ Admin']] : [])].map(([k, t]) => `<button data-k=${k}>${t}</button>`).join('');
   if (profile.plan === 'demo' && !document.querySelector('.demob')) { const d = document.createElement('div'); d.className = 'demob'; const left = profile.demo_until ? Math.ceil((new Date(profile.demo_until + 'T23:59:59') - Date.now()) / 864e5) : null;
-    d.innerHTML = `🧪 <b>Versão de teste</b> · ${profile.max_students || 1} aluno${(profile.max_students || 1) > 1 ? 's' : ''}${left !== null ? ` · ${left > 0 ? `termina em ${left} dia${left === 1 ? '' : 's'}` : 'terminou'}` : ''} <button class="sm p" onclick="wantSub('assinar')">Quero assinar</button>`; nav.before(d); }
+    d.innerHTML = `🧪 <b>Versão de teste</b> · ${profile.max_students || 1} aluno${(profile.max_students || 1) > 1 ? 's' : ''}${left !== null ? ` · ${left > 0 ? `termina em ${left} dia${left === 1 ? '' : 's'}` : 'terminou'}` : ''} <button class="sm p" data-acao=assinar>Quero assinar</button>`; nav.before(d); }
   if (profile.plan === 'pro' && profile.paid_until && !document.querySelector('.demob')) { const left = Math.ceil((new Date(profile.paid_until + 'T23:59:59') - Date.now()) / 864e5);
     if (left <= 7) { const d = document.createElement('div'); d.className = 'demob';
       d.innerHTML = left >= 0 ? `💳 <b>Sua assinatura vence em ${left} dia${left === 1 ? '' : 's'}</b> · renove para não interromper seus alunos` : left >= -5 ? `⚠️ <b>Assinatura vencida</b> · seus alunos perdem o acesso em ${5 + left} dia${5 + left === 1 ? '' : 's'}. Renove com o responsável pelo DE HOJE.` : '⛔ <b>Assinatura vencida</b> · seus alunos estão sem acesso. Renove com o responsável pelo DE HOJE — nenhum dado foi apagado.';
-      d.insertAdjacentHTML('beforeend', ' <button class="sm p" onclick="wantSub(\'renovar\')">Renovar</button>'); nav.before(d); } }
+      d.insertAdjacentHTML('beforeend', ' <button class="sm p" data-acao=renovar>Renovar</button>'); nav.before(d); } }
   nav.onclick = e => e.target.dataset.k && show(e.target.dataset.k);
 }
 function show(k) { if (typeof alunoUI !== 'undefined') alunoUI.from = null; nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); ({ hoje: () => X('painel'), fin: () => X('financeiro'), lib, imp: () => imp(), ia: () => iaView(), stu: students, perfil, adm: admin, mus: musculos, agd: agenda })[k](); }
 
 // recursos extras do treinador (painel, financeiro, avaliação, modelos…) ficam em extras.js
 const xctx = (reload) => ({ app, sb, mdl, session, profile, abrirAluno: id => { nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === 'stu')); aluno(id); }, show, ia: o => { nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === 'ia')); iaView(o); }, reload: reload || (() => {}) });
-async function X(fn, ...a) { app.innerHTML = 'Carregando…'; try { const m = await import('./extras.js'); await m[fn](xctx(), ...a); } catch (e) { oops(e); app.innerHTML = `<p class=err>Não carregou: ${esc(e.message)}</p><button class=p onclick="location.reload()">Tentar de novo</button>`; } }
+async function X(fn, ...a) { app.innerHTML = 'Carregando…'; try { const m = await import('./extras.js'); await m[fn](xctx(), ...a); } catch (e) { oops(e); app.innerHTML = `<p class=err>Não carregou: ${esc(e.message)}</p><button class=p data-acao=recarregar>Tentar de novo</button>`; } }
 // ---------- agenda do treinador (um dia por vez, por horário; tocar no aluno abre a gestão completa dele)
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const ST_AG = { marcada: ['Aguardando o aluno', 'ag-wait'], confirmada: ['Confirmada ✓', 'ag-ok'], desmarcada: ['Aluno desmarcou', 'ag-no'], cancelada: ['Desmarcada por você', 'ag-cx'], realizada: ['Realizada ✓', 'ag-done'] };
@@ -367,7 +368,7 @@ async function perfil() {
   sb.rpc('my_subscription').then(({ data: s }) => { const box = $('#subx'); if (!box || !s) return; const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR');
     let t = s.plan === 'owner' ? 'Conta do responsável pelo DE HOJE.' : s.plan === 'demo' ? `Versão de teste${s.demo_until ? ' até ' + dt(s.demo_until) : ''} · até ${s.max_students || 1} aluno${(s.max_students || 1) > 1 ? 's' : ''}. Para continuar depois do teste, fale com o responsável pelo DE HOJE.`
       : s.plan === 'pro' ? (s.paid_until ? `Plano Pro${s.price_cents ? ' · ' + brl(s.price_cents) + '/mês' : ''} · ${s.access_ok ? 'pago até ' + dt(s.paid_until) : '<span class=err>vencido em ' + dt(s.paid_until) + '</span>'}${s.max_students ? ' · até ' + s.max_students + ' alunos' : ' · alunos ilimitados'}` : 'Plano Pro · sem vencimento.') : 'Conta sem plano ativo.';
-    const cta = s.plan === 'demo' ? `<button class=p onclick="wantSub('assinar')">Quero assinar</button>` : s.plan === 'pro' && s.paid_until ? `<button class=sm onclick="wantSub('renovar')">Renovar / mudar de plano</button>` : '';
+    const cta = s.plan === 'demo' ? `<button class=p data-acao=assinar>Quero assinar</button>` : s.plan === 'pro' && s.paid_until ? `<button class=sm data-acao=renovar>Renovar / mudar de plano</button>` : '';
     box.innerHTML = `<b>💳 Minha assinatura</b><p>${t}</p>${cta}`; });
   const dreq = async (kind) => { const m = $('#drm'); if (kind === 'excluir' && !confirm('Pedir a exclusão da sua conta e de todos os dados dos seus alunos? O responsável pelo DE HOJE vai confirmar com você antes de apagar.')) return;
     const r = await sb.rpc('trainer_data_request', { p_kind: kind }); m.innerHTML = r.error ? `<span class=err>${esc(ptErr(r.error.message))}</span>` : `<span class=ok>Pedido registrado ✓ Vamos responder em até 15 dias.</span>`; };
@@ -1031,7 +1032,7 @@ async function aluno(id) {
 // ---------- tela do aluno (sem login): treino do dia, exercício por exercício
 async function studentView(token, preview = false) {
   nav.innerHTML = ''; const planKey = (preview ? 'dhpv_plan_' : 'dh2_plan_') + token; let P = null, offline = false;
-  if (preview) { document.title = 'DE HOJE — visualização'; const pv = document.createElement('div'); pv.className = 'pvbar'; pv.innerHTML = '👁 <b>Visualização do treinador</b> — é assim que o seu aluno vê. Nada aqui é enviado nem conta como treino do aluno. <button onclick="window.close();history.back()">Fechar</button>'; document.body.prepend(pv); }
+  if (preview) { document.title = 'DE HOJE — visualização'; const pv = document.createElement('div'); pv.className = 'pvbar'; pv.innerHTML = '👁 <b>Visualização do treinador</b> — é assim que o seu aluno vê. Nada aqui é enviado nem conta como treino do aluno. <button data-acao=fechar-janela>Fechar</button>'; document.body.prepend(pv); }
   // ícone na tela inicial abre direto o treino deste aluno
   if (!preview) try { localStorage.setItem('dh_student_token', token); } catch {}
   if (!preview) try { const base = location.origin + location.pathname, url = base + '?a=' + token + '#/a/' + token;
@@ -1044,7 +1045,7 @@ async function studentView(token, preview = false) {
     if (!preview) try { localStorage.setItem(planKey, JSON.stringify(P)); } catch {}
   } catch (e) { // sem internet: usa a última cópia do treino guardada no celular
     try { P = JSON.parse(localStorage.getItem(planKey)); } catch {}
-    if (!P) return app.innerHTML = '<h2>Sem internet</h2><p>Para usar o app sem internet, abra este link <b>uma vez com internet</b>. Depois disso o seu treino fica guardado no celular.</p><button class=p onclick="location.reload()">Tentar de novo</button>';
+    if (!P) return app.innerHTML = '<h2>Sem internet</h2><p>Para usar o app sem internet, abra este link <b>uma vez com internet</b>. Depois disso o seu treino fica guardado no celular.</p><button class=p data-acao=recarregar>Tentar de novo</button>';
     offline = true; }
   // guarda os desenhos dos exercícios no celular para funcionar offline
   if (!offline) setTimeout(() => { const urls = new Set(); P.workouts.forEach(w => w.items.forEach(i => i.exercise?.image && urls.add(i.exercise.image))); urls.forEach(u => fetch(u).catch(() => {})); }, 1500);
@@ -1115,6 +1116,8 @@ async function studentView(token, preview = false) {
   const paintRest = () => { const r = $('#rest'); if (!r) return; r.classList.remove('ov'); if (!rest) return r.innerHTML = ''; const iv = rest.kind !== 'rest';
     // pausa entre séries: tela cheia, fundo ofuscado e semicírculo branco em destaque (v45)
     if (!iv) { r.classList.add('ov'); const prox = idx < steps.length - 1;
+      // o segundo toque sem querer no ✓ não aciona os botões da pausa que acabou de abrir
+      const abriu = Date.now(); r.addEventListener('click', e => { if (Date.now() - abriu < 450) { e.stopPropagation(); e.preventDefault(); } }, { capture: true });
       r.innerHTML = `<div class=restov role=dialog aria-label="Pausa"><div class=ovin>${rest.title ? `<b class=rtit>${esc(rest.title)}</b>` : ''}${rest.info ? `<p class=ovinfo>${esc(rest.info)}</p>` : ''}<svg viewBox="0 0 200 112" class=gauge><path d="M20 100 A80 80 0 0 1 180 100" class=gt /><path id=arc d="M20 100 A80 80 0 0 1 180 100" class=ga stroke-dasharray="${LEN} ${LEN}" /><text id=sec x=100 y=88 text-anchor=middle class=gs></text><text x=100 y=108 text-anchor=middle class=gl>${esc(rest.label)}</text></svg>
         <div class=rbtn><button data-r="-15">−15s</button><button data-r="15">+15s</button></div><div class=ovact><button data-r="skip">Encerrar pausa</button>${prox ? '<button class=p data-r="next">Próximo exercício ›</button>' : ''}</div></div></div>`;
       r.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const a = b.dataset.r; if (a === 'skip') return stopRest();
@@ -1300,7 +1303,8 @@ async function studentView(token, preview = false) {
         m.innerHTML = '<span class=ok>Enviado e salvo ✓</span>'; $('#ff').value = ''; $('#fn').value = ''; app.querySelectorAll('input[name=sh]').forEach(x => x.checked = false); list();
       } catch (e) { m.innerHTML = `<span class=err>Não foi enviado: ${esc(e.message)}</span>`; } finally { $('#fs').disabled = false; } }; };
   const start = id => { wk = P.workouts.find(w => w.id === id); steps = stepsOf(wk); const o = ld(id); idx = Math.min(o.idx || 0, steps.length); upd(o => { o.started = true; o.t0 = o.t0 || Date.now(); }); wake(); play(); };
-  const go = n => { idx = Math.max(0, Math.min(steps.length, n)); upd(o => { o.idx = idx; }); play(); window.scrollTo(0, 0); };
+  let ultGo = 0; // dois toques rápidos em Próximo não pulam dois exercícios
+  const go = n => { const t = Date.now(); if (t - ultGo < 450) return; ultGo = t; idx = Math.max(0, Math.min(steps.length, n)); upd(o => { o.idx = idx; }); play(); window.scrollTo(0, 0); };
 
   // --- um exercício por vez (bi-set: os dois juntos)
   const stepDone = (n, st) => { const x = steps[n]; if (!x) return false; if (x.run) return !!st.runok; if (x.cardio) return !!st['c' + x.items[0].id]; for (let k = 1; k <= x.sets; k++) if (!st[`d_${n}_${k}`]) return false; return true; };

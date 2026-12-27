@@ -120,7 +120,7 @@ export async function financeiro(ctx) {
       <p class=muted><small>Dica: defina a mensalidade e o dia de vencimento de cada aluno. O app avisa você no painel Hoje e lembra o aluno no celular 2 dias antes e no dia do vencimento.</small></p>`;
     box.querySelector('#fn_p').onclick = () => { mes.setMonth(mes.getMonth() - 1); draw(); };
     box.querySelector('#fn_n').onclick = () => { mes.setMonth(mes.getMonth() + 1); draw(); }; box.querySelector('#fn_n').disabled = atual;
-    box.querySelector('#fn_ps').onclick = async () => { const v = box.querySelector('#fn_pix').value.trim() || null; const r = await sb.from('profiles').update({ pix_key: v }).eq('id', ctx.session.user.id); P.pix_key = v; box.querySelector('#fn_ps').textContent = r.error ? 'Erro' : 'Salvo ✓'; };
+    box.querySelector('#fn_ps').onclick = async () => { const v = box.querySelector('#fn_pix').value.trim() || null; const r = await sb.from('profiles').update({ pix_key: v }).eq('id', ctx.session.user.id); if (!r.error) P.pix_key = v; box.querySelector('#fn_ps').textContent = r.error ? 'Não salvou' : 'Salvo ✓'; };
     box.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const s = st.find(x => x.id === b.dataset.pg); pagar(ctx, s, ref, s.fee_cents, draw); });
     box.querySelectorAll('[data-fe]').forEach(b => b.onclick = e => { e.preventDefault(); definirMensalidade(ctx, st.find(x => x.id === b.dataset.fe), draw); });
     box.querySelectorAll('[data-un]').forEach(b => b.onclick = async () => { if (!confirm('Desfazer este pagamento?')) return; await sb.from('student_payments').delete().eq('id', b.dataset.un); draw(); });

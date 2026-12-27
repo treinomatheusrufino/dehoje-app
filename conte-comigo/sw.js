@@ -1,13 +1,13 @@
 // Conte Comigo — service worker (notificações + abrir offline)
-const VERSAO = 'cc-v6';
-const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSAO = 'cc-v7';
+const ARQUIVOS = ['./', './index.html', './app.js', '../lib/supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cc-') && k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // sempre tenta a versão mais nova; sem internet, usa a guardada
@@ -16,8 +16,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(req).then((r) => {
-      const copia = r.clone();
-      caches.open(VERSAO).then((c) => c.put(req, copia));
+      if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(req, copia)); }
       return r;
     }).catch(() => caches.match(req).then((r) => r || caches.match('./')))
   );

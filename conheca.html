@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://hvqtgnlqcidutvnlxtpd.supabase.co; media-src 'self' blob: https://hvqtgnlqcidutvnlxtpd.supabase.co; connect-src 'self' https://hvqtgnlqcidutvnlxtpd.supabase.co wss://hvqtgnlqcidutvnlxtpd.supabase.co; manifest-src 'self' data:; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DE HOJE — app de treinos para personal trainers</title>
 <meta name="description" content="Cole a ficha que você já usa. O DE HOJE separa em Treino A, B, C, reconhece mais de 500 exercícios e entrega no celular do aluno com desenho, cronômetro e registro de carga. R$ 39,90 por mês.">
@@ -142,6 +142,10 @@ footer{border-top:1px solid var(--linha);padding:28px 0 40px;color:var(--cinza);
   section{padding:48px 0}
 }
 @media (max-width:420px){.demo{grid-template-columns:1fr 1fr;gap:10px}.ficha{font-size:12px;padding:12px}.valor .num{font-size:54px}}
+/* sem zoom no toque duplo; o zoom com dois dedos continua (quem enxerga pouco precisa) */
+html,body,*,*::before,*::after{touch-action:manipulation}
+/* o iPhone amplia a tela sozinho quando o campo tem letra menor que 16px */
+input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 </style>
 </head>
 <body>
@@ -289,29 +293,6 @@ footer{border-top:1px solid var(--linha);padding:28px 0 40px;color:var(--cinza);
   </footer>
 </div>
 
-<script type="module">
-import { createClient } from './lib/supabase.js';
-const sb = createClient('https://hvqtgnlqcidutvnlxtpd.supabase.co', 'sb_publishable_4bsl7qLRH1N38ZbEahcH4A_u-34P_EU');
-const $ = id => document.getElementById(id);
-const WA = '5518997577794';
-// Links de pagamento: cole aqui o link do Mercado Pago (ou outro) de cada plano. Vazio = abre o WhatsApp com o plano escolhido.
-const PAGAMENTO = { mensal: '', anual: '' };
-const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
-$('assMensal').href = PAGAMENTO.mensal || wa('Olá! Quero assinar o DE HOJE no plano mensal (R$ 39,90 por mês).');
-$('assAnual').href = PAGAMENTO.anual || wa('Olá! Quero assinar o DE HOJE no plano anual (R$ 399,90 por ano).');
-const origem = new URLSearchParams(location.search).get('origem') || document.referrer.replace(/^https?:\/\//, '').split('/')[0] || 'direto';
-$('f').addEventListener('submit', async e => {
-  e.preventDefault();
-  const nome = $('nome').value.trim(), fone = $('fone').value.replace(/\D/g, ''), alunos = $('alunos').value;
-  const m = $('m'); m.className = 'msg err';
-  if (nome.length < 2) { m.textContent = 'Digite seu nome.'; return $('nome').focus(); }
-  if (fone.length < 10) { m.textContent = 'Digite seu WhatsApp com DDD.'; return $('fone').focus(); }
-  $('enviar').disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
-  const { error } = await sb.rpc('submit_lead', { p_name: nome, p_phone: fone, p_students: alunos || null, p_source: origem.slice(0, 60) });
-  if (error) { $('enviar').disabled = false; m.className = 'msg err'; m.textContent = /fetch|network/i.test(error.message) ? 'Sem internet no momento. Confira a conexão e tente de novo.' : error.message; return; }
-  const txt = `Olá! Quero testar o DE HOJE. Sou ${nome}${alunos ? ` e atendo ${alunos.toLowerCase()} alunos` : ''}.`;
-  $('area').innerHTML = `<div class="ok"><b>Recebemos seu contato, ${nome.split(' ')[0].replace(/[<>&]/g, '')}.</b><p>Para receber o convite agora, mande a mensagem pronta no WhatsApp.</p><a class="btn p" href="https://wa.me/${WA}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Abrir o WhatsApp</a></div>`;
-});
-</script>
+<script type="module" src="conheca.js"></script>
 </body>
 </html>

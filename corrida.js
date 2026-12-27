@@ -13,7 +13,7 @@ export const ZONAS = {
 };
 export const ORDEM = ['aq', 'mod', 'firme', 'tiro', 'pausa', 'desaq'];
 export const MARCA = ' — Corrida'; // fica no nome do treino salvo (identifica os treinos de corrida)
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const clean = s => String(s || '').replace(/^[\s|·,;:\-–—]+|[\s|·,;:\-–—]+$/g, '').replace(/\s{2,}/g, ' ');
 

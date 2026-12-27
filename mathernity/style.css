@@ -183,7 +183,7 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .demo .mini { background: #ffffff1f; color: #fff; border-color: #ffffff33; width: 34px; height: 34px; padding: 0; font-size: 1.1rem; }
 .demo input[type=range] { flex: 1; min-width: 120px; accent-color: var(--math); }
 .dm-s { min-width: 2ch; font-size: 1.1rem; }
-.demo select { font: inherit; font-size: .82rem; border: 0; border-radius: 10px; padding: 6px 8px; background: #fff; color: var(--txt); }
+.demo select { font: inherit; font-size: 16px; border: 0; border-radius: 10px; padding: 6px 8px; background: #fff; color: var(--txt); }
 .dm-k { margin: 0; color: #fff; font-weight: 600; align-items: center; }
 .dm-sair { margin-left: auto; color: #F2B8CB; font-weight: 700; }
 
@@ -290,3 +290,8 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 .ovact button.p { background: var(--rosa); color: #fff; }
 .pausa-ok { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ok-cl); color: var(--ok); border: 2px solid var(--ok); border-radius: 16px; padding: 12px 18px; font-weight: 700; width: max-content; max-width: 92vw; text-align: center; box-shadow: var(--sombra); }
 #pausa:has(.pausa-ok) { inset: auto; }
+
+/* sem zoom no toque duplo; o zoom com dois dedos continua (quem enxerga pouco precisa) */
+html,body,*,*::before,*::after{touch-action:manipulation}
+/* o iPhone amplia a tela sozinho quando o campo tem letra menor que 16px */
+input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
