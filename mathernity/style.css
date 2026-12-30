@@ -295,3 +295,82 @@ legend { font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
 html,body,*,*::before,*::after{touch-action:manipulation}
 /* o iPhone amplia a tela sozinho quando o campo tem letra menor que 16px */
 input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
+
+
+/* palco da personagem e respiração (em todos os exercícios) */
+.ex { flex-direction: column; gap: 10px; padding: 12px; border-radius: 24px; }
+.ex-palco { position: relative; border-radius: 18px; overflow: hidden; background: linear-gradient(165deg, #FDF3F6, #F1ECF8); }
+.ex-palco .ex-fig { width: 100%; height: 232px; background: none; border-radius: 0; padding: 6px 0 30px; }
+.sopro { --ar: .5; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 14px 5px 8px; border-radius: 999px; background: #ffffffe6; color: #5F4B96; font-size: .86rem; box-shadow: 0 2px 10px #3e2a4418; }
+.sopro b { min-width: 5.2em; font-weight: 700; }
+.sopro i { width: 18px; height: 18px; border-radius: 50%; background: var(--lilas); transform: scale(calc(.4 + var(--ar) * .6)); }
+.sopro.solta { color: var(--rosa2); }
+.sopro.solta i { background: var(--rosa); }
+.respira { margin: 8px 0 6px; padding: 8px 10px; border-radius: 10px; background: var(--lilas-cl); color: #46386E; font-size: .9rem; line-height: 1.4; }
+.ex-txt { padding: 0 4px 2px; }
+.ex-txt h4 { font-size: 1.08rem; }
+
+/* ---------- Educação ---------- */
+.abas a { min-width: 0; }
+[hidden] { display: none !important; }
+.edu-capa { display: flex; gap: 12px; align-items: center; background: linear-gradient(150deg, #4A3252, #6B4A78); color: #fff; border-radius: 24px; padding: 14px 16px 14px 10px; text-decoration: none; margin: 14px 0; }
+.edu-capa .tag { color: #E9B9C9; } .edu-capa h3 { font-size: 1.15rem; } .edu-capa p { font-size: .9rem; }
+.edu-capa .btn { padding: 9px 16px; font-size: .9rem; }
+[data-vista-mini] { flex: 0 0 116px; background: #ffffffe8; border-radius: 18px; padding: 6px; }
+.edu-sos, .edu-ck, .topico { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; text-decoration: none; color: var(--txt); background: #fff; border: 0; border-radius: 18px; padding: 12px 14px; margin: 8px 0; box-shadow: var(--sombra); font: inherit; cursor: pointer; }
+.edu-sos { background: #FCEDED; color: #8E1F14; box-shadow: none; }
+.edu-sos span, .edu-ck span, .t-txt { flex: 1; min-width: 0; }
+.edu-sos b, .edu-ck b, .t-txt b { display: block; line-height: 1.25; }
+.edu-sos small, .edu-ck small, .t-txt small { font-size: .84rem; opacity: .8; }
+.edu-sos i, .edu-ck i, .t-seta { font-style: normal; font-size: 1.4rem; line-height: 1; opacity: .5; }
+.edu-sos svg, .edu-ck svg, .t-ico svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.edu-ck { background: var(--lilas-cl); color: #46386E; box-shadow: none; margin: 12px 0; }
+.t-ico { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--blush); color: var(--rosa2); }
+.t-ico.g-respirar { background: #E6F0F9; color: #2F659C; } .t-ico.g-avaliar { background: var(--alerta-cl); color: var(--alerta); }
+.t-ico.g-corpo { background: var(--ok-cl); color: #237253; } .t-ico.g-parto { background: var(--lilas-cl); color: #6650A3; }
+.t-ok { font-style: normal; font-weight: 700; color: var(--ok); }
+.voltar { display: inline-block; padding: 8px 12px 8px 0; font-weight: 650; text-decoration: none; }
+.topico.prox { margin-top: 18px; }
+.edu h3 { margin-top: 22px; } .edu > h3:first-child { margin-top: 6px; }
+.edu-l, .edu-n, .edu-ok, .edu-nao { margin: 8px 0; padding-left: 22px; } .edu li { margin: 7px 0; }
+.edu-n li::marker { color: var(--rosa2); font-weight: 700; }
+.edu-ok, .edu-nao { list-style: none; padding: 10px 14px; border-radius: 16px; background: var(--ok-cl); }
+.edu-nao { background: #FCEDED; }
+.edu-ok li, .edu-nao li { position: relative; padding-left: 24px; }
+.edu-ok li::before, .edu-nao li::before { content: '✓'; position: absolute; left: 0; font-weight: 800; color: var(--ok); }
+.edu-nao li::before { content: '✕'; color: #B42318; }
+.edu-c { background: #fff; border-radius: 16px; padding: 12px 14px; margin: 16px 0; font-size: .92rem; box-shadow: var(--sombra); } .edu-c b { color: var(--ernity); }
+.fontes-edu { font-size: .88rem; } .fontes-edu ul { padding-left: 18px; } .fontes-edu li { margin: 6px 0; overflow-wrap: anywhere; }
+.cena { margin: 10px 0 16px; } .cena figcaption { padding: 8px 4px 0; font-size: .95rem; }
+.aprenda { display: inline-block; margin: 4px 0; padding: 4px 0; font-size: .9rem; font-weight: 650; text-decoration: none; }
+/* anatomia animada */
+.an { background: #fff; border-radius: 24px; padding: 12px; margin: 12px 0; box-shadow: var(--sombra); }
+.an-palco { display: grid; gap: 6px; justify-items: center; align-items: center; background: linear-gradient(165deg, #FDF6F2, #F1ECF8); border-radius: 18px; padding: 8px; }
+.an-palco.n2 { grid-template-columns: 1fr 1fr; } .an-palco.n2 > div { width: 100%; }
+.an-palco.n1 > div { width: 100%; max-width: 230px; }
+.an.ruim .an-palco { background: #FCEDED; }
+.anat { display: block; width: 100%; height: auto; max-height: 330px; }
+.an-modos { display: flex; gap: 6px; margin-bottom: 10px; }
+.an-modos button { flex: 1; border: 1.5px solid var(--linha); background: #fff; border-radius: 12px; padding: 9px 6px; font: inherit; font-size: .86rem; font-weight: 650; line-height: 1.2; color: var(--txt); cursor: pointer; }
+.an-modos .on { background: var(--ernity); color: #fff; border-color: var(--ernity); } .an-modos .on.ruim { background: #B42318; border-color: #B42318; }
+.an-cap { min-height: 7.2em; padding: 10px 4px 0; } .an-cap b { font-size: 1.1rem; } .an-cap p { margin: 2px 0; }
+.an-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: #5A4A60; padding: 4px; } .an-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.an-leg i, .mus i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.an-ctl { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 8px 0; }
+.an-ctl button { min-height: 44px; } .an-ctl button:not(.btn) { width: 44px; border: 0; border-radius: 50%; background: var(--blush); color: var(--rosa2); font-size: 1.5rem; line-height: 1; cursor: pointer; } .an-ctl .btn { min-width: 128px; margin: 0; }
+.an-passos, .mus { display: flex; flex-wrap: wrap; gap: 6px; }
+.an-passos button, .mus button { border: 1px solid var(--linha); background: #fff; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .84rem; color: var(--txt); cursor: pointer; }
+.an-passos .on { background: var(--blush); border-color: var(--rosa); color: var(--rosa2); }
+.mus { margin-top: 10px; } .mus button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; } .mus .on { border-color: var(--ernity); box-shadow: inset 0 0 0 1px var(--ernity); }
+[data-mus] .an-cap { min-height: 5.8em; }
+/* sinais, testes e contador */
+.sinal { border-radius: 20px; padding: 14px 18px; margin: 12px 0; background: var(--lilas-cl); } .sinal h3 { margin-top: 2px !important; } .sinal ul { padding-left: 20px; margin: 6px 0; }
+.s-ja { background: #B42318; color: #fff; } .s-ja .btn { background: #fff; } .s-hoje { background: #FFEFD9; }
+.ckm .chk { padding: 9px 0; margin: 0; border-bottom: 1px solid var(--linha); }
+.ck-r { border-radius: 18px; padding: 14px 16px; margin: 14px 0; background: var(--alerta-cl); } .ck-r.ok { background: var(--ok-cl); } .ck-r.urgente { background: #FCEDED; }
+.ck-r .btn.perigo { background: #B42318; color: #fff; } .ck-r .lnk { display: block; }
+.ctr-t { text-align: center; font-size: 3rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.1; }
+.ctr-m { display: flex; gap: 8px; text-align: center; margin: 14px 0; } .ctr-m div { flex: 1; background: var(--blush2); border-radius: 14px; padding: 8px 4px; } .ctr-m b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; } .ctr-m span { font-size: .76rem; color: #6B5E6C; }
+.ctr-l { padding: 0; list-style: none; font-size: .88rem; } .ctr-l li { display: flex; gap: 10px; border-bottom: 1px solid var(--linha); padding: 6px 0; } .ctr-l span:last-child { margin-left: auto; color: #6B5E6C; text-align: right; }
+@media (max-width: 360px) { .abas a { font-size: .63rem; } [data-vista-mini] { flex-basis: 92px; } }
+a.btn { text-decoration: none; }
