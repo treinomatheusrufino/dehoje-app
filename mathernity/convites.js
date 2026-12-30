@@ -4,6 +4,9 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BASE = new URL('./', location.href).href;
 const link = cod => `${BASE}?demo=1&convite=${cod}#hoje`;
+// convite do próprio administrador: abre o app no modo normal, como uma gestante
+const TESTE = 'Teste do administrador';
+const linkGestante = cod => `${BASE}?convite=${cod}#hoje`;
 const dt = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const nomeCurto = n => { const p = String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/); return /^(dra?|prof[aª]?|fisio|ft)\.?$/i.test(p[0]) && p[1] ? p[0] + ' ' + p[1] : p[0]; };
 const msgConvite = c => `Olá${c.nome ? ', ' + nomeCurto(c.nome) : ''}! Este é o seu convite para avaliar o MATHERNITY, o app de treinos para gestantes que estou desenvolvendo com base em ACOG 2020, OMS 2020 e na diretriz canadense de 2019.\n\nAbra: ${link(c.codigo)}\nCódigo: ${c.codigo}\n\nO acesso vale ${c.dias} dias a partir do primeiro uso. Ele abre com uma gestante fictícia: dá para mudar a semana de 1 a 42, a modalidade e o nível. No fim, adoraria receber o seu parecer (há um botão "Enviar parecer" no app).`;
@@ -27,7 +30,14 @@ async function painel(novo) {
   if (error) { $('#area').innerHTML = `<p class="erro">${esc(error.message)}</p>`; return; }
   const agora = new Date(), st = c => !c.ativo ? ['off', 'desativado'] : !c.primeiro_uso ? ['novo', 'ainda não usado'] : new Date(c.expira_em) > agora ? ['ativo', 'ativo até ' + dt(c.expira_em)] : ['fim', 'encerrado em ' + dt(c.expira_em)];
   const n = k => data.filter(c => st(c)[0] === k).length;
+  const meu = data.find(c => c.profissao === TESTE), meuOk = meu && ['novo', 'ativo'].includes(st(meu)[0]);
   $('#area').innerHTML = `
+    <section class="card" id="meu"><h2>Ver o app como gestante</h2>
+      ${meuOk ? `<p class="nota">${esc(meu.nome)} · <code>${meu.codigo}</code> · ${st(meu)[1]}. O cadastro e os dados do teste ficam só neste aparelho.</p>
+      <p><a class="btn bloco" href="${linkGestante(meu.codigo)}" target="_blank" rel="noopener">Abrir como gestante</a></p>
+      <p><a class="btn sec bloco" href="${link(meu.codigo)}" target="_blank" rel="noopener">Abrir a demonstração (escolher a semana)</a></p>`
+      : `<p class="nota">${meu ? 'O seu acesso de teste terminou.' : 'Crie o seu acesso de teste.'}</p><button class="btn bloco" id="mt">${meu ? 'Renovar por 60 dias' : 'Criar meu acesso de teste'}</button>`}
+      <p class="erro" id="me"></p></section>
     <form class="card" id="fn"><h2>Novo convite</h2>
       <label>Nome<input id="nn" required placeholder="Ex.: Dra. Paula Souza"></label>
       <div class="lin2"><label>Profissão<select id="np"><option>Obstetra</option><option>Fisioterapeuta pélvica</option><option>Educador(a) físico(a)</option><option>Nutricionista</option><option>Outra</option></select></label>
@@ -52,6 +62,13 @@ async function painel(novo) {
     $('#nb').disabled = false;
     if (error) { $('#ne').textContent = error.message; return; }
     painel({ codigo: cod, nome: args.p_nome, telefone: args.p_telefone.replace(/\D/g, ''), dias: args.p_dias });
+  };
+  if ($('#mt')) $('#mt').onclick = async () => {
+    $('#mt').disabled = true;
+    const { error } = meu ? await sb.rpc('mathernity_ajustar_convite', { p_codigo: meu.codigo, p_mais_dias: 60, p_ativo: true })
+      : await sb.rpc('mathernity_criar_convite', { p_nome: 'Matheus Teste', p_profissao: TESTE, p_dias: 60, p_obs: 'Para ver o app como gestante' });
+    if (error) { $('#mt').disabled = false; $('#me').textContent = error.message; return; }
+    painel();
   };
   $$('[data-cp]').forEach(b => b.onclick = async () => { const c = porCod[b.dataset.cp] || { codigo: b.dataset.cp, dias: +$('#nd').value || 3, nome: $('#nn')?.value }; await navigator.clipboard.writeText(msgConvite(c)).catch(() => { }); b.textContent = 'Copiada ✓'; });
   $$('[data-mais]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('mathernity_ajustar_convite', { p_codigo: b.dataset.mais, p_mais_dias: 3 }); if (error) return alert(error.message); painel(); });
