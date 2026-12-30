@@ -374,3 +374,23 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 .ctr-l { padding: 0; list-style: none; font-size: .88rem; } .ctr-l li { display: flex; gap: 10px; border-bottom: 1px solid var(--linha); padding: 6px 0; } .ctr-l span:last-child { margin-left: auto; color: #6B5E6C; text-align: right; }
 @media (max-width: 360px) { .abas a { font-size: .63rem; } [data-vista-mini] { flex-basis: 92px; } }
 a.btn { text-decoration: none; }
+
+/* treino passo a passo: um exercício por vez, em tela cheia */
+.mdl.cheio { background: var(--fundo); backdrop-filter: none; align-items: stretch; }
+.mdl.cheio > .mdl-c { max-height: none; height: 100%; border-radius: 0; padding: calc(10px + env(safe-area-inset-top)) 16px 0; overscroll-behavior: contain; }
+.mdl.cheio > .mdl-c > .x { display: none; }
+.passo { min-height: 100%; display: flex; flex-direction: column; }
+.passo h2:focus { outline: none; }
+.p-topo { display: flex; align-items: center; gap: 12px; } .p-topo b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .p-topo span { color: var(--sub); font-weight: 700; font-size: .92rem; font-variant-numeric: tabular-nums; } .p-topo .mini { min-width: 44px; min-height: 44px; }
+.p-segs { display: flex; margin: 2px -2px 0; } .p-segs button { flex: 1; min-width: 0; height: 32px; padding: 0 2px; border: 0; background: none; cursor: pointer; }
+.p-segs i { display: block; height: 6px; border-radius: 6px; background: #E6DAE4; } .p-segs .parte i { background: #EDB9CB; } .p-segs .on i { background: var(--ok); } .p-segs .cur i { height: 10px; box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--rosa); }
+.p-bloco { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .p-bloco .tag { margin: 0; } .p-bloco .lnk { font-size: .84rem; padding: 6px 0; margin: 0; }
+.passo .ex { margin: 6px 0 16px; } .passo .ex-palco .ex-fig { height: clamp(210px, 36vh, 340px); }
+.passo .ex h2 { font-size: 1.3rem; margin: .2em 0; } .passo .dose { font-size: 1.04rem; }
+.passo .serie { width: 48px; height: 48px; font-size: 1.05rem; }
+.passo .ex-ac { margin: 12px 0; } .passo .ex-ac .mini, .passo .feito { min-height: 48px; padding: 0 18px; border-radius: 999px; font-size: .98rem; } .passo .feito { background: var(--blush2); cursor: pointer; } .passo .feito:has(:checked) { background: var(--ok-cl); color: var(--ok); }
+.passo details summary { padding: 8px 0; }
+.p-resumo { font-weight: 650; margin: 0 0 8px; }
+.p-barra { position: sticky; bottom: 0; margin: auto -16px 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; background: var(--fundo); box-shadow: 0 -6px 18px #3e2a4412; z-index: 3; }
+.p-barra .btn { flex: 1; margin: 0; min-height: 52px; padding: 0 12px; } .p-barra .btn:last-child:not(:first-child) { flex: 1.5; }
+.p-fim { text-align: center; margin: auto 0; padding: 24px 4px; } .p-num { font-size: 1.2rem; color: var(--sub); margin: 0; } .p-num b { font-size: 3.6rem; line-height: 1.1; color: var(--rosa2); }
