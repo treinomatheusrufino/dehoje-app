@@ -1,5 +1,5 @@
 // MATHERNITY — funciona offline depois da primeira visita
-const V = 'mathernity-c5b8517e97';
+const V = 'mathernity-ef958c7e38';
 const ARQ = ['./', 'index.html', 'loader.js', 'convite.js', 'app.enc', 'style.css', 'icone.svg', 'icone-180.png', 'icone-192.png', 'icone-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ARQ))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('gestar-') || k.startsWith('mathernity-')) && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
